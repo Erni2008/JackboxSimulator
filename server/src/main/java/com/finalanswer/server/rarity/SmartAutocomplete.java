@@ -62,6 +62,13 @@ public final class SmartAutocomplete {
         deletes=new HashMap<>(dm.size()*2);for(var e:dm.entrySet())deletes.put(e.getKey(),e.getValue().stream().mapToInt(Integer::intValue).distinct().toArray());
     }
 
+    /** Ids of every entity that has a label or alias written exactly like {@code raw} (after normalisation). */
+    public Set<String> exactEntities(String raw){
+        String q=search(raw);Set<String> out=new TreeSet<>();if(q.isEmpty())return out;
+        for(int p=lower(byText,q,i->termText[i]);p<byText.length&&termText[byText[p]].equals(q);p++)out.add(entries[termEntity[byText[p]]].id());
+        return out;
+    }
+
     public int entities(){return entries.length;}
     public int terms(){return termText.length;}
     public int distinctWords(){return words.length;}
@@ -76,8 +83,9 @@ public final class SmartAutocomplete {
         Map<String,Suggestion> best=new HashMap<>();
         collect(q,ru,best,0);
         boolean strong=best.values().stream().anyMatch(s->s.kind().ordinal()<=Kind.WORDS.ordinal());
-        if(!strong){ // other keyboard layout: only when the text as typed found nothing direct
-            for(String alt:new String[]{Layout.enToRu(q),Layout.ruToEn(q)}){String a=search(alt);if(a.isEmpty()||a.equals(q))continue;
+        if(!strong){ // other keyboard layout, converted from the RAW text: , . ; [ ' are letters on the Russian layout
+            String low=Normalizer.normalize(raw,Normalizer.Form.NFKC).toLowerCase(Locale.ROOT).trim();
+            for(String alt:new String[]{Layout.enToRu(low),Layout.ruToEn(low)}){String a=search(alt);if(a.isEmpty()||a.equals(q))continue;
                 Map<String,Suggestion> m=new HashMap<>();collect(a,ru,m,0);
                 for(var s:m.values())if(s.kind().ordinal()<=Kind.WORDS.ordinal())put(best,s.id(),new Suggestion(s.id(),s.label(),s.matched(),Kind.LAYOUT,s.edits(),s.score()-150,s.from(),s.to()));}
         }
