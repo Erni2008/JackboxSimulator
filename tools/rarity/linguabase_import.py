@@ -68,15 +68,26 @@ def resolve(strings):
 
 
 def classes(qids):
+    """item -> its P31 and P279 classes plus the parents of its P31 classes; light queries, the class hop done locally"""
+    def direct(ids, pred, tag):
+        out = collections.defaultdict(set)
+        ids = sorted(ids)
+        for n in range(0, len(ids), 150):
+            chunk = ids[n:n + 150]
+            q = 'SELECT ?i ?c WHERE { VALUES ?i { ' + ' '.join('wd:' + x for x in chunk) + ' } ?i wdt:' + pred + ' ?c }'
+            for b in B.sparql(q, 'lb_' + tag + '_' + hashlib.sha1(q.encode()).hexdigest()[:12], False):
+                out[B.qid(b['i']['value'])].add(B.qid(b['c']['value']))
+            print(tag, min(n + 150, len(ids)), '/', len(ids), file=sys.stderr)
+        return out
+    p31 = direct(qids, 'P31', 'p31')
+    p279 = direct(qids, 'P279', 'p279')
+    parents = direct({c for cs in p31.values() for c in cs}, 'P279', 'up')
     out = collections.defaultdict(set)
-    qids = sorted(qids)
-    for n in range(0, len(qids), 400):
-        chunk = qids[n:n + 400]
-        q = ('SELECT ?i ?c WHERE { VALUES ?i { ' + ' '.join('wd:' + x for x in chunk) + ' } '
-             '{ ?i wdt:P31 ?c } UNION { ?i wdt:P279 ?c } UNION { ?i wdt:P31/wdt:P279 ?c } }')
-        for b in B.sparql(q, 'lb_cls_' + hashlib.sha1(q.encode()).hexdigest()[:12], False):
-            out[B.qid(b['i']['value'])].add(B.qid(b['c']['value']))
-        print('classes', min(n + 400, len(qids)), '/', len(qids), file=sys.stderr)
+    for q in qids:
+        cs = p31.get(q, set()) | p279.get(q, set())
+        for c in p31.get(q, set()):
+            cs |= parents.get(c, set())
+        out[q] = cs
     return out
 
 

@@ -79,6 +79,8 @@ async def main():
     ap.add_argument('--url', default='http://localhost:18330'); ap.add_argument('--rounds', type=int, default=3)
     ap.add_argument('--wpm', type=float, default=35); g = ap.add_mutually_exclusive_group(); g.add_argument('--race', dest='race', action='store_const', const='true', help='force the Soul Race (normally 35%%)'); g.add_argument('--no-race', dest='race', action='store_const', const='false', help='force the leaderboard')
     ap.add_argument('--world', action='store_true', help='RARE MINDS: WORLD edition')
+    ap.add_argument('--answer-seconds', type=float, default=0, help='WORLD answer window (default 25 s)')
+    ap.add_argument('--me', action='store_true', help='keep a seat for you: the match waits until you join from a phone or browser')
     ap.add_argument('--teams', action='store_true', help='force the TEAM VS TEAM format (normally 15%% with 4+ players)')
     ap.add_argument('--duels', action='store_true', help='force the 1-on-1 DUELS format (normally 15%% with an even table)'); ap.add_argument('--lang', choices=['ru', 'en'], default='ru')
     a = ap.parse_args()
@@ -89,19 +91,35 @@ async def main():
     port = urllib.parse.urlparse(a.url).port or 80
     if not healthy(a.url):
         print('starting the local QA server on port', port, '…')
-        procs.append(subprocess.Popen(['./gradlew', '-q', ':server:raceQa', f'-Prace.port={port}'], cwd=ROOT, start_new_session=True))
+        procs.append(subprocess.Popen(['./gradlew', '-q', ':server:raceQa', f'-Prace.port={port}'] + ([f'-Prm.answerMs={int(a.answer_seconds*1000)}'] if a.answer_seconds else []), cwd=ROOT, start_new_session=True))
         for _ in range(120):
             if healthy(a.url): break
             time.sleep(1)
         else: sys.exit('server did not start')
     host = post(a.url, '/rooms', {'name': 'RARE MINDS TEST', 'maxPlayers': '8'})
     code = host['code']
+    names = NAMES[:4] if a.me else NAMES
+    join_url = ''
+    if a.me:
+        import socket
+        try: s0 = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s0.connect(('10.255.255.255', 1)); ip = s0.getsockname()[0]; s0.close()
+        except Exception: ip = 'localhost'
+        join_url = f'http://{ip}:{port}/'
+        print(f"\n  JOIN: open http://{ip}:{port}/ on your phone (same Wi-Fi) or http://localhost:{port}/ on this Mac, room code {code}\n  the match starts as soon as you join\n", flush=True)
     print('room', code, '— opening the host screen …')
     procs.append(subprocess.Popen(['./gradlew', '-q', ':lwjgl3:rareMindsLiveHost', f'-Prm.url={a.url}', f'-Prm.code={code}',
-                                   f'-Prm.token={host["token"]}', f'-Prm.players={len(NAMES)}', f'-Prm.lang={a.lang}', f'-Prm.format={"DUELS" if a.duels else "TEAMS" if a.teams else ""}', f'-Prm.race={a.race or ""}', f'-Prm.edition={"WORLD" if a.world else ""}'], cwd=ROOT, start_new_session=True))
+                                   f'-Prm.token={host["token"]}', f'-Prm.players={len(names) + (1 if a.me else 0)}', f'-Prm.lang={a.lang}', f'-Prm.format={"DUELS" if a.duels else "TEAMS" if a.teams else ""}', f'-Prm.race={a.race or ""}', f'-Prm.edition={"WORLD" if a.world else ""}', f'-Prm.join={join_url}'], cwd=ROOT, start_new_session=True))
+    if a.me:   # your seat, opened for you: no code to type (the phone page reads #seat=…)
+        import base64, webbrowser
+        me = post(a.url, f'/rooms/{code}/join', {'name': 'Ты' if a.lang == 'ru' else 'You'})
+        seat = base64.urlsafe_b64encode(json.dumps({'code': code, 'token': me['token'], 'name': 'Ты'}).encode()).decode().rstrip('=')
+        url = f'http://localhost:{port}/?lang={a.lang}#seat={seat}'
+        open(os.path.join(ROOT, 'build', 'rm_seat_url.txt'), 'w').write(url)
+        print('your player page:', 'build/rm_seat_url.txt', flush=True)
+        if not os.environ.get('RM_NO_BROWSER'): webbrowser.open(url)
     ws_url = a.url.replace('http', 'ws', 1) + '/ws'
     bots = []
-    for i, n in enumerate(NAMES):
+    for i, n in enumerate(names):
         ident = post(a.url, f'/rooms/{code}/join', {'name': n})
         b = Bot(n, i, code, ws_url, char_ms); b.token = ident['token']; bots.append(b)
 
@@ -110,6 +128,12 @@ async def main():
         async with websockets.connect(ws_url, max_size=4_000_000) as ws:
             b.ws = ws
             await ws.send(json.dumps({'type': 'AUTH', 'requestId': 'auth', 'payload': {'roomCode': code, 'token': b.token}}))
+            async def ping():   # keep the seat alive while waiting for a human player to join
+                while True:
+                    await asyncio.sleep(5)
+                    try: await b.cmd('PING')
+                    except Exception: return
+            asyncio.create_task(ping())
             seen = 0
             async for raw in ws:
                 ev = json.loads(raw); p = ev.get('payload') or {}

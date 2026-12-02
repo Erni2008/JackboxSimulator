@@ -19,13 +19,16 @@ class WorldEditionTest {
         Set<String> cats=new HashSet<>();long t=0;
         s.tick(t+=RareMindsSession.Timing.DEFAULT.introMs());
         for(int q=1;q<=RareRules.QUESTIONS;q++){
-            RareQuestion cur=s.currentQuestion();cats.add(cur.category());
-            var top=cur.answers().stream().filter(x->x.aliases().contains(x.labelEn())&&x.aliases().contains(x.labelRu())&&!x.labelEn().equals(x.labelRu())).max(Comparator.comparingDouble(RareQuestion.Answer::prior)).get(); // both names unambiguous
-            String en=top.labelEn(),ru=top.labelRu();
+            RareQuestion cur=s.currentQuestion();cats.add(cur.category());final int qn=q;final long tn=t;
+            var both=cur.answers().stream().filter(x->x.aliases().contains(x.labelEn())&&x.aliases().contains(x.labelRu())&&x.labelEn().length()<=40&&x.labelRu().length()<=40).max(Comparator.comparingDouble(RareQuestion.Answer::prior));
+            var top=both.orElseGet(()->cur.answers().stream().filter(x->x.aliases().get(0).length()<=40).findFirst().get()); // letter tasks: one language only
+            String en0=both.isPresent()?top.labelEn():top.aliases().get(0),ru0=both.isPresent()?top.labelRu():top.aliases().get(0);
+            String en=en0,ru=ru0;
             s.submit("a","r"+q+"a",q,en,false,t+2010);     // English
             s.submit("b","r"+q+"b",q,ru,false,t+2020);     // Russian, same entity -> a collision
-            s.submit("c","r"+q+"c",q,"qqqzzz",false,t+2030); // wrong
-            s.tick(t+=RareMindsSession.Timing.DEFAULT.answerMs()+1);
+            var miss=assertThrows(RareMindsSession.Failure.class,()->s.submit("c","r"+qn+"c",qn,"qqqzzz",false,tn+2030)); // Krillion style: a miss is not locked
+            assertTrue(miss.getMessage().startsWith("RM_NOT_ACCEPTED"));
+            s.tick(t+=WorldRarityService.timing().answerMs()+1);
             var o=s.outcomes().get(q-1);
             assertEquals(o.row("a").answerId(),o.row("b").answerId(),"en/ru are one entity: "+en+" / "+ru);
             assertTrue(o.row("a").collided()&&o.row("b").collided());
@@ -49,12 +52,19 @@ class WorldEditionTest {
         var svc=new WorldRarityService(GeneratedBank.load(),dir,new AdaptiveRarity.Config(AdaptiveRarity.Mode.HYBRID,5,0,1e9,true));
         var s=svc.newSession(List.of("a","b"),new RarityStats.Memory(),new Random(1),0,RareMindsSession.Format.CLASSIC,false,true);
         long t=RareMindsSession.Timing.DEFAULT.introMs();s.tick(t);
-        String ans=s.currentQuestion().answers().get(0).labelEn();s.submit("a","x",1,ans,false,t+5);
-        s.tick(t+RareMindsSession.Timing.DEFAULT.answerMs()+1);
+        String ans=s.currentQuestion().answers().stream().map(x->x.aliases().get(0)).filter(x->x.length()<=40).findFirst().get();s.submit("a","x",1,ans,false,t+5);
+        s.tick(t+WorldRarityService.timing().answerMs()+1);
         assertEquals(2,svc.engine().rejectedEvents()); // both players' events refused: test match
         assertFalse(Files.exists(dir.resolve("events.jsonl"))&&Files.size(dir.resolve("events.jsonl"))>0);
     }
     @Test void instantAnswersCountAsBots(){
         assertTrue(WorldRarityService.inhuman(0,300L));assertFalse(WorldRarityService.inhuman(0,4000L));assertFalse(WorldRarityService.inhuman(0,null));
+    }
+    @Test void missesAreLimited() throws Exception{
+        var svc=new WorldRarityService(GeneratedBank.load(),Files.createTempDirectory("w"),new AdaptiveRarity.Config(AdaptiveRarity.Mode.HYBRID,5,0,1e9,true));
+        var s=svc.newSession(List.of("a","b"),new RarityStats.Memory(),new Random(2),0,RareMindsSession.Format.CLASSIC,false,true);
+        long t=RareMindsSession.Timing.DEFAULT.introMs();s.tick(t);
+        for(int i=1;i<=RareMindsSession.RETRIES;i++){final int k=i;assertThrows(RareMindsSession.Failure.class,()->s.submit("a","m"+k,1,"qqqzzz"+k,false,t+2000+k));}
+        assertTrue(s.submit("a","final",1,"qqqzzzz",false,t+3000),"after the allowed misses the next answer is locked as given");
     }
 }

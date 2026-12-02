@@ -3,44 +3,59 @@ package com.finalanswer.server.rarity;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.*;
+import java.util.function.BiFunction;
 import org.junit.jupiter.api.Test;
 
 /**
- * Quality benchmark: generated queries (unfinished words, one typo, swapped letters, wrong layout, other alphabet)
- * from real labels; the new engine against a prefix only baseline (what the project had: a known answer's prefix
- * expanded to its full name). Metrics: Precision@1, Recall@5, MRR, and false corrections on non words.
+ * Old engine (LegacyAutocomplete, the previous commit) against the new one on the same generated queries built from
+ * real answer names: unfinished word, one substitution / transposition / deletion / insertion, wrong keyboard layout
+ * both ways, a typo in the first word of a multi word name, a surname alone with a typo. Metrics: P@1, R@3 (the phone
+ * shows 3 rows), MRR, latency. Plus false suggestions on random letter strings. Seeded, so runs are reproducible.
  */
 class AutocompleteBenchmarkTest {
     record Case(String kind,String query,String lang,String target){}
 
     @Test void benchmark(){
-        var ac=GeneratedBank.autocomplete();var bank=GeneratedBank.load();
-        // targets: the 3 most likely answers of each playable question (what players actually type)
+        var bank=GeneratedBank.load();var dict=bank.dictionary(com.finalanswer.server.game.rareminds.RareQuestionBank.load().questions());
+        var neu=GeneratedBank.autocomplete();var old=new LegacyAutocomplete(dict);
         List<String[]> targets=new ArrayList<>();
-        for(var q:bank.playableQuestions())q.answers().stream().sorted((a,b)->Double.compare(b.prior(),a.prior())).limit(3).forEach(a->{targets.add(new String[]{a.id(),a.labelRu(),"ru"});targets.add(new String[]{a.id(),a.labelEn(),"en"});});
+        for(var q:bank.playableQuestions())if(bank.answerLang(q.id())==null)q.answers().stream().sorted((a,b)->Double.compare(b.prior(),a.prior())).limit(4).forEach(a->{targets.add(new String[]{a.id(),a.labelRu(),"ru"});targets.add(new String[]{a.id(),a.labelEn(),"en"});});
         Random r=new Random(42);List<Case> cases=new ArrayList<>();
-        for(String[] t:targets){String w=SmartAutocomplete.search(t[1]);if(w.length()<6||w.contains(" "))continue;
-            cases.add(new Case("prefix",w.substring(0,Math.max(3,w.length()/2)),t[2],t[0]));
-            int i=1+r.nextInt(w.length()-2);char c=w.charAt(i);char sub=(char)(Character.isLetter(c)&&c>='а'&&c<='я'?'а'+r.nextInt(32):'a'+r.nextInt(26));
-            cases.add(new Case("substitution",w.substring(0,i)+sub+w.substring(i+1),t[2],t[0]));
-            cases.add(new Case("transposition",w.substring(0,i)+w.charAt(i+1)+w.charAt(i)+w.substring(i+2),t[2],t[0]));
-            cases.add(new Case("deletion",w.substring(0,i)+w.substring(i+1),t[2],t[0]));
-            if("ru".equals(t[2]))cases.add(new Case("layout",SmartAutocomplete.Layout.ruToEn(w.replace(' ',' ')),t[2],t[0]));
+        for(String[] t:targets){String w=SmartAutocomplete.search(t[1]);if(w.length()<6)continue;boolean cy=w.chars().anyMatch(c->c>='а'&&c<='я');
+            String[] ws=w.split(" ");
+            if(ws.length==1){
+                cases.add(new Case("prefix",w.substring(0,Math.max(3,w.length()/2)),t[2],t[0]));
+                int i=1+r.nextInt(w.length()-2);char sub=(char)(cy?'а'+r.nextInt(32):'a'+r.nextInt(26));
+                cases.add(new Case("substitution",w.substring(0,i)+sub+w.substring(i+1),t[2],t[0]));
+                cases.add(new Case("transposition",w.substring(0,i)+w.charAt(i+1)+w.charAt(i)+w.substring(i+2),t[2],t[0]));
+                cases.add(new Case("deletion",w.substring(0,i)+w.substring(i+1),t[2],t[0]));
+                cases.add(new Case("insertion",w.substring(0,i)+w.charAt(i)+w.substring(i),t[2],t[0]));
+                cases.add(new Case("layout",cy?SmartAutocomplete.Layout.ruToEn(w):SmartAutocomplete.Layout.enToRu(w),t[2],t[0]));
+            }else if(ws[0].length()>=5&&ws[ws.length-1].length()>=4){
+                String f=ws[0];int i=1+r.nextInt(f.length()-2);String typo=f.substring(0,i)+f.substring(i+1);
+                String lastW=ws[ws.length-1];
+                cases.add(new Case("multiword typo",typo+" "+String.join(" ",Arrays.copyOfRange(ws,1,ws.length-1))+(ws.length>2?" ":"")+lastW.substring(0,Math.max(3,lastW.length()-2)),t[2],t[0]));
+                if(lastW.length()>=7){int k=1+r.nextInt(lastW.length()-2);cases.add(new Case("surname typo",lastW.substring(0,k)+lastW.substring(k+1),t[2],t[0]));}
+                cases.add(new Case("multiword prefix",String.join(" ",Arrays.stream(ws).map(x->x.substring(0,Math.min(x.length(),Math.max(3,x.length()-2)))).toList()),t[2],t[0]));
+            }
         }
-        Map<String,double[]> nw=new TreeMap<>(),old=new TreeMap<>();
-        for(Case c:cases){score(nw,c,ac.suggest(c.query(),c.lang(),5).stream().map(SmartAutocomplete.Suggestion::id).toList());
-            score(old,c,baseline(ac,c.query(),c.lang()));}
-        System.out.println("[benchmark] kind            cases   new P@1  R@5   MRR  | prefix-only P@1  R@5   MRR");
-        for(String k:nw.keySet()){double[] a=nw.get(k),b=old.get(k);System.out.printf("[benchmark] %-14s %6.0f   %5.3f %5.3f %5.3f |             %5.3f %5.3f %5.3f%n",k,a[0],a[1]/a[0],a[2]/a[0],a[3]/a[0],b[1]/b[0],b[2]/b[0],b[3]/b[0]);}
-        // false corrections: random letter strings that are not words must not produce suggestions with 2+ edits
-        int nonWords=0,falseFix=0;for(int i=0;i<500;i++){StringBuilder b=new StringBuilder();int n=5+r.nextInt(5);for(int j=0;j<n;j++)b.append((char)('a'+r.nextInt(26)));
-            nonWords++;if(ac.suggest(b.toString(),"en",5).stream().anyMatch(s->s.kind()==SmartAutocomplete.Kind.TYPO&&s.edits()>=2))falseFix++;}
-        System.out.printf("[benchmark] random non words: %d, offered a 2+ edit correction: %d%n",nonWords,falseFix);
-        double[] all=new double[4];for(double[] a:nw.values())for(int i=0;i<4;i++)all[i]+=a[i];
-        assertTrue(all[2]/all[0]>.8,"recall@5 "+all[2]/all[0]);
+        Map<String,double[]> mn=new TreeMap<>(),mo=new TreeMap<>();long[] tn=new long[cases.size()],to=new long[cases.size()];int k=0;
+        for(Case c:cases){long a=System.nanoTime();var n=neu.suggest(c.query(),c.lang(),3).stream().map(SmartAutocomplete.Suggestion::id).toList();tn[k]=System.nanoTime()-a;
+            a=System.nanoTime();var o=old.suggest(c.query(),c.lang(),3).stream().map(LegacyAutocomplete.Suggestion::id).toList();to[k++]=System.nanoTime()-a;
+            score(mn,c,n);score(mo,c,o);}
+        System.out.println("[benchmark] kind              cases | new P@1  R@3   MRR | old P@1  R@3   MRR");
+        for(String kk:mn.keySet()){double[] a=mn.get(kk),b=mo.get(kk);System.out.printf("[benchmark] %-16s %6.0f | %5.3f %5.3f %5.3f | %5.3f %5.3f %5.3f%n",kk,a[0],a[1]/a[0],a[2]/a[0],a[3]/a[0],b[1]/b[0],b[2]/b[0],b[3]/b[0]);}
+        Arrays.sort(tn);Arrays.sort(to);
+        System.out.printf("[benchmark] latency new p50=%.3f p95=%.3f p99=%.3f ms | old p50=%.3f p95=%.3f p99=%.3f ms%n",tn[tn.length/2]/1e6,tn[(int)(tn.length*.95)]/1e6,tn[(int)(tn.length*.99)]/1e6,to[to.length/2]/1e6,to[(int)(to.length*.95)]/1e6,to[(int)(to.length*.99)]/1e6);
+        int nonWords=500,falseNew=0,falseOld=0;
+        for(int i=0;i<nonWords;i++){StringBuilder b=new StringBuilder();int n=5+r.nextInt(5);for(int j=0;j<n;j++)b.append((char)('a'+r.nextInt(26)));
+            if(!neu.complete(b.toString(),"en").items().isEmpty())falseNew++;if(!old.suggest(b.toString(),"en",3).isEmpty())falseOld++;}
+        System.out.printf("[benchmark] random letter strings with any suggestion: new %d/%d, old %d/%d%n",falseNew,nonWords,falseOld,nonWords);
+        double[] na=new double[4],oa=new double[4];for(double[] x:mn.values())for(int i=0;i<4;i++)na[i]+=x[i];for(double[] x:mo.values())for(int i=0;i<4;i++)oa[i]+=x[i];
+        System.out.printf("[benchmark] overall new P@1=%.3f R@3=%.3f | old P@1=%.3f R@3=%.3f%n",na[1]/na[0],na[2]/na[0],oa[1]/oa[0],oa[2]/oa[0]);
+        assertTrue(na[2]/na[0]>=oa[2]/oa[0]-0.005,"no regression in recall");
+        assertTrue(tn[(int)(tn.length*.95)]/1e6<5,"p95 under 5 ms");
     }
     static void score(Map<String,double[]> m,Case c,List<String> ids){double[] a=m.computeIfAbsent(c.kind(),k->new double[4]);a[0]++;int rank=ids.indexOf(c.target());
-        if(rank==0)a[1]++;if(rank>=0&&rank<5){a[2]++;a[3]+=1.0/(rank+1);}}
-    /** prefix only: exact or whole phrase prefix matches, ranked by popularity (no typos, layouts or alphabets) */
-    static List<String> baseline(SmartAutocomplete ac,String q,String lang){return ac.suggest(q,lang,20).stream().filter(s->s.kind()==SmartAutocomplete.Kind.EXACT||s.kind()==SmartAutocomplete.Kind.PREFIX).limit(5).map(SmartAutocomplete.Suggestion::id).toList();}
+        if(rank==0)a[1]++;if(rank>=0&&rank<3){a[2]++;a[3]+=1.0/(rank+1);}}
 }

@@ -44,7 +44,7 @@ public final class GeneratedBank {
         Map<String,Set<String>> owners=new HashMap<>();
         for(JsonElement x:arr){Ent e=entities.get(x.getAsJsonArray().get(0).getAsString());if(e==null)continue;for(String s:namesOf.apply(e))owners.computeIfAbsent(RareText.key(s),k->new HashSet<>()).add(e.id());}
         List<RareQuestion.Answer> out=new ArrayList<>();
-        List<Double> shares=new ArrayList<>();for(JsonElement x:arr)shares.add(x.getAsJsonArray().get(1).getAsDouble());
+        List<Double> shares=new ArrayList<>();for(JsonElement x:arr)shares.add(Math.max(1e-12,x.getAsJsonArray().get(1).getAsDouble())); // never a zero share (an old bundle rounded tiny ones to 0)
         List<Double> sorted=new ArrayList<>(shares);Collections.sort(sorted);
         int i=0;
         for(JsonElement x:arr){JsonArray a=x.getAsJsonArray();Ent e=entities.get(a.get(0).getAsString());double share=shares.get(i++);if(e==null)continue;
@@ -64,7 +64,7 @@ public final class GeneratedBank {
         difficulty.put(id,Math.max(0,Math.min(1,1-top/Math.max(1e-9,all)))*.6+Math.min(1,12.0/out.size())*.4);
         return new RareQuestion(id,q.get("category").getAsString(),q.get("en").getAsString(),q.get("ru").getAsString(),out,q.has("typo")?q.get("typo").getAsInt():1);
     }
-    private static List<String> names(Ent e){List<String> l=new ArrayList<>();if(!e.en().isEmpty())l.add(e.en());if(!e.ru().isEmpty())l.add(e.ru());l.addAll(e.aliases());return l;}
+    private static List<String> names(Ent e){List<String> l=new ArrayList<>();if(!e.en().isEmpty())l.add(e.en());if(!e.ru().isEmpty())l.add(e.ru());l.addAll(SmartAutocomplete.withoutArticles(e.aliases()));return l;}
 
     public List<RareQuestion> playableQuestions(){return List.copyOf(playable);}
     /** questions of one family are near variants (one director, one country's cities): one per match */

@@ -38,3 +38,20 @@ Now (benchmark `AutocompleteBenchmarkTest`, 460 generated queries from real answ
 | swapped letters | 0.951 | 1.000 | 0.039 / 0.039 |
 | missing letter | 0.902 | 0.990 | 0.000 / 0.000 |
 | wrong keyboard layout | 1.000 | 1.000 | 0.058 / 0.058 |
+
+## Open source Krillion style games (read 2026-12-02)
+| Repository | Licence | What the code does |
+|---|---|---|
+| github.com/VulcanEon/openkrillion.com-service | **MIT** (code; its optional snapshots of original puzzles are excluded and not used) | `public/rules.mjs`: `normalize` (NFKD, accents stripped, `&`→and, alphanumerics only), `distance` (plain Levenshtein with a limit), `matchAnswer` (exact alias match; else allowance 0/1/2 by length <4/<8, accepted only when the closest answer is strictly closer than the next). `src/worker.mjs` `/api/answer`: checked on the server; a near miss returns `correction` and the client shows "“x” → corrects to “y” · submit again to confirm"; a miss returns "no echo. try again" (keep trying until time is up). No suggestions while typing. |
+| github.com/rufus-gh/krillion-endless | **no licence file** (all rights reserved by default: read only, nothing copied) | `game.js`: `normalize` (articles and plural s dropped), `editDistance` (Damerau), `typoAllowance` 0/1/2/3, `suggest` (typos, a single word of a multi word title, the start of a long name), `judge` + `offerSuggestion` ("Did you mean …? press enter"). Matching runs **in the browser against the question's answer file**, so the suggestion itself reveals right answers (the README says it is for friendly games). |
+
+### Mechanics taken (re implemented, no code copied)
+* Enter never sends a name that the dictionary reads differently: it first shows the full name ("USA" → "United States
+  of America", "united sta" → the same, a typo → its correction); the second Enter sends it (both clones' confirm step).
+* In WORLD a miss is not locked: "not on the list, try again" until the clock runs out (both clones), capped at 8 misses.
+* Single words inside multi word names are searchable (krillion-endless idea), now through token alignment.
+
+### What we do differently (safety)
+* The confirmation and the suggestions come from the **general dictionary** on the server, never from the question's
+  answers, so they do not reveal what is right; validity and rarity are only known after sending.
+* Letter and word tasks (exact spelling) show no suggestions and no confirmation.

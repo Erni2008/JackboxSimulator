@@ -71,11 +71,19 @@ public final class RoomServer implements AutoCloseable {
                 if(!Boolean.getBoolean("race.qa")&&(!limits.allow("suggest:"+ip(ctx),40,15)||!limits.allow("suggestLong:"+ip(ctx),600,2))){suspicious(ip(ctx),"suggest rate");throw new RoomService.Failure(429,"RATE_LIMITED");}
                 if(ctx.queryParam("q")!=null&&ctx.queryParam("q").length()>com.finalanswer.server.rarity.SmartAutocomplete.MAX_QUERY*3)throw new RoomService.Failure(400,"QUERY_TOO_LONG");
                 String q=ctx.queryParam("q"),lang="ru".equals(ctx.queryParam("lang"))?"ru":"en";
+                var done=com.finalanswer.server.rarity.GeneratedBank.autocomplete().complete(q,lang);
                 var items=new ArrayList<Map<String,Object>>();
-                for(var s:com.finalanswer.server.rarity.GeneratedBank.autocomplete().suggest(q,lang,6)){
-                    Map<String,Object> m=new LinkedHashMap<>();m.put("id",s.id());m.put("label",s.label());m.put("matched",s.matched());m.put("from",s.from());m.put("to",s.to());m.put("fix",s.kind().ordinal()>=3);items.add(m);}
-                ctx.contentType("application/json; charset=utf-8").header("Cache-Control","no-store").result(new com.google.gson.Gson().toJson(Map.of("v",com.finalanswer.server.rarity.SmartAutocomplete.VERSION,"items",items)));
+                // minimal payload: what to display, never an id, a score, validity or rarity
+                for(var s:done.items()){Map<String,Object> m=new LinkedHashMap<>();m.put("label",s.label());if(!s.matched().equalsIgnoreCase(s.label()))m.put("via",s.matched());m.put("fix",s.kind().ordinal()>=3);items.add(m);}
+                Map<String,Object> out=new LinkedHashMap<>();out.put("q",done.query());out.put("ghost",done.ghost());out.put("exact",!done.items().isEmpty()&&done.items().get(0).kind()==com.finalanswer.server.rarity.SmartAutocomplete.Kind.EXACT);out.put("items",items);
+                ctx.contentType("application/json; charset=utf-8").header("Cache-Control","no-store").result(new com.google.gson.Gson().toJson(out));
             });
+            // WORLD playground for the developer (-Dworld.dev=true, refused in production): it reveals validity and rarity
+            if(Boolean.getBoolean("world.dev")){
+                c.routes.get("/dev/world/next",ctx->ctx.contentType("application/json; charset=utf-8").result(new com.google.gson.Gson().toJson(com.finalanswer.server.rarity.WorldPlayground.next())));
+                c.routes.get("/dev/world/check",ctx->ctx.contentType("application/json; charset=utf-8").result(new com.google.gson.Gson().toJson(com.finalanswer.server.rarity.WorldPlayground.check(ctx.queryParam("id"),ctx.queryParam("text")))));
+                c.routes.get("/dev/world/top",ctx->ctx.contentType("application/json; charset=utf-8").result(new com.google.gson.Gson().toJson(com.finalanswer.server.rarity.WorldPlayground.top(ctx.queryParam("id")))));
+            }
             c.routes.get("/qa/rooms",ctx->ctx.contentType("application/json").result(rooms.qaRooms()));
             c.routes.get("/rooms/{code}",ctx->ctx.result(rooms.view(ctx.pathParam("code"))));
             c.routes.get("/rooms/{code}/race",ctx->ctx.result(rooms.raceView(ctx.pathParam("code"),ctx.header("X-Host-Token"),"1".equals(ctx.queryParam("close")))));
@@ -147,7 +155,7 @@ public final class RoomServer implements AutoCloseable {
     /** Test and developer switches (bots, rate limits off, live file routes) must never reach players. */
     static void refuseDevSwitchesInProduction(){
         boolean prod="production".equals(System.getProperty("server.environment",System.getenv().getOrDefault("SERVER_ENV","development")));
-        for(String k:new String[]{"race.qa","lastcommand.dev"})if(Boolean.getBoolean(k)){
+        for(String k:new String[]{"race.qa","lastcommand.dev","world.dev"})if(Boolean.getBoolean(k)){
             if(prod)throw new IllegalStateException("-D"+k+" is a developer switch and is refused in production");
             System.err.println("[security] developer switch "+k+" is ON: rate limits and QA routes are relaxed. Never use it for real players.");}
     }

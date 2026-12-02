@@ -70,7 +70,7 @@ def main():
         for e in a:
             en, ru = lab[e].get('en') or '', lab[e].get('ru') or ''
             if (en and BLOCK_EN.search(en.lower())) or (ru and BLOCK_RU.search(ru.lower())):
-                answers[qid].append([e, en or ru, 'blocklisted word']); sus[qid].append('blocklisted answer name'); hard.add(qid)
+                answers[qid].append([e, en or ru, 'name contains a blocklisted fragment: check by hand'])  # real names (Ljubljana, Sussex) must not sink a question
     # near duplicates: answer sets overlapping >= 60 % of the smaller set; keep the reviewed or larger one
     ids = sorted(qs)
     inv = collections.defaultdict(set)

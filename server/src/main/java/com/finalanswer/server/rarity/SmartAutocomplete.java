@@ -38,6 +38,7 @@ public final class SmartAutocomplete {
     private final Integer[] byText;    // term ids sorted by search form
     private final String[] words;      // distinct words, sorted
     private final int[][] wordTerms;   // word index -> term ids
+    private final int[][] termWords;   // term id -> word indexes, in order
     private final String[] phon;       // phonetic forms, sorted
     private final int[][] phonWords;
     /** one-deletion index, packed: (44 bit hash of the deletion << 20) | word id, sorted. ~8 bytes per entry instead of
@@ -49,7 +50,7 @@ public final class SmartAutocomplete {
         entries=dictionary.toArray(Entry[]::new);
         List<String> tt=new ArrayList<>(),tr=new ArrayList<>();List<Integer> te=new ArrayList<>();List<Boolean> tl=new ArrayList<>();
         for(int e=0;e<entries.length;e++){Set<String> seen=new HashSet<>();Entry en=entries[e];
-            List<String> all=new ArrayList<>();if(!en.labelEn().isEmpty())all.add(en.labelEn());if(!en.labelRu().isEmpty())all.add(en.labelRu());all.addAll(en.aliases());
+            List<String> all=new ArrayList<>();if(!en.labelEn().isEmpty())all.add(en.labelEn());if(!en.labelRu().isEmpty())all.add(en.labelRu());all.addAll(withoutArticles(en.aliases()));
             for(int i=0;i<all.size();i++){String s=search(all.get(i));if(s.isEmpty()||s.length()>60||!seen.add(s))continue;
                 tt.add(s);tr.add(all.get(i));te.add(e);tl.add(i<2&&(all.get(i).equals(en.labelEn())||all.get(i).equals(en.labelRu())));}}
         int n=tt.size();termText=tt.toArray(String[]::new);termRaw=tr.toArray(String[]::new);termEntity=new int[n];termCyr=new boolean[n];termLabel=new boolean[n];
@@ -58,6 +59,7 @@ public final class SmartAutocomplete {
         TreeMap<String,List<Integer>> wm=new TreeMap<>();
         for(int i=0;i<n;i++)for(String w:termText[i].split(" "))if(!w.isEmpty()){List<Integer> l=wm.computeIfAbsent(w,k->new ArrayList<>());if(l.isEmpty()||l.get(l.size()-1)!=i)l.add(i);}
         words=wm.keySet().toArray(String[]::new);wordTerms=new int[words.length][];int k=0;for(var l:wm.values())wordTerms[k++]=l.stream().mapToInt(Integer::intValue).toArray();
+        termWords=new int[n][];for(int i=0;i<n;i++){String[] ws=termText[i].split(" ");int[] ids=new int[ws.length];for(int j=0;j<ws.length;j++)ids[j]=Arrays.binarySearch(words,ws[j]);termWords[i]=ids;}
         if(words.length>=(1<<WORD_BITS))throw new IllegalStateException("too many distinct words for the packed index: "+words.length);
         TreeMap<String,List<Integer>> pm=new TreeMap<>();long[] packed=new long[16];int np=0;
         for(int w=0;w<words.length;w++){pm.computeIfAbsent(Phonetic.of(words[w]),x->new ArrayList<>()).add(w);
@@ -70,6 +72,13 @@ public final class SmartAutocomplete {
     public Set<String> exactEntities(String raw){
         String q=search(raw);Set<String> out=new TreeSet<>();if(q.isEmpty())return out;
         for(int p=lower(byText,q,i->termText[i]);p<byText.length&&termText[byText[p]].equals(q);p++)out.add(entries[termEntity[byText[p]]].id());
+        return out;
+    }
+
+    /** English names written with a leading article also exist without it ("the USA" -> "USA"), as Wikidata often lists only the first */
+    public static List<String> withoutArticles(List<String> names){
+        List<String> out=new ArrayList<>(names);
+        for(String n:names){String l=n.toLowerCase(Locale.ROOT);for(String a:new String[]{"the ","a ","an "})if(l.startsWith(a)&&n.length()>a.length()+1){out.add(n.substring(a.length()));break;}}
         return out;
     }
 
@@ -99,6 +108,41 @@ public final class SmartAutocomplete {
         return out.size()>limit?List.copyOf(out.subList(0,limit)):List.copyOf(out);
     }
 
+    /**
+     * What the phone shows while typing: at most {@link #MAX_ITEMS} suggestions and, when one completion clearly leads,
+     * the rest of its name as grey ghost text after what the player typed.
+     * @param ghost text to show after the typed text ("" when nothing is confident); never decides anything by itself
+     */
+    public record Completion(String query,String ghost,List<Suggestion> items){}
+    public static final int MAX_ITEMS=3,MIN_CHARS=2;
+    /** a ghost is shown only when the leader is this far ahead of the next distinct thing (dynamic confidence) */
+    static final double GHOST_MARGIN=45;
+    public Completion complete(String raw,String lang){
+        String q=search(raw);
+        if(q.replace(" ","").length()<MIN_CHARS)return new Completion(raw==null?"":raw,"",List.of());
+        List<Suggestion> all=suggest(raw,lang,8);
+        if(all.isEmpty())return new Completion(raw,"",List.of());
+        Suggestion top=all.get(0);
+        // dynamic threshold: weak tails are dropped instead of padding the list (no long lists to mine)
+        List<Suggestion> items=new ArrayList<>();
+        Set<String> shown=new HashSet<>();
+        for(var x:all){if(items.size()>=MAX_ITEMS)break;if(x.score()<top.score()-260)break;if(q.length()<4&&x.kind().ordinal()>=Kind.TYPO.ordinal())continue;if(!shown.add(search(x.label())))continue;items.add(x);} // one row per visible name
+        String ghost="";
+        boolean clean=top.kind()==Kind.EXACT||top.kind()==Kind.PREFIX||top.kind()==Kind.WORDS;
+        double second=all.size()>1?all.get(1).score():-1e9;
+        if(clean&&top.score()-second>=GHOST_MARGIN)ghost=ghostFor(raw,top.label());
+        return new Completion(raw,ghost,List.copyOf(items));
+    }
+    /** the rest of {@code label} after the part that already reads as {@code raw} ("arnold schwar" + "zenegger") */
+    static String ghostFor(String raw,String label){
+        String q=search(raw);if(q.isEmpty())return "";
+        if(!search(label).startsWith(q))return "";
+        for(int i=1;i<=label.length();i++){String head=search(label.substring(0,i));
+            if(head.equals(q)){String rest=label.substring(i);return rest.isEmpty()||raw.endsWith(" ")&&rest.startsWith(" ")?rest.stripLeading():rest;}
+            if(head.length()>q.length())return "";}
+        return "";
+    }
+
     private void put(Map<String,Suggestion> best,String id,Suggestion s){Suggestion o=best.get(id);if(o==null||o.score()<s.score())best.put(id,s);}
 
     private void collect(String q,boolean ru,Map<String,Suggestion> best,int depth){
@@ -108,35 +152,16 @@ public final class SmartAutocomplete {
             boolean exact=termText[t].length()==q.length();
             add(best,t,exact?Kind.EXACT:Kind.PREFIX,0,ru,q.length(),0,q.length());}
         String[] tok=q.split(" ");
-        // 2. every typed word is the start of a word of the term, in order ("власт кол")
-        if(tok.length>1){Set<Integer> cand=termsWithWordPrefix(tok[0],3000);
-            for(int t:cand){int[] r=matchWords(termText[t],tok);if(r!=null)add(best,t,Kind.WORDS,0,ru,q.length(),r[0],r[1]);}}
-        else{ // a single typed word may also start a later word ("кайман" → крокодиловый кайман) — weaker than a phrase prefix
-            if(q.length()>=3)for(int t:termsWithWordPrefix(q,2000))if(!termText[t].startsWith(q)){int at=termText[t].indexOf(" "+q);if(at>=0)add(best,t,Kind.WORDS,0,ru,q.length(),at+1,at+1+q.length());}
-        }
+        // 2. token alignment: every typed word is matched to its own word of the name, exactly, as a word start, or
+        //    with a typo; any order (a small penalty out of order). Covers "власт кол", "christoper nolan",
+        //    "new zeland", "пингвин импер", a surname alone ("шварцнегер"), and an unfinished word with a typo.
+        align(tok,ru,best,q.length());
         boolean strong=best.values().stream().anyMatch(s->s.kind()==Kind.EXACT||s.kind()==Kind.PREFIX);
         if(strong&&best.size()>=6)return;
         // 3. the other alphabet, phonetically ("krokodil", "shekspir")
         String last=tok[tok.length-1];
         if(tok.length==1&&q.length()>=3){String ph=Phonetic.of(q);int pl=lower(phon,ph);
             for(int p=pl,c=0;p<phon.length&&c<200&&phon[p].startsWith(ph);p++,c++)for(int w:phonWords[p])for(int t:wordTerms[w])if(termText[t].startsWith(words[w]))add(best,t,Kind.TRANSLIT,0,ru,q.length(),-1,-1);}
-        // 4. typos, guarded: 4+ letters, 1 edit up to 7 letters, 2 from 8; the first letter may differ only in a whole word match
-        if(last.length()>=4){int tol=last.length()>=8?2:1;
-            Map<Integer,Integer> hits=new HashMap<>();
-            for(String d:deletions(last,last.length()>=8))deleted(d,hits);
-            deleted(last,hits);
-            int wl=lower(words,last);if(wl<words.length&&words[wl].equals(last))hits.putIfAbsent(wl,0);
-            boolean any=false;
-            for(int w:hits.keySet()){int dd=RareDistance.of(last,words[w],tol);if(dd<=tol&&dd>0){typoTerms(best,tok,w,dd,ru,q.length());any=true;}}
-            // two substitutions are not reachable through single deletions: scan the words sharing the first letter
-            if(!any&&tol==2){int from=lower(words,last.substring(0,1));
-                for(int w=from;w<words.length&&words[w].charAt(0)==last.charAt(0);w++){String ww=words[w];if(Math.abs(ww.length()-last.length())>2)continue;
-                    int dd=RareDistance.of(last,ww,2);if(dd==2)typoTerms(best,tok,w,dd,ru,q.length());}}
-            // unfinished word with a typo ("хамил" → хамелеон): compare with word starts of the same length, same first letter
-            if(last.length()>=5&&best.size()<6){int from=lower(words,last.substring(0,1));
-                for(int w=from;w<words.length&&words[w].charAt(0)==last.charAt(0);w++){String ww=words[w];if(ww.length()<=last.length())continue;
-                    int dd=RareDistance.of(last,ww.substring(0,last.length()),1);if(dd==1)typoTerms(best,tok,w,1.5,ru,q.length());}}
-        }
     }
 
     private static long hash44(String s){long h=0xcbf29ce484222325L;for(int i=0;i<s.length();i++){h^=s.charAt(i);h*=0x100000001b3L;}return h>>>20;}
@@ -146,33 +171,52 @@ public final class SmartAutocomplete {
         while(lo<hi){int m=(lo+hi)>>>1;if(deletes[m]<key)lo=m+1;else hi=m;}
         for(int i=lo;i<deletes.length&&(deletes[i]>>>WORD_BITS)==(key>>>WORD_BITS);i++)hits.putIfAbsent((int)(deletes[i]&((1<<WORD_BITS)-1)),0);
     }
-    private void typoTerms(Map<String,Suggestion> best,String[] tok,int w,double edits,boolean ru,int qlen){
-        for(int t:wordTerms[w]){String[] tw=termText[t].split(" ");
-            if(tok.length==1){if(!tw[0].equals(words[w]))continue;}
-            else{String[] head=Arrays.copyOf(tok,tok.length-1);if(matchWords(termText[t],head)==null)continue;}
-            add(best,t,Kind.TYPO,(int)Math.ceil(edits),ru,qlen,-1,-1);}
+    /** cost of matching typed token {@code tok} to each dictionary word: 0 exact, .25 word start, 1..2 edits, 1.4 word start with one edit */
+    private Map<Integer,Double> tokenCands(String tok,boolean last,boolean multi){
+        Map<Integer,Double> c=new HashMap<>();int L=tok.length();
+        if(L>=3||last&&multi&&L>=1||L>=1&&multi){int lo=lower(words,tok);
+            for(int w=lo,n=0;w<words.length&&n<6000&&words[w].startsWith(tok);w++,n++){boolean eq=words[w].length()==L;
+                if(eq)c.put(w,0.0);else if(last||L>=3)c.merge(w,.25,Math::min);}}
+        if(L>=4){int tol=L>=8?2:1;Map<Integer,Integer> hits=new HashMap<>();
+            for(String d:deletions(tok,L>=8))deleted(d,hits);deleted(tok,hits);
+            boolean any=false;
+            for(int w:hits.keySet()){int dd=RareDistance.of(tok,words[w],tol);if(dd>0&&dd<=tol){c.merge(w,(double)dd,Math::min);any=true;}}
+            if(tol==2){int from=lower(words,tok.substring(0,1));                             // two substitutions (always: a popular 2 edit word may beat an obscure 1 edit one)
+                for(int w=from;w<words.length&&words[w].charAt(0)==tok.charAt(0);w++){String ww=words[w];if(Math.abs(ww.length()-L)>2)continue;
+                    if(RareDistance.of(tok,ww,2)==2)c.merge(w,2.0,Math::min);}}
+            if(last&&L>=5&&c.values().stream().noneMatch(v->v<1)){int from=lower(words,tok.substring(0,1)); // unfinished word with a typo
+                for(int w=from;w<words.length&&words[w].charAt(0)==tok.charAt(0);w++){String ww=words[w];if(ww.length()<=L)continue;
+                    if(RareDistance.of(tok,ww.substring(0,L),1)==1)c.merge(w,1.4,Math::min);}}
+        }
+        return c;
     }
-
-    private Set<Integer> termsWithWordPrefix(String prefix,int cap){
-        Set<Integer> out=new LinkedHashSet<>();int lo=lower(words,prefix);
-        for(int w=lo;w<words.length&&words[w].startsWith(prefix)&&out.size()<cap;w++)for(int t:wordTerms[w])out.add(t);
-        return out;
+    private void align(String[] tok,boolean ru,Map<String,Suggestion> best,int qlen){
+        int n=tok.length;if(n>6)return;
+        List<Map<Integer,Double>> cands=new ArrayList<>();
+        for(int i=0;i<n;i++){Map<Integer,Double> c=tokenCands(tok[i],i==n-1,n>1);if(c.isEmpty())return;cands.add(c);}
+        int pivot=0;long bestSize=Long.MAX_VALUE;
+        for(int i=0;i<n;i++){long sz=0;for(int w:cands.get(i).keySet())sz+=wordTerms[w].length;if(sz<bestSize){bestSize=sz;pivot=i;}}
+        Set<Integer> seen=new HashSet<>();int budget=8000;
+        for(int w:cands.get(pivot).keySet())for(int t:wordTerms[w]){if(--budget<0)return;if(!seen.add(t))continue;
+            int[] tw=termWords[t];if(tw.length<n)continue;boolean[] used=new boolean[tw.length];
+            double cost=0;int fuzzy=0;int prev=-1;boolean ordered=true;int firstAt=-1;
+            boolean ok=true;
+            for(int i=0;i<n;i++){Map<Integer,Double> c=cands.get(i);int bj=-1;double bc=9;
+                for(int j=0;j<tw.length;j++){if(used[j]||tw[j]<0)continue;Double v=c.get(tw[j]);if(v!=null&&(v<bc||v==bc&&bj>=0&&Math.abs(j-prev-1)<Math.abs(bj-prev-1))){bc=v;bj=j;}}
+                if(bj<0){ok=false;break;}
+                used[bj]=true;cost+=bc;if(bc>=1)fuzzy+=(int)Math.ceil(bc);if(bj<prev)ordered=false;prev=bj;if(i==0)firstAt=bj;}
+            if(!ok)continue;
+            double penalty=(ordered?0:40)+(firstAt==0?0:25)+(tw.length-n)*6;
+            if(fuzzy==0)add(best,t,Kind.WORDS,0,ru,qlen,-1,-1,penalty);
+            else add(best,t,Kind.TYPO,fuzzy,ru,qlen,-1,-1,penalty);
+        }
     }
-    /** typed tokens are prefixes of words of the term, in order, the first token at the first word; @return highlight range of the first token */
-    private static int[] matchWords(String term,String[] tok){
-        String[] tw=term.split(" ");int j=0,pos=0;int[] hl=null;
-        for(int i=0;i<tok.length;i++){boolean found=false;
-            while(j<tw.length){int start=pos;String w=tw[j];pos+=w.length()+1;j++;
-                if(w.startsWith(tok[i])){if(hl==null)hl=new int[]{start,start+tok[i].length()};found=true;break;}
-                if(i==0)return null;}
-            if(!found)return null;}
-        return hl;
-    }
-
-    private void add(Map<String,Suggestion> best,int t,Kind kind,int edits,boolean ru,int qlen,int from,int to){
+    private void add(Map<String,Suggestion> best,int t,Kind kind,int edits,boolean ru,int qlen,int from,int to){add(best,t,kind,edits,ru,qlen,from,to,0);}
+    private void add(Map<String,Suggestion> best,int t,Kind kind,int edits,boolean ru,int qlen,int from,int to,double penalty){
         Entry e=entries[termEntity[t]];
         double base=switch(kind){case EXACT->1000;case PREFIX->700;case WORDS->560;case TRANSLIT->470;case TYPO->430-90*edits;case LAYOUT->440;};
-        double score=base+e.popularity()*220+(termLabel[t]?80:0)+(termCyr[t]==ru?35:0)-Math.min(60,Math.max(0,termText[t].length()-qlen))*.6;
+        double score=base+e.popularity()*(kind==Kind.EXACT?600:220)+(termLabel[t]&&kind!=Kind.EXACT?80:0)+ // exact ties: the better known thing wins (USA = United States, not the river Usa)
+            (termCyr[t]==ru?35:0)-Math.min(60,Math.max(0,termText[t].length()-qlen))*.6-penalty;
         String label=ru?(e.labelRu().isEmpty()?e.labelEn():e.labelRu()):(e.labelEn().isEmpty()?e.labelRu():e.labelEn());
         put(best,e.id(),new Suggestion(e.id(),label,termRaw[t],kind,edits,score,from,to));
     }
@@ -189,7 +233,7 @@ public final class SmartAutocomplete {
             if(Character.isLetterOrDigit(c)||c=='+'||c=='#'){if(sp&&b.length()>0)b.append(' ');sp=false;b.append(c);}else sp=true;}
         return b.toString();
     }
-    static boolean cyr(String s){for(int i=0;i<s.length();i++){char c=s.charAt(i);if(c>='а'&&c<='я')return true;}return false;}
+    public static boolean cyr(String s){for(int i=0;i<s.length();i++){char c=s.charAt(i);if(c>='а'&&c<='я')return true;}return false;}
     /** one deletion everywhere (and two when {@code two}) */
     static Set<String> deletions(String w,boolean two){Set<String> out=new HashSet<>();
         for(int i=0;i<w.length();i++){String d=w.substring(0,i)+w.substring(i+1);out.add(d);if(two&&d.length()>=4)for(int j=0;j<d.length();j++)out.add(d.substring(0,j)+d.substring(j+1));}

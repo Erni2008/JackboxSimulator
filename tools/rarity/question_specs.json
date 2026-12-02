@@ -44,7 +44,8 @@
     "Q2934",
     "Q19707"
    ],
-   "reviewed": true
+   "reviewed": true,
+   "family": "taxon"
   },
   {
    "id": "wd_bird",
@@ -55,7 +56,8 @@
    "cls": "Q5113",
    "minSitelinks": 40,
    "maxAnswers": 1500,
-   "reviewed": true
+   "reviewed": true,
+   "family": "taxon"
   },
   {
    "id": "wd_reptile",
@@ -67,7 +69,8 @@
    "minSitelinks": 40,
    "maxAnswers": 1200,
    "exclude": "?i wdt:P171+ wd:Q5113",
-   "reviewed": true
+   "reviewed": true,
+   "family": "taxon"
   },
   {
    "id": "wd_amphibian",
@@ -77,7 +80,8 @@
    "t": "taxon",
    "cls": "Q10908",
    "minSitelinks": 20,
-   "reviewed": false
+   "reviewed": false,
+   "family": "taxon"
   },
   {
    "id": "wd_insect",
@@ -87,7 +91,8 @@
    "t": "taxon",
    "cls": "Q1390",
    "minSitelinks": 35,
-   "reviewed": false
+   "reviewed": false,
+   "family": "taxon"
   },
   {
    "id": "wd_fish",
@@ -97,7 +102,8 @@
    "t": "taxon",
    "cls": "Q127282",
    "minSitelinks": 35,
-   "reviewed": false
+   "reviewed": false,
+   "family": "taxon"
   },
   {
    "id": "wd_dogbreed",
@@ -107,7 +113,8 @@
    "t": "instanceDirect",
    "cls": "Q39367",
    "minSitelinks": 20,
-   "reviewed": true
+   "reviewed": true,
+   "family": "instanceDirect"
   },
   {
    "id": "wd_catbreed",
@@ -117,7 +124,8 @@
    "t": "instanceDirect",
    "cls": "Q43577",
    "minSitelinks": 15,
-   "reviewed": true
+   "reviewed": true,
+   "family": "instanceDirect"
   },
   {
    "id": "wd_vegetable",
@@ -127,7 +135,8 @@
    "t": "subclass",
    "cls": "Q11004",
    "minSitelinks": 15,
-   "reviewed": false
+   "reviewed": false,
+   "family": "subclass"
   },
   {
    "id": "wd_fruit",
@@ -137,7 +146,8 @@
    "t": "subclass",
    "cls": "Q3314483",
    "minSitelinks": 15,
-   "reviewed": false
+   "reviewed": false,
+   "family": "subclass"
   },
   {
    "id": "wd_cheese",
@@ -147,7 +157,8 @@
    "t": "instance",
    "cls": "Q10943",
    "minSitelinks": 12,
-   "reviewed": false
+   "reviewed": false,
+   "family": "instance"
   },
   {
    "id": "wd_dish",
@@ -157,7 +168,8 @@
    "t": "instanceDirect",
    "cls": "Q746549",
    "minSitelinks": 35,
-   "reviewed": false
+   "reviewed": false,
+   "family": "instanceDirect"
   },
   {
    "id": "wd_drink",
@@ -167,7 +179,8 @@
    "t": "subclass",
    "cls": "Q40050",
    "minSitelinks": 30,
-   "reviewed": false
+   "reviewed": false,
+   "family": "subclass"
   },
   {
    "id": "wd_instrument",
@@ -177,37 +190,38 @@
    "t": "subclass",
    "cls": "Q34379",
    "minSitelinks": 25,
-   "reviewed": false
+   "reviewed": false,
+   "family": "subclass"
   },
   {
    "id": "wd_composer",
    "category": "music",
-   "en": "Name a composer",
-   "ru": "Назови композитора",
-   "t": "occupation",
-   "occ": "Q36834",
-   "minSitelinks": 90,
-   "reviewed": false
+   "en": "Name a classical composer",
+   "ru": "Назови композитора классической музыки",
+   "q": "{ ?w wdt:P31 wd:Q1344 } UNION { ?w wdt:P31 wd:Q9734 } UNION { ?w wdt:P31 wd:Q2743 } ?w wdt:P86 ?i; wikibase:sitelinks ?wsl. FILTER(?wsl >= 15) ?i wdt:P31 wd:Q5.",
+   "minSitelinks": 40,
+   "reviewed": true,
+   "family": "people:works"
   },
   {
    "id": "wd_painter",
    "category": "culture",
    "en": "Name a painter",
    "ru": "Назови художника",
-   "t": "occupation",
-   "occ": "Q1028181",
-   "minSitelinks": 90,
-   "reviewed": false
+   "q": "?w wdt:P31 wd:Q3305213; wdt:P170 ?i; wikibase:sitelinks ?wsl. FILTER(?wsl >= 15) ?i wdt:P31 wd:Q5.",
+   "minSitelinks": 40,
+   "reviewed": true,
+   "family": "people:works"
   },
   {
    "id": "wd_writer_ru",
    "category": "culture",
    "en": "Name a Russian or Soviet writer",
    "ru": "Назови русского или советского писателя",
-   "t": "writerOf",
-   "countries": "wd:Q159 wd:Q15180 wd:Q34266",
-   "minSitelinks": 40,
-   "reviewed": true
+   "q": "{ ?w wdt:P31 wd:Q7725634 } UNION { ?w wdt:P31 wd:Q8261 } UNION { ?w wdt:P31 wd:Q25379 } ?w wdt:P50 ?i; wikibase:sitelinks ?wsl. FILTER(?wsl >= 20) ?i wdt:P31 wd:Q5; wdt:P27 ?c. VALUES ?c { wd:Q159 wd:Q15180 wd:Q34266 }",
+   "minSitelinks": 30,
+   "reviewed": true,
+   "family": "people:writers"
   },
   {
    "id": "wd_sport",
@@ -218,7 +232,8 @@
    "cls": "Q31629",
    "minSitelinks": 40,
    "exclude": "?i wdt:P31 wd:Q7889",
-   "reviewed": true
+   "reviewed": true,
+   "family": "instanceDirect"
   },
   {
    "id": "wd_epl_club",
@@ -227,7 +242,8 @@
    "ru": "Назови клуб, игравший в английской Премьер лиге",
    "q": "?i wdt:P31 wd:Q476028; wdt:P118 wd:Q9448.",
    "minSitelinks": 20,
-   "reviewed": true
+   "reviewed": true,
+   "family": "wd_epl_club"
   },
   {
    "id": "wd_element",
@@ -237,7 +253,8 @@
    "t": "instanceDirect",
    "cls": "Q11344",
    "minSitelinks": 50,
-   "reviewed": true
+   "reviewed": true,
+   "family": "instanceDirect"
   },
   {
    "id": "wd_constellation",
@@ -247,7 +264,8 @@
    "t": "instanceDirect",
    "cls": "Q8928",
    "minSitelinks": 40,
-   "reviewed": true
+   "reviewed": true,
+   "family": "instanceDirect"
   },
   {
    "id": "wd_proglang",
@@ -257,7 +275,8 @@
    "t": "instance",
    "cls": "Q9143",
    "minSitelinks": 30,
-   "reviewed": true
+   "reviewed": true,
+   "family": "instance"
   },
   {
    "id": "wd_carmaker",
@@ -267,7 +286,8 @@
    "t": "instance",
    "cls": "Q786820",
    "minSitelinks": 25,
-   "reviewed": true
+   "reviewed": true,
+   "family": "instance"
   },
   {
    "id": "wd_profession",
@@ -277,7 +297,8 @@
    "t": "instance",
    "cls": "Q28640",
    "minSitelinks": 45,
-   "reviewed": false
+   "reviewed": false,
+   "family": "instance"
   },
   {
    "id": "wd_currency",
@@ -286,7 +307,8 @@
    "ru": "Назови действующую валюту",
    "q": "?i wdt:P31 wd:Q8142. ?c wdt:P38 ?i; wdt:P31 wd:Q3624078. FILTER NOT EXISTS { ?i wdt:P582 [] }",
    "minSitelinks": 30,
-   "reviewed": true
+   "reviewed": true,
+   "family": "wd_currency"
   },
   {
    "id": "wd_language",
@@ -296,7 +318,8 @@
    "t": "instanceDirect",
    "cls": "Q1288568",
    "minSitelinks": 90,
-   "reviewed": true
+   "reviewed": true,
+   "family": "instanceDirect"
   },
   {
    "id": "wd_boardgame",
@@ -306,7 +329,8 @@
    "t": "instance",
    "cls": "Q131436",
    "minSitelinks": 20,
-   "reviewed": false
+   "reviewed": false,
+   "family": "instance"
   },
   {
    "id": "wd_capital",
@@ -315,7 +339,8 @@
    "ru": "Назови столицу государства",
    "q": "?c wdt:P31 wd:Q3624078; wdt:P36 ?i. FILTER NOT EXISTS { ?c wdt:P576 [] }",
    "minSitelinks": 40,
-   "reviewed": true
+   "reviewed": true,
+   "family": "wd_capital"
   },
   {
    "id": "wd_country_europe",
@@ -325,7 +350,8 @@
    "t": "countryIn",
    "continent": "Q46",
    "minSitelinks": 0,
-   "reviewed": true
+   "reviewed": true,
+   "family": "countryIn"
   },
   {
    "id": "wd_country_asia",
@@ -335,7 +361,8 @@
    "t": "countryIn",
    "continent": "Q48",
    "minSitelinks": 0,
-   "reviewed": true
+   "reviewed": true,
+   "family": "countryIn"
   },
   {
    "id": "wd_country_africa",
@@ -345,7 +372,8 @@
    "t": "countryIn",
    "continent": "Q15",
    "minSitelinks": 0,
-   "reviewed": true
+   "reviewed": true,
+   "family": "countryIn"
   },
   {
    "id": "wd_country_namerica",
@@ -355,7 +383,8 @@
    "t": "countryIn",
    "continent": "Q49",
    "minSitelinks": 0,
-   "reviewed": true
+   "reviewed": true,
+   "family": "countryIn"
   },
   {
    "id": "wd_city_ru",
@@ -365,7 +394,8 @@
    "t": "cityIn",
    "country": "Q159",
    "minSitelinks": 30,
-   "reviewed": true
+   "reviewed": true,
+   "family": "cityIn"
   },
   {
    "id": "wd_city_us",
@@ -375,7 +405,8 @@
    "t": "cityIn",
    "country": "Q30",
    "minSitelinks": 50,
-   "reviewed": true
+   "reviewed": true,
+   "family": "cityIn"
   },
   {
    "id": "wd_city_de",
@@ -385,7 +416,8 @@
    "t": "cityIn",
    "country": "Q183",
    "minSitelinks": 60,
-   "reviewed": true
+   "reviewed": true,
+   "family": "cityIn"
   },
   {
    "id": "wd_city_fr",
@@ -395,7 +427,8 @@
    "t": "cityIn",
    "country": "Q142",
    "minSitelinks": 45,
-   "reviewed": true
+   "reviewed": true,
+   "family": "cityIn"
   },
   {
    "id": "wd_city_it",
@@ -405,7 +438,8 @@
    "t": "cityIn",
    "country": "Q38",
    "minSitelinks": 45,
-   "reviewed": true
+   "reviewed": true,
+   "family": "cityIn"
   },
   {
    "id": "wd_city_es",
@@ -415,7 +449,8 @@
    "t": "cityIn",
    "country": "Q29",
    "minSitelinks": 45,
-   "reviewed": true
+   "reviewed": true,
+   "family": "cityIn"
   },
   {
    "id": "wd_city_cn",
@@ -425,7 +460,8 @@
    "t": "cityIn",
    "country": "Q148",
    "minSitelinks": 50,
-   "reviewed": true
+   "reviewed": true,
+   "family": "cityIn"
   },
   {
    "id": "wd_city_jp",
@@ -435,7 +471,8 @@
    "t": "cityIn",
    "country": "Q17",
    "minSitelinks": 45,
-   "reviewed": true
+   "reviewed": true,
+   "family": "cityIn"
   },
   {
    "id": "wd_city_ua",
@@ -445,7 +482,8 @@
    "t": "cityIn",
    "country": "Q212",
    "minSitelinks": 35,
-   "reviewed": true
+   "reviewed": true,
+   "family": "cityIn"
   },
   {
    "id": "wd_city_uk",
@@ -455,7 +493,8 @@
    "t": "cityIn",
    "country": "Q145",
    "minSitelinks": 45,
-   "reviewed": true
+   "reviewed": true,
+   "family": "cityIn"
   },
   {
    "id": "wd_river_ru",
@@ -465,7 +504,8 @@
    "t": "riverIn",
    "country": "Q159",
    "minSitelinks": 30,
-   "reviewed": true
+   "reviewed": true,
+   "family": "riverIn"
   },
   {
    "id": "wd_film_spielberg",
@@ -475,7 +515,9 @@
    "t": "filmBy",
    "director": "Q8877",
    "minSitelinks": 10,
-   "reviewed": true
+   "reviewed": false,
+   "family": "filmBy",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
   },
   {
    "id": "wd_film_nolan",
@@ -485,7 +527,9 @@
    "t": "filmBy",
    "director": "Q25191",
    "minSitelinks": 10,
-   "reviewed": true
+   "reviewed": false,
+   "family": "filmBy",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
   },
   {
    "id": "wd_film_tarantino",
@@ -495,7 +539,9 @@
    "t": "filmBy",
    "director": "Q3772",
    "minSitelinks": 10,
-   "reviewed": true
+   "reviewed": false,
+   "family": "filmBy",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
   },
   {
    "id": "wd_film_scorsese",
@@ -505,7 +551,9 @@
    "t": "filmBy",
    "director": "Q41148",
    "minSitelinks": 10,
-   "reviewed": true
+   "reviewed": false,
+   "family": "filmBy",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
   },
   {
    "id": "wd_film_hitchcock",
@@ -515,7 +563,9 @@
    "t": "filmBy",
    "director": "Q7374",
    "minSitelinks": 10,
-   "reviewed": true
+   "reviewed": false,
+   "family": "filmBy",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
   },
   {
    "id": "wd_film_kubrick",
@@ -525,7 +575,9 @@
    "t": "filmBy",
    "director": "Q2001",
    "minSitelinks": 5,
-   "reviewed": true
+   "reviewed": false,
+   "family": "filmBy",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
   },
   {
    "id": "wd_film_cameron",
@@ -535,7 +587,9 @@
    "t": "filmBy",
    "director": "Q42574",
    "minSitelinks": 5,
-   "reviewed": true
+   "reviewed": false,
+   "family": "filmBy",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
   },
   {
    "id": "wd_film_rscott",
@@ -545,7 +599,9 @@
    "t": "filmBy",
    "director": "Q56005",
    "minSitelinks": 10,
-   "reviewed": true
+   "reviewed": false,
+   "family": "filmBy",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
   },
   {
    "id": "wd_film_burton",
@@ -555,7 +611,9 @@
    "t": "filmBy",
    "director": "Q56008",
    "minSitelinks": 10,
-   "reviewed": true
+   "reviewed": false,
+   "family": "filmBy",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
   },
   {
    "id": "wd_film_tarkovsky",
@@ -565,7 +623,9 @@
    "t": "filmBy",
    "director": "Q853",
    "minSitelinks": 5,
-   "reviewed": false
+   "reviewed": false,
+   "family": "filmBy",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
   },
   {
    "id": "wd_game_nintendo",
@@ -575,7 +635,8 @@
    "t": "gamePublisher",
    "publisher": "Q8093",
    "minSitelinks": 15,
-   "reviewed": true
+   "reviewed": true,
+   "family": "gamePublisher"
   },
   {
    "id": "wd_game_ea",
@@ -585,7 +646,8 @@
    "t": "gamePublisher",
    "publisher": "Q173941",
    "minSitelinks": 12,
-   "reviewed": true
+   "reviewed": true,
+   "family": "gamePublisher"
   },
   {
    "id": "wd_series_us",
@@ -595,7 +657,8 @@
    "t": "seriesFrom",
    "country": "Q30",
    "minSitelinks": 45,
-   "reviewed": true
+   "reviewed": true,
+   "family": "seriesFrom"
   },
   {
    "id": "dict_animal_orders",
@@ -605,7 +668,8 @@
    "q": "?i wdt:P171+ wd:Q729; wdt:P105 ?rank. VALUES ?rank { wd:Q36602 wd:Q35409 wd:Q37517 wd:Q5867051 }",
    "minSitelinks": 40,
    "maxAnswers": 3000,
-   "dictionaryOnly": true
+   "dictionaryOnly": true,
+   "family": "dict_animal_orders"
   },
   {
    "id": "dict_plants",
@@ -615,7 +679,8 @@
    "q": "?i wdt:P171+ wd:Q756; wdt:P105 ?rank. VALUES ?rank { wd:Q7432 wd:Q34740 wd:Q35409 }",
    "minSitelinks": 60,
    "maxAnswers": 3000,
-   "dictionaryOnly": true
+   "dictionaryOnly": true,
+   "family": "dict_plants"
   },
   {
    "id": "dict_food",
@@ -626,7 +691,8 @@
    "cls": "Q2095",
    "minSitelinks": 30,
    "maxAnswers": 3000,
-   "dictionaryOnly": true
+   "dictionaryOnly": true,
+   "family": "subclass"
   },
   {
    "id": "dict_people",
@@ -634,9 +700,10 @@
    "en": "(dictionary) famous people",
    "ru": "(словарь) известные люди",
    "q": "?i wdt:P31 wd:Q5.",
-   "minSitelinks": 150,
-   "maxAnswers": 6000,
-   "dictionaryOnly": true
+   "minSitelinks": 35,
+   "maxAnswers": 30000,
+   "dictionaryOnly": true,
+   "family": "dict_people"
   },
   {
    "id": "dict_films",
@@ -644,9 +711,10 @@
    "en": "(dictionary) films",
    "ru": "(словарь) фильмы",
    "q": "?i wdt:P31 wd:Q11424.",
-   "minSitelinks": 60,
-   "maxAnswers": 4000,
-   "dictionaryOnly": true
+   "minSitelinks": 40,
+   "maxAnswers": 15000,
+   "dictionaryOnly": true,
+   "family": "dict_films"
   },
   {
    "id": "dict_settlements",
@@ -654,9 +722,10 @@
    "en": "(dictionary) cities",
    "ru": "(словарь) города",
    "q": "?i wdt:P31/wdt:P279* wd:Q515.",
-   "minSitelinks": 70,
-   "maxAnswers": 5000,
-   "dictionaryOnly": true
+   "minSitelinks": 50,
+   "maxAnswers": 8000,
+   "dictionaryOnly": true,
+   "family": "dict_settlements"
   },
   {
    "id": "dict_objects",
@@ -667,357 +736,428 @@
    "cls": "Q223557",
    "minSitelinks": 45,
    "maxAnswers": 4000,
-   "dictionaryOnly": true
+   "dictionaryOnly": true,
+   "family": "subclass"
   },
   {
    "id": "wd_film_coppola",
    "category": "films",
    "en": "Name a film directed by Francis Ford Coppola",
    "ru": "Назови фильм Фрэнсиса Форда Копполы",
-   "reviewed": true,
+   "reviewed": false,
    "t": "filmByName",
    "name": "Francis Ford Coppola",
-   "minSitelinks": 5
+   "minSitelinks": 5,
+   "family": "filmByName",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
   },
   {
    "id": "wd_film_lucas",
    "category": "films",
    "en": "Name a film directed by George Lucas",
    "ru": "Назови фильм Джорджа Лукаса",
-   "reviewed": true,
+   "reviewed": false,
    "t": "filmByName",
    "name": "George Lucas",
-   "minSitelinks": 5
+   "minSitelinks": 5,
+   "family": "filmByName",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
   },
   {
    "id": "wd_film_fincher",
    "category": "films",
    "en": "Name a film directed by David Fincher",
    "ru": "Назови фильм Дэвида Финчера",
-   "reviewed": true,
+   "reviewed": false,
    "t": "filmByName",
    "name": "David Fincher",
-   "minSitelinks": 5
+   "minSitelinks": 5,
+   "family": "filmByName",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
   },
   {
    "id": "wd_film_wanderson",
    "category": "films",
    "en": "Name a film directed by Wes Anderson",
    "ru": "Назови фильм Уэса Андерсона",
-   "reviewed": true,
+   "reviewed": false,
    "t": "filmByName",
    "name": "Wes Anderson",
-   "minSitelinks": 5
+   "minSitelinks": 5,
+   "family": "filmByName",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
   },
   {
    "id": "wd_film_zemeckis",
    "category": "films",
    "en": "Name a film directed by Robert Zemeckis",
    "ru": "Назови фильм Роберта Земекиса",
-   "reviewed": true,
+   "reviewed": false,
    "t": "filmByName",
    "name": "Robert Zemeckis",
-   "minSitelinks": 5
+   "minSitelinks": 5,
+   "family": "filmByName",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
   },
   {
    "id": "wd_film_pjackson",
    "category": "films",
    "en": "Name a film directed by Peter Jackson",
    "ru": "Назови фильм Питера Джексона",
-   "reviewed": true,
+   "reviewed": false,
    "t": "filmByName",
    "name": "Peter Jackson",
-   "minSitelinks": 5
+   "minSitelinks": 5,
+   "family": "filmByName",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
   },
   {
    "id": "wd_film_ritchie",
    "category": "films",
    "en": "Name a film directed by Guy Ritchie",
    "ru": "Назови фильм Гая Ричи",
-   "reviewed": true,
+   "reviewed": false,
    "t": "filmByName",
    "name": "Guy Ritchie",
-   "minSitelinks": 5
+   "minSitelinks": 5,
+   "family": "filmByName",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
   },
   {
    "id": "wd_film_eastwood",
    "category": "films",
    "en": "Name a film directed by Clint Eastwood",
    "ru": "Назови фильм Клинта Иствуда",
-   "reviewed": true,
+   "reviewed": false,
    "t": "filmByName",
    "name": "Clint Eastwood",
-   "minSitelinks": 5
+   "minSitelinks": 5,
+   "family": "filmByName",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
   },
   {
    "id": "wd_film_allen",
    "category": "films",
    "en": "Name a film directed by Woody Allen",
    "ru": "Назови фильм Вуди Аллена",
-   "reviewed": true,
+   "reviewed": false,
    "t": "filmByName",
    "name": "Woody Allen",
-   "minSitelinks": 5
+   "minSitelinks": 5,
+   "family": "filmByName",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
   },
   {
    "id": "wd_film_kurosawa",
    "category": "films",
    "en": "Name a film directed by Akira Kurosawa",
    "ru": "Назови фильм Акиры Куросавы",
-   "reviewed": true,
+   "reviewed": false,
    "t": "filmByName",
    "name": "Akira Kurosawa",
-   "minSitelinks": 5
+   "minSitelinks": 5,
+   "family": "filmByName",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
   },
   {
    "id": "wd_film_miyazaki",
    "category": "films",
    "en": "Name a film directed by Hayao Miyazaki",
    "ru": "Назови фильм Хаяо Миядзаки",
-   "reviewed": true,
+   "reviewed": false,
    "t": "filmByName",
    "name": "Hayao Miyazaki",
-   "minSitelinks": 5
+   "minSitelinks": 5,
+   "family": "filmByName",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
   },
   {
    "id": "wd_film_leone",
    "category": "films",
    "en": "Name a film directed by Sergio Leone",
    "ru": "Назови фильм Серджо Леоне",
-   "reviewed": true,
+   "reviewed": false,
    "t": "filmByName",
    "name": "Sergio Leone",
-   "minSitelinks": 5
+   "minSitelinks": 5,
+   "family": "filmByName",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
   },
   {
    "id": "wd_film_fellini",
    "category": "films",
    "en": "Name a film directed by Federico Fellini",
    "ru": "Назови фильм Федерико Феллини",
-   "reviewed": true,
+   "reviewed": false,
    "t": "filmByName",
    "name": "Federico Fellini",
-   "minSitelinks": 5
+   "minSitelinks": 5,
+   "family": "filmByName",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
   },
   {
    "id": "wd_film_bergman",
    "category": "films",
    "en": "Name a film directed by Ingmar Bergman",
    "ru": "Назови фильм Ингмара Бергмана",
-   "reviewed": true,
+   "reviewed": false,
    "t": "filmByName",
    "name": "Ingmar Bergman",
-   "minSitelinks": 5
+   "minSitelinks": 5,
+   "family": "filmByName",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
   },
   {
    "id": "wd_film_lynch",
    "category": "films",
    "en": "Name a film directed by David Lynch",
    "ru": "Назови фильм Дэвида Линча",
-   "reviewed": true,
+   "reviewed": false,
    "t": "filmByName",
    "name": "David Lynch",
-   "minSitelinks": 5
+   "minSitelinks": 5,
+   "family": "filmByName",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
   },
   {
    "id": "wd_film_depalma",
    "category": "films",
    "en": "Name a film directed by Brian De Palma",
    "ru": "Назови фильм Брайана Де Пальмы",
-   "reviewed": true,
+   "reviewed": false,
    "t": "filmByName",
    "name": "Brian De Palma",
-   "minSitelinks": 5
+   "minSitelinks": 5,
+   "family": "filmByName",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
   },
   {
    "id": "wd_film_cronenberg",
    "category": "films",
    "en": "Name a film directed by David Cronenberg",
    "ru": "Назови фильм Дэвида Кроненберга",
-   "reviewed": true,
+   "reviewed": false,
    "t": "filmByName",
    "name": "David Cronenberg",
-   "minSitelinks": 5
+   "minSitelinks": 5,
+   "family": "filmByName",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
   },
   {
    "id": "wd_film_villeneuve",
    "category": "films",
    "en": "Name a film directed by Denis Villeneuve",
    "ru": "Назови фильм Дени Вильнёва",
-   "reviewed": true,
+   "reviewed": false,
    "t": "filmByName",
    "name": "Denis Villeneuve",
-   "minSitelinks": 5
+   "minSitelinks": 5,
+   "family": "filmByName",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
   },
   {
    "id": "wd_film_mikhalkov",
    "category": "films",
    "en": "Name a film directed by Nikita Mikhalkov",
    "ru": "Назови фильм Никиты Михалкова",
-   "reviewed": true,
+   "reviewed": false,
    "t": "filmByName",
    "name": "Nikita Mikhalkov",
-   "minSitelinks": 5
+   "minSitelinks": 5,
+   "family": "filmByName",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
   },
   {
    "id": "wd_film_gaidai",
    "category": "films",
    "en": "Name a film directed by Leonid Gaidai",
    "ru": "Назови фильм Леонида Гайдая",
-   "reviewed": true,
+   "reviewed": false,
    "t": "filmByName",
    "name": "Leonid Gaidai",
-   "minSitelinks": 5
+   "minSitelinks": 5,
+   "family": "filmByName",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
   },
   {
    "id": "wd_film_ryazanov",
    "category": "films",
    "en": "Name a film directed by Eldar Ryazanov",
    "ru": "Назови фильм Эльдара Рязанова",
-   "reviewed": true,
+   "reviewed": false,
    "t": "filmByName",
    "name": "Eldar Ryazanov",
-   "minSitelinks": 5
+   "minSitelinks": 5,
+   "family": "filmByName",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
   },
   {
    "id": "wd_film_boyle",
    "category": "films",
    "en": "Name a film directed by Danny Boyle",
    "ru": "Назови фильм Дэнни Бойла",
-   "reviewed": true,
+   "reviewed": false,
    "t": "filmByName",
    "name": "Danny Boyle",
-   "minSitelinks": 5
+   "minSitelinks": 5,
+   "family": "filmByName",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
   },
   {
    "id": "wd_film_besson",
    "category": "films",
    "en": "Name a film directed by Luc Besson",
    "ru": "Назови фильм Люка Бессона",
-   "reviewed": true,
+   "reviewed": false,
    "t": "filmByName",
    "name": "Luc Besson",
-   "minSitelinks": 5
+   "minSitelinks": 5,
+   "family": "filmByName",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
   },
   {
    "id": "wd_film_polanski",
    "category": "films",
    "en": "Name a film directed by Roman Polanski",
    "ru": "Назови фильм Романа Полански",
-   "reviewed": true,
+   "reviewed": false,
    "t": "filmByName",
    "name": "Roman Polanski",
-   "minSitelinks": 5
+   "minSitelinks": 5,
+   "family": "filmByName",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
   },
   {
    "id": "wd_film_rhoward",
    "category": "films",
    "en": "Name a film directed by Ron Howard",
    "ru": "Назови фильм Рона Ховарда",
-   "reviewed": true,
+   "reviewed": false,
    "t": "filmByName",
    "name": "Ron Howard",
-   "minSitelinks": 5
+   "minSitelinks": 5,
+   "family": "filmByName",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
   },
   {
    "id": "wd_film_bay",
    "category": "films",
    "en": "Name a film directed by Michael Bay",
    "ru": "Назови фильм Майкла Бэя",
-   "reviewed": true,
+   "reviewed": false,
    "t": "filmByName",
    "name": "Michael Bay",
-   "minSitelinks": 5
+   "minSitelinks": 5,
+   "family": "filmByName",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
   },
   {
    "id": "wd_film_raimi",
    "category": "films",
    "en": "Name a film directed by Sam Raimi",
    "ru": "Назови фильм Сэма Рэйми",
-   "reviewed": true,
+   "reviewed": false,
    "t": "filmByName",
    "name": "Sam Raimi",
-   "minSitelinks": 5
+   "minSitelinks": 5,
+   "family": "filmByName",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
   },
   {
    "id": "wd_film_anglee",
    "category": "films",
    "en": "Name a film directed by Ang Lee",
    "ru": "Назови фильм Энга Ли",
-   "reviewed": true,
+   "reviewed": false,
    "t": "filmByName",
    "name": "Ang Lee",
-   "minSitelinks": 5
+   "minSitelinks": 5,
+   "family": "filmByName",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
   },
   {
    "id": "wd_film_deltoro",
    "category": "films",
    "en": "Name a film directed by Guillermo del Toro",
    "ru": "Назови фильм Гильермо дель Торо",
-   "reviewed": true,
+   "reviewed": false,
    "t": "filmByName",
    "name": "Guillermo del Toro",
-   "minSitelinks": 5
+   "minSitelinks": 5,
+   "family": "filmByName",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
   },
   {
    "id": "wd_film_carpenter",
    "category": "films",
    "en": "Name a film directed by John Carpenter",
    "ru": "Назови фильм Джона Карпентера",
-   "reviewed": true,
+   "reviewed": false,
    "t": "filmByName",
    "name": "John Carpenter",
-   "minSitelinks": 5
+   "minSitelinks": 5,
+   "family": "filmByName",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
   },
   {
    "id": "wd_film_snyder",
    "category": "films",
    "en": "Name a film directed by Zack Snyder",
    "ru": "Назови фильм Зака Снайдера",
-   "reviewed": true,
+   "reviewed": false,
    "t": "filmByName",
    "name": "Zack Snyder",
-   "minSitelinks": 5
+   "minSitelinks": 5,
+   "family": "filmByName",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
   },
   {
    "id": "wd_film_balabanov",
    "category": "films",
    "en": "Name a film directed by Aleksei Balabanov",
    "ru": "Назови фильм Алексея Балабанова",
-   "reviewed": true,
+   "reviewed": false,
    "t": "filmByName",
    "name": "Aleksei Balabanov",
-   "minSitelinks": 5
+   "minSitelinks": 5,
+   "family": "filmByName",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
   },
   {
    "id": "wd_film_bekmambetov",
    "category": "films",
    "en": "Name a film directed by Timur Bekmambetov",
    "ru": "Назови фильм Тимура Бекмамбетова",
-   "reviewed": true,
+   "reviewed": false,
    "t": "filmByName",
    "name": "Timur Bekmambetov",
-   "minSitelinks": 5
+   "minSitelinks": 5,
+   "family": "filmByName",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
   },
   {
    "id": "wd_film_wilder",
    "category": "films",
    "en": "Name a film directed by Billy Wilder",
    "ru": "Назови фильм Билли Уайлдера",
-   "reviewed": true,
+   "reviewed": false,
    "t": "filmByName",
    "name": "Billy Wilder",
-   "minSitelinks": 5
+   "minSitelinks": 5,
+   "family": "filmByName",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
   },
   {
    "id": "wd_film_chaplin",
    "category": "films",
    "en": "Name a film directed by Charlie Chaplin",
    "ru": "Назови фильм Чарли Чаплина",
-   "reviewed": true,
+   "reviewed": false,
    "t": "filmByName",
    "name": "Charlie Chaplin",
-   "minSitelinks": 5
+   "minSitelinks": 5,
+   "family": "filmByName",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
   },
   {
    "id": "wd_city_br",
@@ -1027,7 +1167,8 @@
    "reviewed": true,
    "t": "cityInName",
    "country": "Brazil",
-   "minSitelinks": 40
+   "minSitelinks": 40,
+   "family": "cityInName"
   },
   {
    "id": "wd_city_in",
@@ -1037,7 +1178,8 @@
    "reviewed": true,
    "t": "cityInName",
    "country": "India",
-   "minSitelinks": 45
+   "minSitelinks": 45,
+   "family": "cityInName"
   },
   {
    "id": "wd_city_ca",
@@ -1047,7 +1189,8 @@
    "reviewed": true,
    "t": "cityInName",
    "country": "Canada",
-   "minSitelinks": 35
+   "minSitelinks": 35,
+   "family": "cityInName"
   },
   {
    "id": "wd_city_mx",
@@ -1057,7 +1200,8 @@
    "reviewed": true,
    "t": "cityInName",
    "country": "Mexico",
-   "minSitelinks": 35
+   "minSitelinks": 35,
+   "family": "cityInName"
   },
   {
    "id": "wd_city_pl",
@@ -1067,7 +1211,8 @@
    "reviewed": true,
    "t": "cityInName",
    "country": "Poland",
-   "minSitelinks": 35
+   "minSitelinks": 35,
+   "family": "cityInName"
   },
   {
    "id": "wd_city_tr",
@@ -1077,7 +1222,8 @@
    "reviewed": true,
    "t": "cityInName",
    "country": "Turkey",
-   "minSitelinks": 35
+   "minSitelinks": 35,
+   "family": "cityInName"
   },
   {
    "id": "wd_city_au",
@@ -1087,7 +1233,8 @@
    "reviewed": true,
    "t": "cityInName",
    "country": "Australia",
-   "minSitelinks": 30
+   "minSitelinks": 30,
+   "family": "cityInName"
   },
   {
    "id": "wd_city_kz",
@@ -1097,7 +1244,8 @@
    "reviewed": true,
    "t": "cityInName",
    "country": "Kazakhstan",
-   "minSitelinks": 25
+   "minSitelinks": 25,
+   "family": "cityInName"
   },
   {
    "id": "wd_city_by",
@@ -1107,7 +1255,8 @@
    "reviewed": true,
    "t": "cityInName",
    "country": "Belarus",
-   "minSitelinks": 25
+   "minSitelinks": 25,
+   "family": "cityInName"
   },
   {
    "id": "wd_city_eg",
@@ -1117,7 +1266,8 @@
    "reviewed": true,
    "t": "cityInName",
    "country": "Egypt",
-   "minSitelinks": 25
+   "minSitelinks": 25,
+   "family": "cityInName"
   },
   {
    "id": "wd_city_ar",
@@ -1127,7 +1277,8 @@
    "reviewed": true,
    "t": "cityInName",
    "country": "Argentina",
-   "minSitelinks": 25
+   "minSitelinks": 25,
+   "family": "cityInName"
   },
   {
    "id": "wd_city_kr",
@@ -1137,7 +1288,8 @@
    "reviewed": true,
    "t": "cityInName",
    "country": "South Korea",
-   "minSitelinks": 30
+   "minSitelinks": 30,
+   "family": "cityInName"
   },
   {
    "id": "wd_city_nl",
@@ -1147,7 +1299,8 @@
    "reviewed": true,
    "t": "cityInName",
    "country": "Kingdom of the Netherlands",
-   "minSitelinks": 35
+   "minSitelinks": 35,
+   "family": "cityInName"
   },
   {
    "id": "wd_city_se",
@@ -1157,7 +1310,8 @@
    "reviewed": true,
    "t": "cityInName",
    "country": "Sweden",
-   "minSitelinks": 30
+   "minSitelinks": 30,
+   "family": "cityInName"
   },
   {
    "id": "wd_city_no",
@@ -1167,7 +1321,8 @@
    "reviewed": true,
    "t": "cityInName",
    "country": "Norway",
-   "minSitelinks": 25
+   "minSitelinks": 25,
+   "family": "cityInName"
   },
   {
    "id": "wd_city_gr",
@@ -1177,7 +1332,8 @@
    "reviewed": true,
    "t": "cityInName",
    "country": "Greece",
-   "minSitelinks": 30
+   "minSitelinks": 30,
+   "family": "cityInName"
   },
   {
    "id": "wd_city_pt",
@@ -1187,7 +1343,8 @@
    "reviewed": true,
    "t": "cityInName",
    "country": "Portugal",
-   "minSitelinks": 30
+   "minSitelinks": 30,
+   "family": "cityInName"
   },
   {
    "id": "wd_city_id",
@@ -1197,7 +1354,8 @@
    "reviewed": true,
    "t": "cityInName",
    "country": "Indonesia",
-   "minSitelinks": 30
+   "minSitelinks": 30,
+   "family": "cityInName"
   },
   {
    "id": "wd_city_ir",
@@ -1207,7 +1365,8 @@
    "reviewed": true,
    "t": "cityInName",
    "country": "Iran",
-   "minSitelinks": 30
+   "minSitelinks": 30,
+   "family": "cityInName"
   },
   {
    "id": "wd_city_at",
@@ -1217,7 +1376,8 @@
    "reviewed": true,
    "t": "cityInName",
    "country": "Austria",
-   "minSitelinks": 30
+   "minSitelinks": 30,
+   "family": "cityInName"
   },
   {
    "id": "wd_city_ch",
@@ -1227,7 +1387,8 @@
    "reviewed": true,
    "t": "cityInName",
    "country": "Switzerland",
-   "minSitelinks": 30
+   "minSitelinks": 30,
+   "family": "cityInName"
   },
   {
    "id": "wd_city_cz",
@@ -1237,7 +1398,8 @@
    "reviewed": true,
    "t": "cityInName",
    "country": "Czech Republic",
-   "minSitelinks": 30
+   "minSitelinks": 30,
+   "family": "cityInName"
   },
   {
    "id": "wd_city_fi",
@@ -1247,7 +1409,8 @@
    "reviewed": true,
    "t": "cityInName",
    "country": "Finland",
-   "minSitelinks": 25
+   "minSitelinks": 25,
+   "family": "cityInName"
   },
   {
    "id": "wd_city_ge",
@@ -1257,7 +1420,8 @@
    "reviewed": true,
    "t": "cityInName",
    "country": "Georgia",
-   "minSitelinks": 20
+   "minSitelinks": 20,
+   "family": "cityInName"
   },
   {
    "id": "wd_city_uz",
@@ -1267,7 +1431,8 @@
    "reviewed": true,
    "t": "cityInName",
    "country": "Uzbekistan",
-   "minSitelinks": 20
+   "minSitelinks": 20,
+   "family": "cityInName"
   },
   {
    "id": "wd_river_us",
@@ -1277,7 +1442,8 @@
    "reviewed": true,
    "t": "riverInName",
    "country": "United States",
-   "minSitelinks": 25
+   "minSitelinks": 25,
+   "family": "riverInName"
   },
   {
    "id": "wd_river_de",
@@ -1287,7 +1453,8 @@
    "reviewed": true,
    "t": "riverInName",
    "country": "Germany",
-   "minSitelinks": 25
+   "minSitelinks": 25,
+   "family": "riverInName"
   },
   {
    "id": "wd_river_fr",
@@ -1297,7 +1464,8 @@
    "reviewed": true,
    "t": "riverInName",
    "country": "France",
-   "minSitelinks": 25
+   "minSitelinks": 25,
+   "family": "riverInName"
   },
   {
    "id": "wd_river_cn",
@@ -1307,7 +1475,8 @@
    "reviewed": true,
    "t": "riverInName",
    "country": "People's Republic of China",
-   "minSitelinks": 25
+   "minSitelinks": 25,
+   "family": "riverInName"
   },
   {
    "id": "wd_river_br",
@@ -1317,7 +1486,8 @@
    "reviewed": true,
    "t": "riverInName",
    "country": "Brazil",
-   "minSitelinks": 25
+   "minSitelinks": 25,
+   "family": "riverInName"
   },
   {
    "id": "wd_river_ua",
@@ -1327,7 +1497,8 @@
    "reviewed": true,
    "t": "riverInName",
    "country": "Ukraine",
-   "minSitelinks": 25
+   "minSitelinks": 25,
+   "family": "riverInName"
   },
   {
    "id": "wd_river_in",
@@ -1337,7 +1508,8 @@
    "reviewed": true,
    "t": "riverInName",
    "country": "India",
-   "minSitelinks": 25
+   "minSitelinks": 25,
+   "family": "riverInName"
   },
   {
    "id": "wd_river_ca",
@@ -1347,7 +1519,8 @@
    "reviewed": true,
    "t": "riverInName",
    "country": "Canada",
-   "minSitelinks": 25
+   "minSitelinks": 25,
+   "family": "riverInName"
   },
   {
    "id": "wd_series_gb",
@@ -1357,7 +1530,8 @@
    "reviewed": true,
    "t": "seriesFromName",
    "country": "United Kingdom",
-   "minSitelinks": 40
+   "minSitelinks": 40,
+   "family": "seriesFromName"
   },
   {
    "id": "wd_series_ru",
@@ -1367,7 +1541,8 @@
    "reviewed": true,
    "t": "seriesFromName",
    "country": "Russia",
-   "minSitelinks": 25
+   "minSitelinks": 25,
+   "family": "seriesFromName"
   },
   {
    "id": "wd_series_jp",
@@ -1377,7 +1552,8 @@
    "reviewed": true,
    "t": "seriesFromName",
    "country": "Japan",
-   "minSitelinks": 35
+   "minSitelinks": 35,
+   "family": "seriesFromName"
   },
   {
    "id": "wd_series_kr",
@@ -1387,47 +1563,48 @@
    "reviewed": true,
    "t": "seriesFromName",
    "country": "South Korea",
-   "minSitelinks": 30
+   "minSitelinks": 30,
+   "family": "seriesFromName"
   },
   {
    "id": "wd_writer_fr",
    "category": "culture",
-   "en": "Name a writer from France",
+   "en": "Name a French writer",
    "ru": "Назови французского писателя",
-   "reviewed": false,
-   "t": "writerFromName",
-   "country": "France",
-   "minSitelinks": 70
+   "q": "{ ?w wdt:P31 wd:Q7725634 } UNION { ?w wdt:P31 wd:Q8261 } UNION { ?w wdt:P31 wd:Q25379 } ?w wdt:P50 ?i; wikibase:sitelinks ?wsl. FILTER(?wsl >= 20) ?i wdt:P31 wd:Q5; wdt:P27 ?c. VALUES ?c { wd:Q142 }",
+   "minSitelinks": 30,
+   "reviewed": true,
+   "family": "people:writers"
   },
   {
    "id": "wd_writer_gb",
    "category": "culture",
-   "en": "Name a writer from the United Kingdom",
+   "en": "Name a British writer",
    "ru": "Назови британского писателя",
-   "reviewed": false,
-   "t": "writerFromName",
-   "country": "United Kingdom",
-   "minSitelinks": 70
+   "q": "{ ?w wdt:P31 wd:Q7725634 } UNION { ?w wdt:P31 wd:Q8261 } UNION { ?w wdt:P31 wd:Q25379 } ?w wdt:P50 ?i; wikibase:sitelinks ?wsl. FILTER(?wsl >= 20) ?i wdt:P31 wd:Q5; wdt:P27 ?c. VALUES ?c { wd:Q145 }",
+   "minSitelinks": 30,
+   "reviewed": true,
+   "family": "people:writers"
   },
   {
    "id": "wd_writer_us",
    "category": "culture",
-   "en": "Name a writer from the United States",
+   "en": "Name an American writer",
    "ru": "Назови американского писателя",
-   "reviewed": false,
-   "t": "writerFromName",
-   "country": "United States",
-   "minSitelinks": 70
+   "q": "{ ?w wdt:P31 wd:Q7725634 } UNION { ?w wdt:P31 wd:Q8261 } UNION { ?w wdt:P31 wd:Q25379 } ?w wdt:P50 ?i; wikibase:sitelinks ?wsl. FILTER(?wsl >= 20) ?i wdt:P31 wd:Q5; wdt:P27 ?c. VALUES ?c { wd:Q30 }",
+   "minSitelinks": 30,
+   "reviewed": true,
+   "family": "people:writers"
   },
   {
    "id": "wd_writer_de",
    "category": "culture",
-   "en": "Name a writer from Germany",
+   "en": "Name a German writer",
    "ru": "Назови немецкого писателя",
-   "reviewed": false,
-   "t": "writerFromName",
-   "country": "Germany",
-   "minSitelinks": 70
+   "q": "{ ?w wdt:P31 wd:Q7725634 } UNION { ?w wdt:P31 wd:Q8261 } UNION { ?w wdt:P31 wd:Q25379 } ?w wdt:P50 ?i; wikibase:sitelinks ?wsl. FILTER(?wsl >= 20) ?i wdt:P31 wd:Q5; wdt:P27 ?c. VALUES ?c { wd:Q183 }",
+   "minSitelinks": 30,
+   "reviewed": true,
+   "family": "people:writers"
   },
   {
    "id": "wd_game_ubisoft",
@@ -1437,7 +1614,8 @@
    "reviewed": true,
    "t": "gameByName",
    "publisher": "Ubisoft",
-   "minSitelinks": 12
+   "minSitelinks": 12,
+   "family": "gameByName"
   },
   {
    "id": "wd_game_sony",
@@ -1447,7 +1625,8 @@
    "reviewed": true,
    "t": "gameByName",
    "publisher": "Sony Interactive Entertainment",
-   "minSitelinks": 12
+   "minSitelinks": 12,
+   "family": "gameByName"
   },
   {
    "id": "wd_game_sega",
@@ -1457,7 +1636,8 @@
    "reviewed": true,
    "t": "gameByName",
    "publisher": "Sega",
-   "minSitelinks": 12
+   "minSitelinks": 12,
+   "family": "gameByName"
   },
   {
    "id": "wd_game_capcom",
@@ -1467,7 +1647,8 @@
    "reviewed": true,
    "t": "gameByName",
    "publisher": "Capcom",
-   "minSitelinks": 12
+   "minSitelinks": 12,
+   "family": "gameByName"
   },
   {
    "id": "wd_game_squareenix",
@@ -1477,7 +1658,8 @@
    "reviewed": true,
    "t": "gameByName",
    "publisher": "Square Enix",
-   "minSitelinks": 12
+   "minSitelinks": 12,
+   "family": "gameByName"
   },
   {
    "id": "wd_game_activision",
@@ -1487,7 +1669,8 @@
    "reviewed": true,
    "t": "gameByName",
    "publisher": "Activision",
-   "minSitelinks": 12
+   "minSitelinks": 12,
+   "family": "gameByName"
   },
   {
    "id": "wd_game_bethesda",
@@ -1497,7 +1680,8 @@
    "reviewed": true,
    "t": "gameByName",
    "publisher": "Bethesda Softworks",
-   "minSitelinks": 12
+   "minSitelinks": 12,
+   "family": "gameByName"
   },
   {
    "id": "wd_game_konami",
@@ -1507,7 +1691,8 @@
    "reviewed": true,
    "t": "gameByName",
    "publisher": "Konami",
-   "minSitelinks": 12
+   "minSitelinks": 12,
+   "family": "gameByName"
   },
   {
    "id": "wd_game_bandai",
@@ -1517,7 +1702,8 @@
    "reviewed": true,
    "t": "gameByName",
    "publisher": "Bandai Namco Entertainment",
-   "minSitelinks": 12
+   "minSitelinks": 12,
+   "family": "gameByName"
   },
   {
    "id": "wd_game_xbox",
@@ -1527,7 +1713,8 @@
    "reviewed": true,
    "t": "gameByName",
    "publisher": "Xbox Game Studios",
-   "minSitelinks": 12
+   "minSitelinks": 12,
+   "family": "gameByName"
   },
   {
    "id": "wd_game_valve",
@@ -1537,7 +1724,8 @@
    "reviewed": true,
    "t": "gameByName",
    "publisher": "Valve Corporation",
-   "minSitelinks": 12
+   "minSitelinks": 12,
+   "family": "gameByName"
   },
   {
    "id": "wd_game_blizzard",
@@ -1547,7 +1735,8 @@
    "reviewed": true,
    "t": "gameByName",
    "publisher": "Blizzard Entertainment",
-   "minSitelinks": 12
+   "minSitelinks": 12,
+   "family": "gameByName"
   },
   {
    "id": "wd_game_rockstar",
@@ -1557,7 +1746,8 @@
    "reviewed": true,
    "t": "gameByName",
    "publisher": "Rockstar Games",
-   "minSitelinks": 12
+   "minSitelinks": 12,
+   "family": "gameByName"
   },
   {
    "id": "wd_game_thq",
@@ -1567,7 +1757,8 @@
    "reviewed": true,
    "t": "gameByName",
    "publisher": "THQ",
-   "minSitelinks": 12
+   "minSitelinks": 12,
+   "family": "gameByName"
   },
   {
    "id": "wd_game_2k",
@@ -1577,7 +1768,8 @@
    "reviewed": true,
    "t": "gameByName",
    "publisher": "2K",
-   "minSitelinks": 12
+   "minSitelinks": 12,
+   "family": "gameByName"
   },
   {
    "id": "wd_occ_physicist",
@@ -1587,7 +1779,9 @@
    "reviewed": false,
    "t": "occName",
    "occ": "physicist",
-   "minSitelinks": 100
+   "minSitelinks": 100,
+   "retired": "occupation via P106 lists side jobs; replaced by work based questions",
+   "family": "occName"
   },
   {
    "id": "wd_occ_mathematician",
@@ -1597,7 +1791,9 @@
    "reviewed": false,
    "t": "occName",
    "occ": "mathematician",
-   "minSitelinks": 90
+   "minSitelinks": 90,
+   "retired": "occupation via P106 lists side jobs; replaced by work based questions",
+   "family": "occName"
   },
   {
    "id": "wd_occ_chemist",
@@ -1607,7 +1803,9 @@
    "reviewed": false,
    "t": "occName",
    "occ": "chemist",
-   "minSitelinks": 80
+   "minSitelinks": 80,
+   "retired": "occupation via P106 lists side jobs; replaced by work based questions",
+   "family": "occName"
   },
   {
    "id": "wd_occ_philosopher",
@@ -1617,7 +1815,9 @@
    "reviewed": false,
    "t": "occName",
    "occ": "philosopher",
-   "minSitelinks": 110
+   "minSitelinks": 110,
+   "retired": "occupation via P106 lists side jobs; replaced by work based questions",
+   "family": "occName"
   },
   {
    "id": "wd_occ_astronaut",
@@ -1627,7 +1827,8 @@
    "reviewed": true,
    "t": "occName",
    "occ": "astronaut",
-   "minSitelinks": 45
+   "minSitelinks": 45,
+   "family": "occName"
   },
   {
    "id": "wd_occ_tennis",
@@ -1637,7 +1838,8 @@
    "reviewed": true,
    "t": "occName",
    "occ": "tennis player",
-   "minSitelinks": 60
+   "minSitelinks": 60,
+   "family": "occName"
   },
   {
    "id": "wd_occ_chess",
@@ -1647,7 +1849,9 @@
    "reviewed": false,
    "t": "occName",
    "occ": "chess player",
-   "minSitelinks": 45
+   "minSitelinks": 45,
+   "retired": "occupation via P106 lists side jobs; replaced by work based questions",
+   "family": "occName"
   },
   {
    "id": "wd_occ_rapper",
@@ -1657,17 +1861,19 @@
    "reviewed": false,
    "t": "occName",
    "occ": "rapper",
-   "minSitelinks": 60
+   "minSitelinks": 60,
+   "retired": "occupation via P106 lists side jobs; replaced by work based questions",
+   "family": "occName"
   },
   {
    "id": "wd_occ_architect",
    "category": "culture",
-   "en": "Name an architect",
-   "ru": "Назови архитектора",
-   "reviewed": false,
-   "t": "occName",
-   "occ": "architect",
-   "minSitelinks": 60
+   "en": "Name an architect of a famous building",
+   "ru": "Назови архитектора известного здания",
+   "q": "?b wdt:P84 ?i; wikibase:sitelinks ?bsl. FILTER(?bsl >= 30) ?i wdt:P31 wd:Q5.",
+   "minSitelinks": 30,
+   "reviewed": true,
+   "family": "people:works"
   },
   {
    "id": "wd_occ_inventor",
@@ -1677,7 +1883,9 @@
    "reviewed": false,
    "t": "occName",
    "occ": "inventor",
-   "minSitelinks": 80
+   "minSitelinks": 80,
+   "retired": "occupation via P106 lists side jobs; replaced by work based questions",
+   "family": "occName"
   },
   {
    "id": "wd_occ_sculptor",
@@ -1687,7 +1895,9 @@
    "reviewed": false,
    "t": "occName",
    "occ": "sculptor",
-   "minSitelinks": 60
+   "minSitelinks": 60,
+   "retired": "occupation via P106 lists side jobs; replaced by work based questions",
+   "family": "occName"
   },
   {
    "id": "wd_occ_explorer",
@@ -1697,7 +1907,9 @@
    "reviewed": false,
    "t": "occName",
    "occ": "explorer",
-   "minSitelinks": 60
+   "minSitelinks": 60,
+   "retired": "occupation via P106 lists side jobs; replaced by work based questions",
+   "family": "occName"
   },
   {
    "id": "wd_occ_economist",
@@ -1707,7 +1919,9 @@
    "reviewed": false,
    "t": "occName",
    "occ": "economist",
-   "minSitelinks": 70
+   "minSitelinks": 70,
+   "retired": "occupation via P106 lists side jobs; replaced by work based questions",
+   "family": "occName"
   },
   {
    "id": "wd_occ_racing",
@@ -1717,7 +1931,9 @@
    "reviewed": false,
    "t": "occName",
    "occ": "racing automobile driver",
-   "minSitelinks": 60
+   "minSitelinks": 60,
+   "retired": "occupation via P106 lists side jobs; replaced by work based questions",
+   "family": "occName"
   },
   {
    "id": "wd_occ_boxer",
@@ -1727,7 +1943,8 @@
    "reviewed": true,
    "t": "occName",
    "occ": "boxer",
-   "minSitelinks": 50
+   "minSitelinks": 50,
+   "family": "occName"
   },
   {
    "id": "wd_occ_conductor",
@@ -1737,7 +1954,9 @@
    "reviewed": false,
    "t": "occName",
    "occ": "conductor",
-   "minSitelinks": 50
+   "minSitelinks": 50,
+   "retired": "occupation via P106 lists side jobs; replaced by work based questions",
+   "family": "occName"
   },
   {
    "id": "wd_occ_director",
@@ -1747,7 +1966,9 @@
    "reviewed": false,
    "t": "occName",
    "occ": "film director",
-   "minSitelinks": 110
+   "minSitelinks": 110,
+   "retired": "occupation via P106 lists side jobs; replaced by work based questions",
+   "family": "occName"
   },
   {
    "id": "wd_occ_cosmo_poet",
@@ -1757,7 +1978,9 @@
    "reviewed": false,
    "t": "occName",
    "occ": "poet",
-   "minSitelinks": 110
+   "minSitelinks": 110,
+   "retired": "occupation via P106 lists side jobs; replaced by work based questions",
+   "family": "occName"
   },
   {
    "id": "wd_tax_felidae",
@@ -1768,7 +1991,8 @@
    "t": "taxonName",
    "taxon": "Felidae",
    "minSitelinks": 15,
-   "maxAnswers": 1200
+   "maxAnswers": 1200,
+   "family": "taxonName"
   },
   {
    "id": "wd_tax_canidae",
@@ -1779,7 +2003,8 @@
    "t": "taxonName",
    "taxon": "Canidae",
    "minSitelinks": 15,
-   "maxAnswers": 1200
+   "maxAnswers": 1200,
+   "family": "taxonName"
   },
   {
    "id": "wd_tax_shark",
@@ -1790,7 +2015,8 @@
    "t": "taxonName",
    "taxon": "Selachimorpha",
    "minSitelinks": 20,
-   "maxAnswers": 1200
+   "maxAnswers": 1200,
+   "family": "taxonName"
   },
   {
    "id": "wd_tax_dinosaur",
@@ -1802,7 +2028,8 @@
    "taxon": "Dinosauria",
    "minSitelinks": 25,
    "maxAnswers": 1200,
-   "exclude": "?i wdt:P171+ wd:Q5113"
+   "exclude": "?i wdt:P171+ wd:Q5113",
+   "family": "taxonName"
   },
   {
    "id": "wd_tax_snake",
@@ -1813,7 +2040,8 @@
    "t": "taxonName",
    "taxon": "Serpentes",
    "minSitelinks": 25,
-   "maxAnswers": 1200
+   "maxAnswers": 1200,
+   "family": "taxonName"
   },
   {
    "id": "wd_tax_parrot",
@@ -1824,7 +2052,8 @@
    "t": "taxonName",
    "taxon": "Psittaciformes",
    "minSitelinks": 20,
-   "maxAnswers": 1200
+   "maxAnswers": 1200,
+   "family": "taxonName"
   },
   {
    "id": "wd_tax_bear",
@@ -1835,7 +2064,8 @@
    "t": "taxonName",
    "taxon": "Ursidae",
    "minSitelinks": 10,
-   "maxAnswers": 1200
+   "maxAnswers": 1200,
+   "family": "taxonName"
   },
   {
    "id": "wd_tax_primate",
@@ -1846,7 +2076,8 @@
    "t": "taxonName",
    "taxon": "Primates",
    "minSitelinks": 30,
-   "maxAnswers": 1200
+   "maxAnswers": 1200,
+   "family": "taxonName"
   },
   {
    "id": "wd_tax_cetacean",
@@ -1857,7 +2088,8 @@
    "t": "taxonName",
    "taxon": "Cetacea",
    "minSitelinks": 25,
-   "maxAnswers": 1200
+   "maxAnswers": 1200,
+   "family": "taxonName"
   },
   {
    "id": "wd_tax_butterfly",
@@ -1868,7 +2100,8 @@
    "t": "taxonName",
    "taxon": "Lepidoptera",
    "minSitelinks": 30,
-   "maxAnswers": 1200
+   "maxAnswers": 1200,
+   "family": "taxonName"
   },
   {
    "id": "wd_tax_beetle",
@@ -1879,7 +2112,8 @@
    "t": "taxonName",
    "taxon": "Coleoptera",
    "minSitelinks": 30,
-   "maxAnswers": 1200
+   "maxAnswers": 1200,
+   "family": "taxonName"
   },
   {
    "id": "wd_tax_spider",
@@ -1890,7 +2124,8 @@
    "t": "taxonName",
    "taxon": "Araneae",
    "minSitelinks": 25,
-   "maxAnswers": 1200
+   "maxAnswers": 1200,
+   "family": "taxonName"
   },
   {
    "id": "wd_tax_rodent",
@@ -1901,7 +2136,8 @@
    "t": "taxonName",
    "taxon": "Rodentia",
    "minSitelinks": 35,
-   "maxAnswers": 1200
+   "maxAnswers": 1200,
+   "family": "taxonName"
   },
   {
    "id": "wd_tax_owl",
@@ -1912,7 +2148,8 @@
    "t": "taxonName",
    "taxon": "Strigiformes",
    "minSitelinks": 20,
-   "maxAnswers": 1200
+   "maxAnswers": 1200,
+   "family": "taxonName"
   },
   {
    "id": "wd_tax_raptor",
@@ -1923,7 +2160,8 @@
    "t": "taxonName",
    "taxon": "Accipitridae",
    "minSitelinks": 30,
-   "maxAnswers": 1200
+   "maxAnswers": 1200,
+   "family": "taxonName"
   },
   {
    "id": "wd_tax_turtle",
@@ -1934,7 +2172,8 @@
    "t": "taxonName",
    "taxon": "Testudines",
    "minSitelinks": 20,
-   "maxAnswers": 1200
+   "maxAnswers": 1200,
+   "family": "taxonName"
   },
   {
    "id": "wd_tax_frog",
@@ -1945,7 +2184,8 @@
    "t": "taxonName",
    "taxon": "Anura",
    "minSitelinks": 25,
-   "maxAnswers": 1200
+   "maxAnswers": 1200,
+   "family": "taxonName"
   },
   {
    "id": "wd_tax_duck",
@@ -1956,7 +2196,8 @@
    "t": "taxonName",
    "taxon": "Anatidae",
    "minSitelinks": 30,
-   "maxAnswers": 1200
+   "maxAnswers": 1200,
+   "family": "taxonName"
   },
   {
    "id": "wd_tax_conifer",
@@ -1967,7 +2208,8 @@
    "t": "taxonName",
    "taxon": "Pinophyta",
    "minSitelinks": 40,
-   "maxAnswers": 1200
+   "maxAnswers": 1200,
+   "family": "taxonName"
   },
   {
    "id": "wd_tax_rosaceae",
@@ -1978,7 +2220,8 @@
    "t": "taxonName",
    "taxon": "Rosaceae",
    "minSitelinks": 40,
-   "maxAnswers": 1200
+   "maxAnswers": 1200,
+   "family": "taxonName"
   },
   {
    "id": "wd_tax_cactus",
@@ -1989,7 +2232,8 @@
    "t": "taxonName",
    "taxon": "Cactaceae",
    "minSitelinks": 15,
-   "maxAnswers": 1200
+   "maxAnswers": 1200,
+   "family": "taxonName"
   },
   {
    "id": "wd_tax_palm",
@@ -2000,7 +2244,8 @@
    "t": "taxonName",
    "taxon": "Arecaceae",
    "minSitelinks": 25,
-   "maxAnswers": 1200
+   "maxAnswers": 1200,
+   "family": "taxonName"
   },
   {
    "id": "wd_tax_grass",
@@ -2011,7 +2256,8 @@
    "t": "taxonName",
    "taxon": "Poaceae",
    "minSitelinks": 45,
-   "maxAnswers": 1200
+   "maxAnswers": 1200,
+   "family": "taxonName"
   },
   {
    "id": "wd_tax_orchid",
@@ -2022,7 +2268,8 @@
    "t": "taxonName",
    "taxon": "Orchidaceae",
    "minSitelinks": 25,
-   "maxAnswers": 1200
+   "maxAnswers": 1200,
+   "family": "taxonName"
   },
   {
    "id": "wd_tax_mushroom",
@@ -2033,7 +2280,8 @@
    "t": "taxonName",
    "taxon": "Agaricales",
    "minSitelinks": 25,
-   "maxAnswers": 1200
+   "maxAnswers": 1200,
+   "family": "taxonName"
   },
   {
    "id": "wd_tax_cephalopod",
@@ -2044,7 +2292,8 @@
    "t": "taxonName",
    "taxon": "Cephalopoda",
    "minSitelinks": 20,
-   "maxAnswers": 1200
+   "maxAnswers": 1200,
+   "family": "taxonName"
   },
   {
    "id": "wd_tax_crustacean",
@@ -2055,7 +2304,8 @@
    "t": "taxonName",
    "taxon": "Decapoda",
    "minSitelinks": 25,
-   "maxAnswers": 1200
+   "maxAnswers": 1200,
+   "family": "taxonName"
   },
   {
    "id": "wd_tax_antelope",
@@ -2066,7 +2316,8 @@
    "t": "taxonName",
    "taxon": "Bovidae",
    "minSitelinks": 30,
-   "maxAnswers": 1200
+   "maxAnswers": 1200,
+   "family": "taxonName"
   },
   {
    "id": "wd_tax_deer",
@@ -2077,7 +2328,8 @@
    "t": "taxonName",
    "taxon": "Cervidae",
    "minSitelinks": 20,
-   "maxAnswers": 1200
+   "maxAnswers": 1200,
+   "family": "taxonName"
   },
   {
    "id": "wd_tax_marsupial",
@@ -2088,7 +2340,8 @@
    "t": "taxonName",
    "taxon": "Marsupialia",
    "minSitelinks": 25,
-   "maxAnswers": 1200
+   "maxAnswers": 1200,
+   "family": "taxonName"
   },
   {
    "id": "wd_tax_bat",
@@ -2099,7 +2352,8 @@
    "t": "taxonName",
    "taxon": "Chiroptera",
    "minSitelinks": 30,
-   "maxAnswers": 1200
+   "maxAnswers": 1200,
+   "family": "taxonName"
   },
   {
    "id": "wd_tax_penguin",
@@ -2110,7 +2364,8 @@
    "t": "taxonName",
    "taxon": "Spheniscidae",
    "minSitelinks": 15,
-   "maxAnswers": 1200
+   "maxAnswers": 1200,
+   "family": "taxonName"
   },
   {
    "id": "wd_tax_bee",
@@ -2121,7 +2376,8 @@
    "t": "taxonName",
    "taxon": "Apoidea",
    "minSitelinks": 25,
-   "maxAnswers": 1200
+   "maxAnswers": 1200,
+   "family": "taxonName"
   },
   {
    "id": "wd_tax_ant",
@@ -2132,7 +2388,8 @@
    "t": "taxonName",
    "taxon": "Formicidae",
    "minSitelinks": 20,
-   "maxAnswers": 1200
+   "maxAnswers": 1200,
+   "family": "taxonName"
   },
   {
    "id": "wd_tax_legume",
@@ -2143,7 +2400,8 @@
    "t": "taxonName",
    "taxon": "Fabaceae",
    "minSitelinks": 45,
-   "maxAnswers": 1200
+   "maxAnswers": 1200,
+   "family": "taxonName"
   },
   {
    "id": "wd_tax_citrus",
@@ -2154,7 +2412,8 @@
    "t": "taxonName",
    "taxon": "Rutaceae",
    "minSitelinks": 25,
-   "maxAnswers": 1200
+   "maxAnswers": 1200,
+   "family": "taxonName"
   },
   {
    "id": "wd_club_seriea",
@@ -2163,7 +2422,8 @@
    "ru": "Назови клуб, игравший в итальянской Серии A",
    "reviewed": true,
    "q": "?l rdfs:label \"Serie A\"@en. ?i wdt:P118 ?l; wdt:P31/wdt:P279* wd:Q847017.",
-   "minSitelinks": 10
+   "minSitelinks": 10,
+   "family": "wd_club_seriea"
   },
   {
    "id": "wd_club_laliga",
@@ -2172,7 +2432,8 @@
    "ru": "Назови клуб, игравший в испанской Ла Лиги",
    "reviewed": true,
    "q": "?l rdfs:label \"La Liga\"@en. ?i wdt:P118 ?l; wdt:P31/wdt:P279* wd:Q847017.",
-   "minSitelinks": 10
+   "minSitelinks": 10,
+   "family": "wd_club_laliga"
   },
   {
    "id": "wd_club_bundesliga",
@@ -2181,7 +2442,8 @@
    "ru": "Назови клуб, игравший в немецкой Бундеслиги",
    "reviewed": true,
    "q": "?l rdfs:label \"Bundesliga\"@en. ?i wdt:P118 ?l; wdt:P31/wdt:P279* wd:Q847017.",
-   "minSitelinks": 10
+   "minSitelinks": 10,
+   "family": "wd_club_bundesliga"
   },
   {
    "id": "wd_club_ligue1",
@@ -2190,7 +2452,8 @@
    "ru": "Назови клуб, игравший в французской Лиги 1",
    "reviewed": true,
    "q": "?l rdfs:label \"Ligue 1\"@en. ?i wdt:P118 ?l; wdt:P31/wdt:P279* wd:Q847017.",
-   "minSitelinks": 10
+   "minSitelinks": 10,
+   "family": "wd_club_ligue1"
   },
   {
    "id": "wd_club_rpl",
@@ -2199,7 +2462,8 @@
    "ru": "Назови клуб, игравший в Российской Премьер лиги",
    "reviewed": true,
    "q": "?l rdfs:label \"Russian Premier League\"@en. ?i wdt:P118 ?l; wdt:P31/wdt:P279* wd:Q847017.",
-   "minSitelinks": 10
+   "minSitelinks": 10,
+   "family": "wd_club_rpl"
   },
   {
    "id": "wd_club_nba",
@@ -2208,7 +2472,8 @@
    "ru": "Назови клуб, игравший в НБА",
    "reviewed": true,
    "q": "?l rdfs:label \"National Basketball Association\"@en. ?i wdt:P118 ?l; wdt:P31/wdt:P279* wd:Q847017.",
-   "minSitelinks": 10
+   "minSitelinks": 10,
+   "family": "wd_club_nba"
   },
   {
    "id": "wd_club_nhl",
@@ -2217,7 +2482,8 @@
    "ru": "Назови клуб, игравший в НХЛ",
    "reviewed": true,
    "q": "?l rdfs:label \"National Hockey League\"@en. ?i wdt:P118 ?l; wdt:P31/wdt:P279* wd:Q847017.",
-   "minSitelinks": 10
+   "minSitelinks": 10,
+   "family": "wd_club_nhl"
   },
   {
    "id": "wd_club_khl",
@@ -2226,7 +2492,8 @@
    "ru": "Назови клуб, игравший в КХЛ",
    "reviewed": true,
    "q": "?l rdfs:label \"Kontinental Hockey League\"@en. ?i wdt:P118 ?l; wdt:P31/wdt:P279* wd:Q847017.",
-   "minSitelinks": 10
+   "minSitelinks": 10,
+   "family": "wd_club_khl"
   },
   {
    "id": "wd_club_nfl",
@@ -2235,7 +2502,8 @@
    "ru": "Назови клуб, игравший в НФЛ",
    "reviewed": true,
    "q": "?l rdfs:label \"National Football League\"@en. ?i wdt:P118 ?l; wdt:P31/wdt:P279* wd:Q847017.",
-   "minSitelinks": 10
+   "minSitelinks": 10,
+   "family": "wd_club_nfl"
   },
   {
    "id": "wd_club_mlb",
@@ -2244,7 +2512,8 @@
    "ru": "Назови клуб, игравший в МЛБ",
    "reviewed": true,
    "q": "?l rdfs:label \"Major League Baseball\"@en. ?i wdt:P118 ?l; wdt:P31/wdt:P279* wd:Q847017.",
-   "minSitelinks": 10
+   "minSitelinks": 10,
+   "family": "wd_club_mlb"
   },
   {
    "id": "wd_country_samerica",
@@ -2254,7 +2523,8 @@
    "reviewed": true,
    "t": "countryIn",
    "continent": "Q18",
-   "minSitelinks": 0
+   "minSitelinks": 0,
+   "family": "countryIn"
   },
   {
    "id": "wd_country_oceania",
@@ -2264,7 +2534,8 @@
    "reviewed": true,
    "t": "countryInName",
    "continent": "Oceania",
-   "minSitelinks": 0
+   "minSitelinks": 0,
+   "family": "countryInName"
   },
   {
    "id": "wd_tool",
@@ -2274,7 +2545,8 @@
    "reviewed": false,
    "t": "subclass",
    "cls": "Q39546",
-   "minSitelinks": 40
+   "minSitelinks": 40,
+   "family": "subclass"
   },
   {
    "id": "wd_furniture",
@@ -2284,7 +2556,8 @@
    "reviewed": false,
    "t": "subclass",
    "cls": "Q14745",
-   "minSitelinks": 25
+   "minSitelinks": 25,
+   "family": "subclass"
   },
   {
    "id": "wd_clothing",
@@ -2294,7 +2567,8 @@
    "reviewed": false,
    "t": "subclass",
    "cls": "Q11460",
-   "minSitelinks": 35
+   "minSitelinks": 35,
+   "family": "subclass"
   },
   {
    "id": "wd_genre",
@@ -2304,7 +2578,8 @@
    "reviewed": true,
    "t": "instance",
    "cls": "Q188451",
-   "minSitelinks": 50
+   "minSitelinks": 50,
+   "family": "instance"
   },
   {
    "id": "wd_spice",
@@ -2314,7 +2589,8 @@
    "reviewed": true,
    "t": "instance",
    "cls": "Q42527",
-   "minSitelinks": 30
+   "minSitelinks": 30,
+   "family": "instance"
   },
   {
    "id": "wd_pasta",
@@ -2324,7 +2600,8 @@
    "reviewed": false,
    "t": "subclass",
    "cls": "Q178",
-   "minSitelinks": 12
+   "minSitelinks": 12,
+   "family": "subclass"
   },
   {
    "id": "wd_bread",
@@ -2334,7 +2611,8 @@
    "reviewed": true,
    "t": "subclass",
    "cls": "Q7802",
-   "minSitelinks": 20
+   "minSitelinks": 20,
+   "family": "subclass"
   },
   {
    "id": "wd_cocktail",
@@ -2344,7 +2622,8 @@
    "reviewed": true,
    "t": "instance",
    "cls": "Q134768",
-   "minSitelinks": 20
+   "minSitelinks": 20,
+   "family": "instance"
   },
   {
    "id": "wd_toy",
@@ -2354,7 +2633,8 @@
    "reviewed": false,
    "t": "subclass",
    "cls": "Q11422",
-   "minSitelinks": 30
+   "minSitelinks": 30,
+   "family": "subclass"
   },
   {
    "id": "wd_gemstone",
@@ -2364,7 +2644,8 @@
    "reviewed": true,
    "t": "subclass",
    "cls": "Q83437",
-   "minSitelinks": 30
+   "minSitelinks": 30,
+   "family": "subclass"
   },
   {
    "id": "wd_mineral",
@@ -2374,7 +2655,8 @@
    "reviewed": true,
    "t": "instance",
    "cls": "Q7946",
-   "minSitelinks": 45
+   "minSitelinks": 45,
+   "family": "instance"
   },
   {
    "id": "wd_color",
@@ -2384,7 +2666,8 @@
    "reviewed": false,
    "t": "instance",
    "cls": "Q1075",
-   "minSitelinks": 40
+   "minSitelinks": 40,
+   "family": "instance"
   },
   {
    "id": "wd_disease",
@@ -2394,7 +2677,8 @@
    "reviewed": true,
    "t": "instance",
    "cls": "Q12136",
-   "minSitelinks": 80
+   "minSitelinks": 80,
+   "family": "instance"
   },
   {
    "id": "wd_os",
@@ -2404,7 +2688,8 @@
    "reviewed": true,
    "t": "instance",
    "cls": "Q9135",
-   "minSitelinks": 30
+   "minSitelinks": 30,
+   "family": "instance"
   },
   {
    "id": "wd_browser",
@@ -2414,7 +2699,8 @@
    "reviewed": true,
    "t": "instance",
    "cls": "Q6368",
-   "minSitelinks": 20
+   "minSitelinks": 20,
+   "family": "instance"
   },
   {
    "id": "wd_martial",
@@ -2424,7 +2710,8 @@
    "reviewed": true,
    "t": "instance",
    "cls": "Q11420",
-   "minSitelinks": 25
+   "minSitelinks": 25,
+   "family": "instance"
   },
   {
    "id": "wd_cardgame",
@@ -2434,7 +2721,8 @@
    "reviewed": true,
    "t": "instance",
    "cls": "Q142714",
-   "minSitelinks": 15
+   "minSitelinks": 15,
+   "family": "instance"
   },
   {
    "id": "wd_galaxy",
@@ -2445,7 +2733,8 @@
    "t": "instance",
    "cls": "Q318",
    "minSitelinks": 30,
-   "maxAnswers": 300
+   "maxAnswers": 300,
+   "family": "instance"
   },
   {
    "id": "wd_star",
@@ -2455,7 +2744,8 @@
    "reviewed": true,
    "t": "instanceDirect",
    "cls": "Q523",
-   "minSitelinks": 45
+   "minSitelinks": 45,
+   "family": "instanceDirect"
   },
   {
    "id": "wd_airline",
@@ -2465,7 +2755,8 @@
    "reviewed": true,
    "t": "instance",
    "cls": "Q46970",
-   "minSitelinks": 40
+   "minSitelinks": 40,
+   "family": "instance"
   },
   {
    "id": "wd_aircraft",
@@ -2475,7 +2766,8 @@
    "reviewed": true,
    "t": "instance",
    "cls": "Q15056995",
-   "minSitelinks": 40
+   "minSitelinks": 40,
+   "family": "instance"
   },
   {
    "id": "wd_carmodel",
@@ -2485,7 +2777,8 @@
    "reviewed": true,
    "t": "instance",
    "cls": "Q3231690",
-   "minSitelinks": 35
+   "minSitelinks": 35,
+   "family": "instance"
   },
   {
    "id": "wd_dance",
@@ -2495,7 +2788,8 @@
    "reviewed": true,
    "t": "instance",
    "cls": "Q11639",
-   "minSitelinks": 35
+   "minSitelinks": 35,
+   "family": "instance"
   },
   {
    "id": "wd_sauce",
@@ -2505,7 +2799,8 @@
    "reviewed": true,
    "t": "instance",
    "cls": "Q178359",
-   "minSitelinks": 25
+   "minSitelinks": 25,
+   "family": "instance"
   },
   {
    "id": "wd_dessert",
@@ -2515,7 +2810,8 @@
    "reviewed": true,
    "t": "instance",
    "cls": "Q182940",
-   "minSitelinks": 30
+   "minSitelinks": 30,
+   "family": "instance"
   },
   {
    "id": "wd_soup",
@@ -2525,7 +2821,8 @@
    "reviewed": true,
    "t": "instance",
    "cls": "Q41415",
-   "minSitelinks": 25
+   "minSitelinks": 25,
+   "family": "instance"
   },
   {
    "id": "wd_beer",
@@ -2535,7 +2832,8 @@
    "reviewed": true,
    "t": "subclass",
    "cls": "Q44",
-   "minSitelinks": 15
+   "minSitelinks": 15,
+   "family": "subclass"
   },
   {
    "id": "wd_wine",
@@ -2545,7 +2843,8 @@
    "reviewed": true,
    "t": "instance",
    "cls": "Q10978",
-   "minSitelinks": 20
+   "minSitelinks": 20,
+   "family": "instance"
   },
   {
    "id": "wd_weapon",
@@ -2555,7 +2854,8 @@
    "reviewed": true,
    "t": "subclass",
    "cls": "Q728",
-   "minSitelinks": 40
+   "minSitelinks": 40,
+   "family": "subclass"
   },
   {
    "id": "wd_ship",
@@ -2565,7 +2865,8 @@
    "reviewed": true,
    "t": "instanceDirect",
    "cls": "Q11446",
-   "minSitelinks": 40
+   "minSitelinks": 40,
+   "family": "instanceDirect"
   },
   {
    "id": "wd_moon_jupiter",
@@ -2574,7 +2875,8 @@
    "ru": "Назови спутник Юпитера",
    "reviewed": false,
    "q": "?i wdt:P397 wd:Q319.",
-   "minSitelinks": 8
+   "minSitelinks": 8,
+   "family": "wd_moon_jupiter"
   },
   {
    "id": "wd_moon_saturn",
@@ -2583,7 +2885,8 @@
    "ru": "Назови спутник Сатурна",
    "reviewed": false,
    "q": "?i wdt:P397 wd:Q193.",
-   "minSitelinks": 8
+   "minSitelinks": 8,
+   "family": "wd_moon_saturn"
   },
   {
    "id": "wd_us_state",
@@ -2592,7 +2895,8 @@
    "ru": "Назови штат США",
    "reviewed": true,
    "q": "?i wdt:P31 wd:Q35657.",
-   "minSitelinks": 0
+   "minSitelinks": 0,
+   "family": "wd_us_state"
   },
   {
    "id": "wd_ru_region",
@@ -2601,7 +2905,8 @@
    "ru": "Назови субъект России",
    "reviewed": true,
    "q": "?i wdt:P31/wdt:P279* wd:Q43263.",
-   "minSitelinks": 0
+   "minSitelinks": 0,
+   "family": "wd_ru_region"
   },
   {
    "id": "wd_island",
@@ -2611,7 +2916,8 @@
    "reviewed": true,
    "t": "instance",
    "cls": "Q23442",
-   "minSitelinks": 70
+   "minSitelinks": 70,
+   "family": "instance"
   },
   {
    "id": "wd_mountain",
@@ -2621,7 +2927,8 @@
    "reviewed": true,
    "t": "instance",
    "cls": "Q8502",
-   "minSitelinks": 50
+   "minSitelinks": 50,
+   "family": "instance"
   },
   {
    "id": "wd_lake",
@@ -2631,7 +2938,8 @@
    "reviewed": true,
    "t": "instance",
    "cls": "Q23397",
-   "minSitelinks": 50
+   "minSitelinks": 50,
+   "family": "instance"
   },
   {
    "id": "wd_sea",
@@ -2641,7 +2949,8 @@
    "reviewed": false,
    "t": "instanceDirect",
    "cls": "Q165",
-   "minSitelinks": 30
+   "minSitelinks": 30,
+   "family": "instanceDirect"
   },
   {
    "id": "wd_olympic_host",
@@ -2650,7 +2959,8 @@
    "ru": "Назови город, принимавший Олимпийские игры",
    "reviewed": true,
    "q": "?g wdt:P31/wdt:P279* wd:Q5389; wdt:P276 ?i.",
-   "minSitelinks": 0
+   "minSitelinks": 0,
+   "family": "wd_olympic_host"
   },
   {
    "id": "wd_band_uk",
@@ -2659,7 +2969,8 @@
    "ru": "Назови британскую рок группу",
    "reviewed": true,
    "q": "?i wdt:P31 wd:Q5741069; wdt:P495 wd:Q145.",
-   "minSitelinks": 40
+   "minSitelinks": 40,
+   "family": "wd_band_uk"
   },
   {
    "id": "wd_band_us",
@@ -2668,7 +2979,8 @@
    "ru": "Назови американскую рок группу",
    "reviewed": true,
    "q": "?i wdt:P31 wd:Q5741069; wdt:P495 wd:Q30.",
-   "minSitelinks": 40
+   "minSitelinks": 40,
+   "family": "wd_band_us"
   },
   {
    "id": "wd_pixar",
@@ -2677,7 +2989,8 @@
    "ru": "Назови мультфильм Pixar",
    "reviewed": true,
    "q": "?p rdfs:label \"Pixar\"@en. ?i wdt:P272 ?p; wdt:P31/wdt:P279* wd:Q11424.",
-   "minSitelinks": 10
+   "minSitelinks": 10,
+   "family": "wd_pixar"
   },
   {
    "id": "wd_disney_anim",
@@ -2686,7 +2999,8 @@
    "ru": "Назови мультфильм студии Walt Disney Animation Studios",
    "reviewed": true,
    "q": "?p rdfs:label \"Walt Disney Animation Studios\"@en. ?i wdt:P272 ?p; wdt:P31/wdt:P279* wd:Q11424.",
-   "minSitelinks": 15
+   "minSitelinks": 15,
+   "family": "wd_disney_anim"
   },
   {
    "id": "wd_marvel",
@@ -2695,7 +3009,8 @@
    "ru": "Назови фильм киновселенной Marvel",
    "reviewed": true,
    "q": "?i wdt:P1434 wd:Q642878; wdt:P31/wdt:P279* wd:Q11424.",
-   "minSitelinks": 10
+   "minSitelinks": 10,
+   "family": "wd_marvel"
   },
   {
    "id": "wd_bond",
@@ -2704,7 +3019,8 @@
    "ru": "Назови фильм о Джеймсе Бонде",
    "reviewed": true,
    "q": "?i wdt:P179 wd:Q2484680.",
-   "minSitelinks": 10
+   "minSitelinks": 10,
+   "family": "wd_bond"
   },
   {
    "id": "wd_pokemon",
@@ -2713,7 +3029,526 @@
    "ru": "Назови видеоигру Pokémon",
    "reviewed": true,
    "q": "?s rdfs:label \"Pokémon\"@en. ?i wdt:P179 ?s; wdt:P31 wd:Q7889.",
-   "minSitelinks": 5
+   "minSitelinks": 5,
+   "family": "wd_pokemon"
+  },
+  {
+   "id": "wd_nobel_physics",
+   "category": "science",
+   "en": "Name a Nobel laureate in physics",
+   "ru": "Назови нобелевского лауреата по физике",
+   "q": "?i wdt:P166 wd:Q38104; wdt:P31 wd:Q5.",
+   "minSitelinks": 25,
+   "reviewed": true,
+   "family": "people:nobel"
+  },
+  {
+   "id": "wd_nobel_chemistry",
+   "category": "science",
+   "en": "Name a Nobel laureate in chemistry",
+   "ru": "Назови нобелевского лауреата по химии",
+   "q": "?i wdt:P166 wd:Q44585; wdt:P31 wd:Q5.",
+   "minSitelinks": 25,
+   "reviewed": true,
+   "family": "people:nobel"
+  },
+  {
+   "id": "wd_nobel_literature",
+   "category": "culture",
+   "en": "Name a Nobel laureate in literature",
+   "ru": "Назови нобелевского лауреата по литературе",
+   "q": "?i wdt:P166 wd:Q37922; wdt:P31 wd:Q5.",
+   "minSitelinks": 25,
+   "reviewed": true,
+   "family": "people:nobel"
+  },
+  {
+   "id": "wd_nobel_peace",
+   "category": "culture",
+   "en": "Name a Nobel Peace Prize laureate",
+   "ru": "Назови лауреата Нобелевской премии мира",
+   "q": "?i wdt:P166 wd:Q35637; wdt:P31 wd:Q5.",
+   "minSitelinks": 25,
+   "reviewed": true,
+   "family": "people:nobel"
+  },
+  {
+   "id": "wd_nobel_medicine",
+   "category": "science",
+   "en": "Name a Nobel laureate in medicine",
+   "ru": "Назови нобелевского лауреата по медицине",
+   "q": "?i wdt:P166 wd:Q80061; wdt:P31 wd:Q5.",
+   "minSitelinks": 25,
+   "reviewed": true,
+   "family": "people:nobel"
+  },
+  {
+   "id": "wd_film_1980s",
+   "category": "films",
+   "en": "Name a film released in the 1980s",
+   "ru": "Назови фильм, вышедший в 1980 х годах",
+   "q": "?i wdt:P31 wd:Q11424; wdt:P577 ?d. FILTER(YEAR(?d) >= 1980 && YEAR(?d) < 1990)",
+   "minSitelinks": 70,
+   "reviewed": true,
+   "family": "films:decade",
+   "maxAnswers": 600
+  },
+  {
+   "id": "wd_film_1990s",
+   "category": "films",
+   "en": "Name a film released in the 1990s",
+   "ru": "Назови фильм, вышедший в 1990 х годах",
+   "q": "?i wdt:P31 wd:Q11424; wdt:P577 ?d. FILTER(YEAR(?d) >= 1990 && YEAR(?d) < 2000)",
+   "minSitelinks": 70,
+   "reviewed": true,
+   "family": "films:decade",
+   "maxAnswers": 600
+  },
+  {
+   "id": "wd_film_2000s",
+   "category": "films",
+   "en": "Name a film released in the 2000s",
+   "ru": "Назови фильм, вышедший в 2000 х годах",
+   "q": "?i wdt:P31 wd:Q11424; wdt:P577 ?d. FILTER(YEAR(?d) >= 2000 && YEAR(?d) < 2010)",
+   "minSitelinks": 70,
+   "reviewed": true,
+   "family": "films:decade",
+   "maxAnswers": 600
+  },
+  {
+   "id": "wd_film_2010s",
+   "category": "films",
+   "en": "Name a film released in the 2010s",
+   "ru": "Назови фильм, вышедший в 2010 х годах",
+   "q": "?i wdt:P31 wd:Q11424; wdt:P577 ?d. FILTER(YEAR(?d) >= 2010 && YEAR(?d) < 2020)",
+   "minSitelinks": 70,
+   "reviewed": true,
+   "family": "films:decade",
+   "maxAnswers": 600
+  },
+  {
+   "id": "wd_song_beatles",
+   "category": "music",
+   "en": "Name a song by The Beatles",
+   "ru": "Назови песню The Beatles",
+   "q": "?a rdfs:label \"The Beatles\"@en. ?i wdt:P175 ?a; wdt:P31/wdt:P279* wd:Q7366.",
+   "minSitelinks": 5,
+   "reviewed": false,
+   "family": "music:songs",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
+  },
+  {
+   "id": "wd_song_queen",
+   "category": "music",
+   "en": "Name a song by Queen",
+   "ru": "Назови песню Queen",
+   "q": "?a rdfs:label \"Queen\"@en. ?i wdt:P175 ?a; wdt:P31/wdt:P279* wd:Q7366.",
+   "minSitelinks": 5,
+   "reviewed": false,
+   "family": "music:songs",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
+  },
+  {
+   "id": "wd_song_abba",
+   "category": "music",
+   "en": "Name a song by ABBA",
+   "ru": "Назови песню ABBA",
+   "q": "?a rdfs:label \"ABBA\"@en. ?i wdt:P175 ?a; wdt:P31/wdt:P279* wd:Q7366.",
+   "minSitelinks": 5,
+   "reviewed": false,
+   "family": "music:songs",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
+  },
+  {
+   "id": "wd_song_mj",
+   "category": "music",
+   "en": "Name a song by Michael Jackson",
+   "ru": "Назови песню Майкла Джексона",
+   "q": "?a rdfs:label \"Michael Jackson\"@en. ?i wdt:P175 ?a; wdt:P31/wdt:P279* wd:Q7366.",
+   "minSitelinks": 5,
+   "reviewed": false,
+   "family": "music:songs",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
+  },
+  {
+   "id": "wd_song_madonna",
+   "category": "music",
+   "en": "Name a song by Madonna",
+   "ru": "Назови песню Мадонны",
+   "q": "?a rdfs:label \"Madonna\"@en. ?i wdt:P175 ?a; wdt:P31/wdt:P279* wd:Q7366.",
+   "minSitelinks": 5,
+   "reviewed": false,
+   "family": "music:songs",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
+  },
+  {
+   "id": "wd_song_metallica",
+   "category": "music",
+   "en": "Name a song by Metallica",
+   "ru": "Назови песню Metallica",
+   "q": "?a rdfs:label \"Metallica\"@en. ?i wdt:P175 ?a; wdt:P31/wdt:P279* wd:Q7366.",
+   "minSitelinks": 5,
+   "reviewed": false,
+   "family": "music:songs",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
+  },
+  {
+   "id": "wd_painting_vangogh",
+   "category": "culture",
+   "en": "Name a painting by Vincent van Gogh",
+   "ru": "Назови картину Винсента Ван Гога",
+   "q": "?a rdfs:label \"Vincent van Gogh\"@en; wdt:P31 wd:Q5. ?i wdt:P170 ?a; wdt:P31 wd:Q3305213.",
+   "minSitelinks": 3,
+   "reviewed": false,
+   "family": "culture:paintings",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
+  },
+  {
+   "id": "wd_painting_leonardo",
+   "category": "culture",
+   "en": "Name a painting by Leonardo da Vinci",
+   "ru": "Назови картину Леонардо да Винчи",
+   "q": "?a rdfs:label \"Leonardo da Vinci\"@en; wdt:P31 wd:Q5. ?i wdt:P170 ?a; wdt:P31 wd:Q3305213.",
+   "minSitelinks": 3,
+   "reviewed": false,
+   "family": "culture:paintings",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
+  },
+  {
+   "id": "wd_painting_picasso",
+   "category": "culture",
+   "en": "Name a painting by Pablo Picasso",
+   "ru": "Назови картину Пабло Пикассо",
+   "q": "?a rdfs:label \"Pablo Picasso\"@en; wdt:P31 wd:Q5. ?i wdt:P170 ?a; wdt:P31 wd:Q3305213.",
+   "minSitelinks": 3,
+   "reviewed": false,
+   "family": "culture:paintings",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
+  },
+  {
+   "id": "wd_painting_dali",
+   "category": "culture",
+   "en": "Name a painting by Salvador Dalí",
+   "ru": "Назови картину Сальвадора Дали",
+   "q": "?a rdfs:label \"Salvador Dalí\"@en; wdt:P31 wd:Q5. ?i wdt:P170 ?a; wdt:P31 wd:Q3305213.",
+   "minSitelinks": 3,
+   "reviewed": false,
+   "family": "culture:paintings",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
+  },
+  {
+   "id": "wd_painting_monet",
+   "category": "culture",
+   "en": "Name a painting by Claude Monet",
+   "ru": "Назови картину Клода Моне",
+   "q": "?a rdfs:label \"Claude Monet\"@en; wdt:P31 wd:Q5. ?i wdt:P170 ?a; wdt:P31 wd:Q3305213.",
+   "minSitelinks": 3,
+   "reviewed": false,
+   "family": "culture:paintings",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
+  },
+  {
+   "id": "wd_painting_rembrandt",
+   "category": "culture",
+   "en": "Name a painting by Rembrandt",
+   "ru": "Назови картину Рембрандта",
+   "q": "?a rdfs:label \"Rembrandt\"@en; wdt:P31 wd:Q5. ?i wdt:P170 ?a; wdt:P31 wd:Q3305213.",
+   "minSitelinks": 3,
+   "reviewed": false,
+   "family": "culture:paintings",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
+  },
+  {
+   "id": "wd_painting_repin",
+   "category": "culture",
+   "en": "Name a painting by Ilya Repin",
+   "ru": "Назови картину Ильи Репина",
+   "q": "?a rdfs:label \"Ilya Repin\"@en; wdt:P31 wd:Q5. ?i wdt:P170 ?a; wdt:P31 wd:Q3305213.",
+   "minSitelinks": 3,
+   "reviewed": false,
+   "family": "culture:paintings",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
+  },
+  {
+   "id": "wd_painting_aivazovsky",
+   "category": "culture",
+   "en": "Name a painting by Ivan Aivazovsky",
+   "ru": "Назови картину Ивана Айвазовского",
+   "q": "?a rdfs:label \"Ivan Aivazovsky\"@en; wdt:P31 wd:Q5. ?i wdt:P170 ?a; wdt:P31 wd:Q3305213.",
+   "minSitelinks": 3,
+   "reviewed": false,
+   "family": "culture:paintings",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
+  },
+  {
+   "id": "wd_book_tolstoy",
+   "category": "culture",
+   "en": "Name a work by Leo Tolstoy",
+   "ru": "Назови произведение Льва Толстого",
+   "q": "?a rdfs:label \"Leo Tolstoy\"@en; wdt:P31 wd:Q5. ?i wdt:P50 ?a.",
+   "minSitelinks": 5,
+   "reviewed": false,
+   "family": "culture:books",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
+  },
+  {
+   "id": "wd_book_dostoevsky",
+   "category": "culture",
+   "en": "Name a work by Fyodor Dostoyevsky",
+   "ru": "Назови произведение Фёдора Достоевского",
+   "q": "?a rdfs:label \"Fyodor Dostoyevsky\"@en; wdt:P31 wd:Q5. ?i wdt:P50 ?a.",
+   "minSitelinks": 5,
+   "reviewed": false,
+   "family": "culture:books",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
+  },
+  {
+   "id": "wd_book_dickens",
+   "category": "culture",
+   "en": "Name a work by Charles Dickens",
+   "ru": "Назови произведение Чарльза Диккенса",
+   "q": "?a rdfs:label \"Charles Dickens\"@en; wdt:P31 wd:Q5. ?i wdt:P50 ?a.",
+   "minSitelinks": 5,
+   "reviewed": false,
+   "family": "culture:books",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
+  },
+  {
+   "id": "wd_book_king",
+   "category": "culture",
+   "en": "Name a work by Stephen King",
+   "ru": "Назови произведение Стивена Кинга",
+   "q": "?a rdfs:label \"Stephen King\"@en; wdt:P31 wd:Q5. ?i wdt:P50 ?a.",
+   "minSitelinks": 5,
+   "reviewed": false,
+   "family": "culture:books",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
+  },
+  {
+   "id": "wd_book_christie",
+   "category": "culture",
+   "en": "Name a work by Agatha Christie",
+   "ru": "Назови произведение Агаты Кристи",
+   "q": "?a rdfs:label \"Agatha Christie\"@en; wdt:P31 wd:Q5. ?i wdt:P50 ?a.",
+   "minSitelinks": 5,
+   "reviewed": false,
+   "family": "culture:books",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
+  },
+  {
+   "id": "wd_book_verne",
+   "category": "culture",
+   "en": "Name a work by Jules Verne",
+   "ru": "Назови произведение Жюля Верна",
+   "q": "?a rdfs:label \"Jules Verne\"@en; wdt:P31 wd:Q5. ?i wdt:P50 ?a.",
+   "minSitelinks": 5,
+   "reviewed": false,
+   "family": "culture:books",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
+  },
+  {
+   "id": "wd_book_pushkin",
+   "category": "culture",
+   "en": "Name a work by Alexander Pushkin",
+   "ru": "Назови произведение Александра Пушкина",
+   "q": "?a rdfs:label \"Alexander Pushkin\"@en; wdt:P31 wd:Q5. ?i wdt:P50 ?a.",
+   "minSitelinks": 5,
+   "reviewed": false,
+   "family": "culture:books",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
+  },
+  {
+   "id": "wd_book_chekhov",
+   "category": "culture",
+   "en": "Name a work by Anton Chekhov",
+   "ru": "Назови произведение Антона Чехова",
+   "q": "?a rdfs:label \"Anton Chekhov\"@en; wdt:P31 wd:Q5. ?i wdt:P50 ?a.",
+   "minSitelinks": 5,
+   "reviewed": false,
+   "family": "culture:books",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
+  },
+  {
+   "id": "wd_book_shakespeare",
+   "category": "culture",
+   "en": "Name a work by William Shakespeare",
+   "ru": "Назови произведение Уильяма Шекспира",
+   "q": "?a rdfs:label \"William Shakespeare\"@en; wdt:P31 wd:Q5. ?i wdt:P50 ?a.",
+   "minSitelinks": 5,
+   "reviewed": false,
+   "family": "culture:books",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
+  },
+  {
+   "id": "wd_book_dumas",
+   "category": "culture",
+   "en": "Name a work by Alexandre Dumas",
+   "ru": "Назови произведение Александра Дюма",
+   "q": "?a rdfs:label \"Alexandre Dumas\"@en; wdt:P31 wd:Q5. ?i wdt:P50 ?a.",
+   "minSitelinks": 5,
+   "reviewed": false,
+   "family": "culture:books",
+   "retired": "works of one named person (director, painter, author, band): not wanted as a question format"
+  },
+  {
+   "id": "wd_us_president",
+   "category": "history",
+   "en": "Name a US president",
+   "ru": "Назови президента США",
+   "q": "?i wdt:P39 wd:Q11696.",
+   "minSitelinks": 0,
+   "reviewed": true,
+   "family": "history:rulers"
+  },
+  {
+   "id": "wd_roman_emperor",
+   "category": "history",
+   "en": "Name a Roman emperor",
+   "ru": "Назови римского императора",
+   "q": "?i wdt:P39 wd:Q842606.",
+   "minSitelinks": 15,
+   "reviewed": true,
+   "family": "history:rulers"
+  },
+  {
+   "id": "wd_unesco_ru",
+   "category": "history",
+   "en": "Name a UNESCO World Heritage Site in Russia",
+   "ru": "Назови объект Всемирного наследия ЮНЕСКО в России",
+   "q": "?i wdt:P1435 wd:Q9259; wdt:P17 wd:Q159.",
+   "minSitelinks": 15,
+   "reviewed": true,
+   "family": "history:unesco"
+  },
+  {
+   "id": "wd_unesco_it",
+   "category": "history",
+   "en": "Name a UNESCO World Heritage Site in Italy",
+   "ru": "Назови объект Всемирного наследия ЮНЕСКО в Италии",
+   "q": "?i wdt:P1435 wd:Q9259; wdt:P17 wd:Q38.",
+   "minSitelinks": 15,
+   "reviewed": true,
+   "family": "history:unesco"
+  },
+  {
+   "id": "wd_unesco_fr",
+   "category": "history",
+   "en": "Name a UNESCO World Heritage Site in France",
+   "ru": "Назови объект Всемирного наследия ЮНЕСКО в Франции",
+   "q": "?i wdt:P1435 wd:Q9259; wdt:P17 wd:Q142.",
+   "minSitelinks": 15,
+   "reviewed": true,
+   "family": "history:unesco"
+  },
+  {
+   "id": "wd_unesco_cn",
+   "category": "history",
+   "en": "Name a UNESCO World Heritage Site in China",
+   "ru": "Назови объект Всемирного наследия ЮНЕСКО в Китае",
+   "q": "?i wdt:P1435 wd:Q9259; wdt:P17 wd:Q148.",
+   "minSitelinks": 15,
+   "reviewed": true,
+   "family": "history:unesco"
+  },
+  {
+   "id": "wd_carbrand_de",
+   "category": "tech",
+   "en": "Name a German car brand",
+   "ru": "Назови немецкую автомобильную марку",
+   "q": "{ ?i wdt:P31/wdt:P279* wd:Q786820 } UNION { ?i wdt:P31/wdt:P279* wd:Q44294 } ?i wdt:P17 ?c. VALUES ?c { wd:Q183 }",
+   "minSitelinks": 15,
+   "reviewed": true,
+   "family": "tech:carbrand"
+  },
+  {
+   "id": "wd_carbrand_jp",
+   "category": "tech",
+   "en": "Name a Japanese car brand",
+   "ru": "Назови японскую автомобильную марку",
+   "q": "{ ?i wdt:P31/wdt:P279* wd:Q786820 } UNION { ?i wdt:P31/wdt:P279* wd:Q44294 } ?i wdt:P17 ?c. VALUES ?c { wd:Q17 }",
+   "minSitelinks": 15,
+   "reviewed": true,
+   "family": "tech:carbrand"
+  },
+  {
+   "id": "wd_carbrand_it",
+   "category": "tech",
+   "en": "Name a Italian car brand",
+   "ru": "Назови итальянскую автомобильную марку",
+   "q": "{ ?i wdt:P31/wdt:P279* wd:Q786820 } UNION { ?i wdt:P31/wdt:P279* wd:Q44294 } ?i wdt:P17 ?c. VALUES ?c { wd:Q38 }",
+   "minSitelinks": 15,
+   "reviewed": true,
+   "family": "tech:carbrand"
+  },
+  {
+   "id": "wd_carbrand_us",
+   "category": "tech",
+   "en": "Name a American car brand",
+   "ru": "Назови американскую автомобильную марку",
+   "q": "{ ?i wdt:P31/wdt:P279* wd:Q786820 } UNION { ?i wdt:P31/wdt:P279* wd:Q44294 } ?i wdt:P17 ?c. VALUES ?c { wd:Q30 }",
+   "minSitelinks": 15,
+   "reviewed": true,
+   "family": "tech:carbrand"
+  },
+  {
+   "id": "wd_carbrand_ru",
+   "category": "tech",
+   "en": "Name a Russian or Soviet car brand",
+   "ru": "Назови российскую или советскую автомобильную марку",
+   "q": "{ ?i wdt:P31/wdt:P279* wd:Q786820 } UNION { ?i wdt:P31/wdt:P279* wd:Q44294 } ?i wdt:P17 ?c. VALUES ?c { wd:Q159 wd:Q15180 }",
+   "minSitelinks": 15,
+   "reviewed": true,
+   "family": "tech:carbrand"
+  },
+  {
+   "id": "wd_console",
+   "category": "videogames",
+   "en": "Name a video game console",
+   "ru": "Назови игровую приставку",
+   "q": "{ ?i wdt:P31/wdt:P279* wd:Q8076 } UNION { ?i wdt:P31/wdt:P279* wd:Q941818 }",
+   "minSitelinks": 20,
+   "reviewed": true,
+   "family": "games:consoles"
+  },
+  {
+   "id": "wd_starwars_char",
+   "category": "films",
+   "en": "Name a Star Wars character",
+   "ru": "Назови персонажа «Звёздных войн»",
+   "q": "?u rdfs:label \"Star Wars universe\"@en. ?i wdt:P1080 ?u.",
+   "minSitelinks": 10,
+   "reviewed": true,
+   "family": "films:universe"
+  },
+  {
+   "id": "wd_hp_char",
+   "category": "films",
+   "en": "Name a Harry Potter character",
+   "ru": "Назови персонажа «Гарри Поттера»",
+   "q": "?u rdfs:label \"Harry Potter universe\"@en. ?i wdt:P1080 ?u.",
+   "minSitelinks": 8,
+   "reviewed": true,
+   "family": "films:universe"
+  },
+  {
+   "id": "wd_lotr_char",
+   "category": "films",
+   "en": "Name a character from Tolkien's legendarium",
+   "ru": "Назови персонажа Толкина",
+   "q": "?u rdfs:label \"Middle-earth\"@en. ?i wdt:P1080 ?u.",
+   "minSitelinks": 8,
+   "reviewed": true,
+   "family": "films:universe"
+  },
+  {
+   "id": "wd_simpsons_char",
+   "category": "films",
+   "en": "Name a Simpsons character",
+   "ru": "Назови персонажа «Симпсонов»",
+   "q": "?u rdfs:label \"The Simpsons\"@en; wdt:P31 wd:Q5398426. ?i wdt:P1441 ?u; wdt:P31/wdt:P279* wd:Q95074.",
+   "minSitelinks": 5,
+   "reviewed": true,
+   "family": "films:universe"
   }
  ],
  "_review": "reviewed=true: spot checked (top answers, no foreign classes) and playable. false: Wikidata class noise found (e.g. kimchi as a vegetable); kept in the dictionary, not in the game, until curated. 2026-12-02 round 2: occupations held back (Wikidata P106 lists side occupations: Freddie Mercury as painter), object classes with offensive or wrong members held back.",

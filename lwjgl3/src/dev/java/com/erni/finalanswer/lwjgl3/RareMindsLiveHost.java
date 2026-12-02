@@ -41,7 +41,20 @@ public final class RareMindsLiveHost {
                 if(!s.has("rareMinds"))return;
                 if(screen==null){screen=new RareMindsScreen(s,this::now,id->{JsonObject p=new JsonObject();p.addProperty("sessionId",id);send("END_RARE_MINDS",p);},()->{});setScreen(screen);}else screen.apply(s);
             }
-            @Override public void render(){if(screen==null){ScreenUtils.clear(0,0,0,1);return;}super.render();}
+            private com.badlogic.gdx.graphics.g2d.SpriteBatch wb;private com.badlogic.gdx.graphics.g2d.BitmapFont wf;
+            @Override public void render(){if(screen==null){ScreenUtils.clear(.04f,.02f,.02f,1);waiting();return;}super.render();}
+            /** before the match: tell the human player how to join (the default font is Latin only, so the text is English) */
+            private void waiting(){
+                if(wb==null){wb=new com.badlogic.gdx.graphics.g2d.SpriteBatch();wf=new com.badlogic.gdx.graphics.g2d.BitmapFont();wf.getData().setScale(2.2f);}
+                String join=System.getProperty("rm.join","");
+                wb.getProjectionMatrix().setToOrtho2D(0,0,Gdx.graphics.getWidth(),Gdx.graphics.getHeight());wb.begin();
+                float y=Gdx.graphics.getHeight()*.62f;wf.setColor(.93f,.80f,.56f,1);
+                wf.draw(wb,"RARE MINDS - WAITING FOR YOU",60,y);wf.setColor(1,.95f,.88f,1);
+                if(!join.isBlank())wf.draw(wb,"Open on your phone or browser:  "+join,60,y-70);
+                wf.draw(wb,"Room code:  "+System.getProperty("rm.code",""),60,y-130);
+                wf.draw(wb,"The match starts as soon as you join.",60,y-190);
+                wb.end();
+            }
         },c);
     }
 }

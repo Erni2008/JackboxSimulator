@@ -44,13 +44,14 @@ public final class WorldRarityService {
         return new AdaptiveRarity.Config(AdaptiveRarity.Mode.valueOf(System.getProperty("world.rarity.mode",d.mode().name())),d.n0(),d.minObservations(),d.maxStep(),!"false".equals(System.getProperty("world.rarity.learning")));}
 
     public AdaptiveRarity engine(){return engine;}
+    public AnswerValidator validator(){return validator;}
 
     /** A new WORLD match: 8 distinct generated questions, safe validation, prices from the current snapshot. */
     public RareMindsSession newSession(List<String> seats,RarityStats stats,Random random,long now,RareMindsSession.Format format,boolean race,boolean testMatch){
         List<RareQuestion> pick=selector.pick(RareRules.QUESTIONS,random);
         AdaptiveRarity.Snapshot snap=engine.current();
         RareRules.Pricer pricer=(q,a)->{var s=snap.get(q.id(),a);return Rarity.ofShare(s==null?a(q,a):s.share());};
-        var session=new RareMindsSession(seats,pick,validator,candidates,stats,pricer,RareMindsSession.Edition.WORLD,RareMindsSession.Timing.DEFAULT,now,format,random,race);
+        var session=new RareMindsSession(seats,pick,validator,candidates,stats,pricer,RareMindsSession.Edition.WORLD,timing(),now,format,random,race);
         int version=snap.version();
         session.onResolved((sid,q,o,results,seated,startedAt,answeredAt)->{
             for(String p:seated){var r=results.get(p);var row=o.row(p);if(row==null)continue;
@@ -64,6 +65,9 @@ public final class WorldRarityService {
     /** an answer locked faster than a person can read the question and type is treated as a bot: never learned from */
     static final long MIN_HUMAN_MS=1500;
     static boolean inhuman(long startedAt,Long answeredAt){return answeredAt!=null&&answeredAt-startedAt<MIN_HUMAN_MS;}
+    /** WORLD answer window: -Drareminds.world.answerMs (default 25 s, Krillion style: many tries per question) */
+    static RareMindsSession.Timing timing(){var d=RareMindsSession.Timing.DEFAULT;long ms=Long.getLong("rareminds.world.answerMs",25000);
+        return new RareMindsSession.Timing(d.introMs(),ms,d.lockedMs(),d.revealMs(),d.finalRevealMs(),d.resultsMs(),d.graceMs());}
     private static double a(RareQuestion q,String id){var x=q.answer(id);return x==null?1e-6:x.prior();}
 
     public synchronized AdaptiveRarity.Snapshot recompute(String note){

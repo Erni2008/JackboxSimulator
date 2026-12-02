@@ -28,3 +28,17 @@ An exact match therefore always wins; aliases rank below main names.
 
 ## Measured (MacBook, JUnit, 18,671 entities)
 p50 0.03 ms, p95 0.37–0.44 ms per query (target 30 ms). Quality: see KRILLION_AUTOCOMPLETE_ANALYSIS.md.
+
+## Version ac-2 (2026-12-02)
+* **Token alignment** replaces "word prefixes in order" and "typo only in the last word": every typed token is matched
+  to its own word of the name (exact 0, word start .25, Damerau 1–2 edits, unfinished word with one edit 1.4), any order
+  (penalty 40 out of order, 25 when the first token is not the first word, 6 per unmatched word). Candidates come from
+  the token with the smallest posting list. Two substitutions are always scanned for 8+ letter tokens.
+* **Ghost completion** (`complete()`): the rest of the leading name, grey, after the typed text, only when the leader is
+  45+ points ahead of the next distinct thing and matched cleanly (never for typos). Tab, → at the end, or the ⇥ button accept it.
+* **At most 3 rows**, nothing for one character, weak tails dropped (score < leader − 260), one row per visible name.
+* **Enter confirmation** (client): see KRILLION_AUTOCOMPLETE_ANALYSIS.md.
+* Payload: `{q, ghost, exact, items:[{label, via?, fix}]}` — no ids, scores, validity or rarity.
+* Packed typo index: `long[]` of (44 bit hash << 20 | word id) instead of a HashMap of strings (live heap 143 → 71 MB at 29k entities).
+
+Benchmark (same generated queries, AutocompleteBenchmarkTest): see the final report in IMPLEMENTATION_PROGRESS.md.

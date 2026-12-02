@@ -32,14 +32,19 @@ def sparql(query, cache_key, offline):
     path = os.path.join(CACHE, cache_key + '.json')
     if os.path.exists(path):
         with open(path, encoding='utf-8') as f:
-            return json.load(f)['results']['bindings']
+            cached = json.load(f)
+        if 'results' in cached:
+            return cached['results']['bindings']
+        os.remove(path)  # an error response was cached by an older version: fetch again
     if offline:
         raise SystemExit('offline and no cache for ' + cache_key)
-    for attempt in range(4):
+    for attempt in range(8):
         r = subprocess.run(['curl', '-sL', '--max-time', '120', '-G', ENDPOINT, '-H', 'Accept: application/sparql-results+json',
                             '-A', UA, '--data-urlencode', 'query=' + PREFIXES + query], capture_output=True)
         try:
             data = json.loads(r.stdout.decode('utf-8'))
+            if 'results' not in data:
+                raise KeyError('no results: ' + str(data.get('exception', ''))[:120])
             tmp = path + '.tmp'
             with open(tmp, 'w', encoding='utf-8') as f:
                 json.dump(data, f, ensure_ascii=False)
@@ -48,7 +53,7 @@ def sparql(query, cache_key, offline):
             return data['results']['bindings']
         except (ValueError, KeyError):
             print('  retry', cache_key, attempt + 1, r.stdout[:160], file=sys.stderr)
-            time.sleep(5 * (attempt + 1))
+            time.sleep(min(60, 5 * (attempt + 1) ** 2))
     raise SystemExit('query failed: ' + cache_key)
 
 
@@ -68,6 +73,49 @@ def load_qrank(path):
             out[q] = int(v)
     print('qrank', len(out), 'items', file=sys.stderr)
     return out
+
+
+def backfill_labels(entities, wd_ids, aliases, offline):
+    """QLever sometimes returns no English or Russian label (Christopher Nolan came back Russian only). Fill the gaps
+    from the official Wikidata API (wbgetentities, the same CC0 data), 50 items a request, cached like the queries."""
+    missing = [e for e in wd_ids if not entities[e].get('en') or not entities[e].get('ru')]
+    print('label backfill for', len(missing), 'items', file=sys.stderr)
+    for n in range(0, len(missing), 50):
+        chunk = missing[n:n + 50]
+        path = os.path.join(CACHE, 'wbl_' + hashlib.sha1('|'.join(chunk).encode()).hexdigest()[:12] + '.json')
+        data = None
+        if os.path.exists(path):
+            data = json.load(open(path, encoding='utf-8'))
+        elif not offline:
+            for attempt in range(5):
+                r = subprocess.run(['curl', '-sL', '--max-time', '60', '-A', UA, 'https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&props=labels%7Caliases&languages=en%7Cru%7Cmul&ids=' + '%7C'.join(chunk)], capture_output=True)
+                try:
+                    data = json.loads(r.stdout.decode('utf-8'))
+                    if 'entities' in data:
+                        json.dump(data, open(path, 'w', encoding='utf-8'), ensure_ascii=False)
+                        break
+                except ValueError:
+                    pass
+                data = None; time.sleep(3 * (attempt + 1))
+            time.sleep(.5)
+        if not data:
+            continue
+        for e, ent in data.get('entities', {}).items():
+            if e not in entities:
+                continue
+            mul = ent.get('labels', {}).get('mul', {}).get('value')
+            if mul and not entities[e].get('en'):
+                entities[e]['en'] = mul  # Wikidata moved many names to "mul" (default for all languages): English falls back to it
+            for a in ent.get('aliases', {}).get('mul', []):
+                aliases.setdefault(e, []).append(('en', a['value']))
+            for lang in LANGS:
+                lab = ent.get('labels', {}).get(lang, {}).get('value')
+                if lab and not entities[e].get(lang):
+                    entities[e][lang] = lab
+                for a in ent.get('aliases', {}).get(lang, []):
+                    aliases.setdefault(e, []).append((lang, a['value']))
+        if n % 1000 == 0:
+            print('backfill', min(n + 50, len(missing)), '/', len(missing), file=sys.stderr)
 
 
 def popularity_of(e, ent):
@@ -160,6 +208,8 @@ def main():
     for spec in specs['questions']:
         if only and spec['id'] not in only:
             continue
+        if spec.get('retired'):
+            continue  # removed formats stay documented in question_specs.json but are never built
         q = spec_query(spec, specs['templates'])
         key = spec['id'] + '_' + hashlib.sha1(q.encode()).hexdigest()[:8]
         print('query', spec['id'], file=sys.stderr)
@@ -207,6 +257,7 @@ def main():
             aliases.setdefault(qid(b['i']['value']), []).append((b['a']['xml:lang'], b['a']['value']))
         print('aliases', min(n + 250, len(wd_ids)), '/', len(wd_ids), file=sys.stderr)
 
+    backfill_labels(entities, wd_ids, aliases, args.offline)
     cur = con.cursor()
     for e in ids:
         d = entities[e]
@@ -275,6 +326,7 @@ def main():
 def export_bundle():
     """Compact runtime bundle: questions with their answers, and a general dictionary of every entity."""
     con = sqlite3.connect(DB)
+    retired = {q['id'] for q in json.load(open(os.path.join(HERE, 'question_specs.json'), encoding='utf-8'))['questions'] if q.get('retired')}
     qa_file = os.path.join(OUT, 'review', 'qa.json')
     qa_pass = set(json.load(open(qa_file, encoding='utf-8')).get('pass', [])) if os.path.exists(qa_file) else set()
     label = {}
@@ -290,11 +342,12 @@ def export_bundle():
     qs = []
     for qid_, cat in con.execute('SELECT id,category_id FROM questions ORDER BY id').fetchall():
         tr = dict(con.execute('SELECT lang,text FROM question_translations WHERE question_id=?', (qid_,)))
-        answers = [[e, round(p, 8)] for e, p in con.execute('SELECT entity_id,prior_share FROM question_answers WHERE question_id=? ORDER BY entity_id', (qid_,))]
+        answers = [[e, float('%.6g' % max(p, 1e-12))] for e, p in con.execute('SELECT entity_id,prior_share FROM question_answers WHERE question_id=? ORDER BY entity_id', (qid_,))]
         spec = json.loads(con.execute('SELECT spec FROM questions WHERE id=?', (qid_,)).fetchone()[0])
-        if spec.get('dictionaryOnly'):
-            continue  # its entities are already in the dictionary list above
-        q = {'id': qid_, 'category': cat, 'en': tr.get('en'), 'ru': tr.get('ru'), 'reviewed': bool(spec.get('reviewed')) or qid_ in qa_pass,
+        if spec.get('dictionaryOnly') or qid_ in retired:
+            continue  # dictionary only sets are already in the entity list; retired formats never play
+        cat = {'geo': 'geography', 'film': 'films', 'games': 'videogames', 'tech': 'technology', 'series': 'films', 'space': 'science', 'plants': 'animals', 'transport': 'technology'}.get(cat, cat)  # one name per category group (selector diversity)
+        q = {'id': qid_, 'category': cat, 'en': tr.get('en'), 'ru': tr.get('ru'), 'reviewed': (qid_ in qa_pass) if qa_pass else bool(spec.get('reviewed')),  # with a QA run, only what passed the gate plays
              'family': spec.get('family') or spec.get('t') or qid_, 'answers': answers}
         for k in ('answerLang', 'typo', 'answerAliases'):
             if k in spec:

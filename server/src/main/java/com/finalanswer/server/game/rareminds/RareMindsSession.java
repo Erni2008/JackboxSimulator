@@ -40,6 +40,9 @@ public final class RareMindsSession {
     /** called once per resolved question (WORLD feeds the adaptive engine); never throws into the match */
     public interface AnswerSink {void resolved(String sessionId,RareQuestion q,Outcome o,Map<String,AnswerValidator.Result> results,List<String> seated,long questionStartedAt,Map<String,Long> answeredAt);}
     private AnswerSink sink;
+    /** WORLD: misses allowed per question before an answer is locked as given */
+    public static final int RETRIES=8;
+    private final Map<String,Integer> misses=new HashMap<>();
     public RareMindsSession onResolved(AnswerSink s){this.sink=s;return this;}
     private final RarityStats stats;private final Timing timing;
     /** the statistics as they were when the match began: rarity and points never move during a match */
@@ -156,6 +159,12 @@ public final class RareMindsSession {
             tick(now);open(forQuestion,now);
             if(subs.containsKey(p.id))throw new Failure(409,"RM_ALREADY_SUBMITTED");
             String s=text(raw);if(s.isEmpty())throw new Failure(400,"RM_EMPTY_ANSWER");
+            // WORLD, Krillion style: an answer that is not on the list is not locked, the player keeps trying until the
+            // clock runs out (at most RETRIES misses a question, so letters cannot be brute forced through submits)
+            if(edition==Edition.WORLD&&!validator.validate(currentQuestion(),s).valid()){
+                int n=misses.merge(p.id+":"+question,1,Integer::sum);
+                if(n<=RETRIES)throw new Failure(422,n==RETRIES?"RM_NOT_ACCEPTED_LAST":"RM_NOT_ACCEPTED");
+            }
             subs.put(p.id,new Submission(s,risk&&canRisk(p),Math.min(now,phaseEnds),false));drafts.remove(p.id);
             return true;
         }catch(Failure f){handled.remove(member+":"+requestId);throw f;}
@@ -176,7 +185,7 @@ public final class RareMindsSession {
         v.put("jackpot",question==RareRules.QUESTIONS?RareRules.FINAL_JACKPOT:RareRules.JACKPOT);v.put("multiplier",question==RareRules.QUESTIONS?2:1);
         List<Map<String,Object>> tiers=new ArrayList<>();for(var t:Rarity.Tier.values())tiers.add(Map.of("id",t.name(),"en",t.en,"ru",t.ru,"souls",t.souls));v.put("tiers",tiers);
         RareQuestion q=currentQuestion();
-        if(q!=null&&phase!=Phase.INITIALIZING){v.put("questionId",q.id());v.put("category",q.category());v.put("textEn",q.textEn());v.put("textRu",q.textRu());}
+        if(q!=null&&phase!=Phase.INITIALIZING){v.put("questionId",q.id());v.put("category",q.category());v.put("textEn",q.textEn());v.put("textRu",q.textRu());v.put("exactSpelling",q.typoTolerance()==0);}
         List<Map<String,Object>> ps=new ArrayList<>();
         for(Player p:players){Map<String,Object> m=new LinkedHashMap<>();
             m.put("id",p.id);m.put("souls",p.souls);m.put("collisions",p.collisions);m.put("alive",p.alive);m.put("deathZone",p.deathZone());
