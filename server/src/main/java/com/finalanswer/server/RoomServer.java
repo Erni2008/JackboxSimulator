@@ -64,26 +64,6 @@ public final class RoomServer implements AutoCloseable {
                 if(!Boolean.getBoolean("race.qa")&&!limits.allow("create:"+ip(ctx),6,.1))throw new RoomService.Failure(429,"RATE_LIMITED");
                 ctx.status(201).result(rooms.create(form(ctx)));
             });
-            // Smart autocomplete over the general dictionary: never knows the question, never returns rarity or validity
-            c.routes.get("/suggest",ctx->{
-                // two buckets: bursts of fast typing (40, 15/s), and a long term budget (600, 2/s) so the dictionary
-                // cannot be scraped slowly; repeated refusals are logged as suspicious activity
-                if(!Boolean.getBoolean("race.qa")&&(!limits.allow("suggest:"+ip(ctx),40,15)||!limits.allow("suggestLong:"+ip(ctx),600,2))){suspicious(ip(ctx),"suggest rate");throw new RoomService.Failure(429,"RATE_LIMITED");}
-                if(ctx.queryParam("q")!=null&&ctx.queryParam("q").length()>com.finalanswer.server.rarity.SmartAutocomplete.MAX_QUERY*3)throw new RoomService.Failure(400,"QUERY_TOO_LONG");
-                String q=ctx.queryParam("q"),lang="ru".equals(ctx.queryParam("lang"))?"ru":"en";
-                var done=com.finalanswer.server.rarity.GeneratedBank.autocomplete().complete(q,lang);
-                var items=new ArrayList<Map<String,Object>>();
-                // minimal payload: what to display, never an id, a score, validity or rarity
-                for(var s:done.items()){Map<String,Object> m=new LinkedHashMap<>();m.put("label",s.label());if(!s.matched().equalsIgnoreCase(s.label()))m.put("via",s.matched());m.put("fix",s.kind().ordinal()>=3);items.add(m);}
-                Map<String,Object> out=new LinkedHashMap<>();out.put("q",done.query());out.put("ghost",done.ghost());out.put("exact",!done.items().isEmpty()&&done.items().get(0).kind()==com.finalanswer.server.rarity.SmartAutocomplete.Kind.EXACT);out.put("items",items);
-                ctx.contentType("application/json; charset=utf-8").header("Cache-Control","no-store").result(new com.google.gson.Gson().toJson(out));
-            });
-            // WORLD playground for the developer (-Dworld.dev=true, refused in production): it reveals validity and rarity
-            if(Boolean.getBoolean("world.dev")){
-                c.routes.get("/dev/world/next",ctx->ctx.contentType("application/json; charset=utf-8").result(new com.google.gson.Gson().toJson(com.finalanswer.server.rarity.WorldPlayground.next())));
-                c.routes.get("/dev/world/check",ctx->ctx.contentType("application/json; charset=utf-8").result(new com.google.gson.Gson().toJson(com.finalanswer.server.rarity.WorldPlayground.check(ctx.queryParam("id"),ctx.queryParam("text")))));
-                c.routes.get("/dev/world/top",ctx->ctx.contentType("application/json; charset=utf-8").result(new com.google.gson.Gson().toJson(com.finalanswer.server.rarity.WorldPlayground.top(ctx.queryParam("id")))));
-            }
             c.routes.get("/qa/rooms",ctx->ctx.contentType("application/json").result(rooms.qaRooms()));
             c.routes.get("/rooms/{code}",ctx->ctx.result(rooms.view(ctx.pathParam("code"))));
             c.routes.get("/rooms/{code}/race",ctx->ctx.result(rooms.raceView(ctx.pathParam("code"),ctx.header("X-Host-Token"),"1".equals(ctx.queryParam("close")))));
@@ -155,7 +135,7 @@ public final class RoomServer implements AutoCloseable {
     /** Test and developer switches (bots, rate limits off, live file routes) must never reach players. */
     static void refuseDevSwitchesInProduction(){
         boolean prod="production".equals(System.getProperty("server.environment",System.getenv().getOrDefault("SERVER_ENV","development")));
-        for(String k:new String[]{"race.qa","lastcommand.dev","world.dev"})if(Boolean.getBoolean(k)){
+        for(String k:new String[]{"race.qa","lastcommand.dev"})if(Boolean.getBoolean(k)){
             if(prod)throw new IllegalStateException("-D"+k+" is a developer switch and is refused in production");
             System.err.println("[security] developer switch "+k+" is ON: rate limits and QA routes are relaxed. Never use it for real players.");}
     }
@@ -171,11 +151,6 @@ public final class RoomServer implements AutoCloseable {
         return this;
     }
     public int port(){return app.port();}
-    /** at most one log line per IP and reason a minute: enough to spot scraping or flooding, cheap under attack */
-    private final java.util.concurrent.ConcurrentHashMap<String,Long> suspiciousLogged=new java.util.concurrent.ConcurrentHashMap<>();
-    private void suspicious(String ip,String reason){long now=System.currentTimeMillis();String k=ip+"|"+reason;Long last=suspiciousLogged.get(k);
-        if(last==null||now-last>60_000){suspiciousLogged.put(k,now);if(suspiciousLogged.size()>10_000)suspiciousLogged.clear();
-            System.out.println("[security] suspicious "+reason+" from "+(ip.length()>6?ip.substring(0,ip.length()-3)+"***":"***"));}}
     private String ip(Context ctx) {
         String remote=ctx.req().getRemoteAddr();
         if(!config.trustedProxy().isEmpty()&&remote.equals(config.trustedProxy())) {

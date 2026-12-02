@@ -49,17 +49,13 @@ public final class RareRules {
         public Row row(String id){for(Row r:rows)if(r.playerId.equals(id))return r;return null;}
     }
 
-    /** Prices one valid answer of one question. Fixed for a whole match (RARE MINDS: frozen stats, WORLD: an adaptive snapshot). */
-    public interface Pricer {Rarity.Estimate estimate(RareQuestion q,String answerId);}
     public static Outcome resolve(int question,RareQuestion q,List<Player> players,Map<String,Submission> subs,AnswerValidator validator,RarityStats stats){
-        return resolve(question,q,players,subs,validator,(Pricer)(qq,a)->Rarity.estimate(qq,a,stats));}
-    public static Outcome resolve(int question,RareQuestion q,List<Player> players,Map<String,Submission> subs,AnswerValidator validator,Pricer pricer){
         boolean fin=question==QUESTIONS;
         // 1. validity per player, 2. how many submitters share each canonical answer (ghosts included)
         Map<String,AnswerValidator.Result> val=new HashMap<>();Map<String,Integer> share=new HashMap<>();
         for(Player p:players){Submission s=subs.get(p.id);var r=validator.validate(q,s==null?"":s.text());val.put(p.id,r);if(r.valid())share.merge(r.answerId(),1,Integer::sum);}
         // 3. rarity priced from statistics *before* this question is recorded
-        Map<String,Rarity.Estimate> est=new HashMap<>();for(String a:share.keySet())est.put(a,pricer.estimate(q,a));
+        Map<String,Rarity.Estimate> est=new HashMap<>();for(String a:share.keySet())est.put(a,Rarity.estimate(q,a,stats));
 
         Map<String,Integer> earned=new HashMap<>(),pct=new HashMap<>(),base=new HashMap<>();Map<String,Risk> risk=new HashMap<>();
         // TEAMS: teammates may share an answer freely; a collision needs a player of the OTHER team with the same answer

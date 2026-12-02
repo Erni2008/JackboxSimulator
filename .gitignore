@@ -244,9 +244,3 @@ credentials.json
 service-account*.json
 .AppleDouble/
 ._*
-
-## Rarity engine build output (reproducible: tools/rarity/build_rarity_db.py)
-/generated/rarity/
-
-# local only, never committed
-/server/src/main/resources/race-intro.properties

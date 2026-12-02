@@ -29,13 +29,11 @@ public final class Rarity {
 
     public static Estimate estimate(RareQuestion q,String answerId,RarityStats stats){
         var a=q.answer(answerId);if(a==null)throw new IllegalArgumentException("unknown answer "+answerId);
-        double prior=a.prior()>0?a.prior():a.popularity()/(double)q.popularityTotal();
+        double prior=a.popularity()/(double)q.popularityTotal();
         long total=stats.total(q.id());
         double p=total<MIN_SAMPLE?prior:(stats.count(q.id(),answerId)+1.0)/(total+q.answers().size());
         p=Math.max(1e-9,Math.min(1,p));
         return new Estimate(tierOf(p),p,Math.round(-Math.log(p)*1_000_000));
     }
-    /** An estimate from an externally computed share (the WORLD edition's adaptive snapshot). */
-    public static Estimate ofShare(double share){double p=Math.max(1e-9,Math.min(1,share));return new Estimate(tierOf(p),p,Math.round(-Math.log(p)*1_000_000));}
     public static Tier tierOf(double share){for(Tier t:Tier.values())if(share>=t.minShare)return t;return Tier.LEGENDARY;}
 }

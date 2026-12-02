@@ -26,8 +26,7 @@ function createRareMindsController({getState,isAuthenticated,send,makeId,now}){
         <p class="rm-final" data-k="final" hidden>${T('ПОСЛЕДНИЙ ОТВЕТ · НАГРАДЫ ×2','THE LAST ANSWER · REWARDS ×2')}</p>
       </div>
       <div class="rm-answer" data-k="answerBox">
-        <div class="rm-field"><div class="rm-gtext" data-k="gtext" aria-hidden="true"></div><input data-k="input" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="rm-suggest" type="text" inputmode="text" autocomplete="off" autocapitalize="sentences" autocorrect="off" spellcheck="false" maxlength="40" enterkeyhint="send" aria-label="${T('Твой ответ','Your answer')}" placeholder="${T('Редкий ответ…','A rare answer…')}"><button type="button" class="rm-accept" data-k="accept" hidden aria-label="${T('Дописать','Complete')}">⇥</button><ul class="rm-suggest" id="rm-suggest" data-k="suggest" role="listbox" hidden></ul></div>
-        <p class="rm-offer" data-k="offer" aria-live="polite" hidden></p>
+        <input data-k="input" type="text" inputmode="text" autocomplete="off" autocapitalize="sentences" autocorrect="off" spellcheck="false" maxlength="40" enterkeyhint="send" aria-label="${T('Твой ответ','Your answer')}" placeholder="${T('Редкий ответ…','A rare answer…')}">
         <button type="button" class="rm-risk" data-k="risk" hidden aria-pressed="false"><b>${T('РИСКНУТЬ','RISK IT')}</b><small>${T('эпический или легендарный уникальный ответ снимет одно совпадение','a unique epic or legendary answer removes one collision')}</small></button>
         <button type="button" class="rm-send" data-k="send" data-native-button>${T('ОТВЕТИТЬ','LOCK IN')}</button>
         <p class="rm-hint" data-k="hint" aria-live="polite"></p>
@@ -45,142 +44,11 @@ function createRareMindsController({getState,isAuthenticated,send,makeId,now}){
       <p class="rm-duel" data-k="duel" hidden></p>
       <p class="rm-look" data-k="look" hidden>${T('СМОТРИ НА ЭКРАН','LOOK AT THE SCREEN')}</p>`;
     root.querySelectorAll('[data-k]').forEach(e=>els[e.dataset.k]=e);
-    els.input.addEventListener('input',()=>{error='';suggest.clearOffer();scheduleDraft();paintHint();suggest.query(els.input.value);});
-    els.input.addEventListener('keydown',e=>{
-      if(suggest.key(e))return;
-      if(e.key==='Enter'){e.preventDefault();if(suggest.enter(els.input.value))return;submit();}});
-    els.input.addEventListener('blur',()=>setTimeout(()=>suggest.close(),120));
-    els.send.addEventListener('click',()=>{if(suggest.enter(els.input.value))return;submit();});
+    els.input.addEventListener('input',()=>{error='';scheduleDraft();paintHint();});
+    els.input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();submit();}});
+    els.send.addEventListener('click',submit);
     els.risk.addEventListener('click',()=>{risk=!risk;els.risk.setAttribute('aria-pressed',String(risk));els.risk.classList.toggle('on',risk);navigator.vibrate?.(risk?[20,40,20]:10);scheduleDraft(true);});
   }
-
-  /*
-   * Autocomplete. The server dictionary is general (it never knows the question), so a suggestion says nothing about
-   * whether an answer is right, rare or worth points. Nothing is ever replaced without the player choosing it:
-   * tap / Enter on a highlighted row / Tab fills the field; the next Enter locks the answer in.
-   */
-  const suggest=(()=>{
-    // Ghost completion (the rest of the most likely name, grey, after what was typed) plus at most 3 rows of
-    // corrections. Everything comes from the server's general dictionary, which never knows the question.
-    let items=[],active=-1,seq=0,shown=0,timer=0,ctl=null,last='',ghost='',ghostFor='',exact=false,answeredFor='',offer=null;
-    const lang=()=>typeof faLang==='function'?faLang():'en';
-    const wordTask=()=>!!mini()?.exactSpelling; // letter and word tasks: the exact spelling is the answer, no names suggested
-    function query(v){
-      const q=v.trim();clearTimeout(timer);
-      if(wordTask()){close();setGhost('','');last='';return;}
-      if(ghost&&!(v.length>=ghostFor.length&&(ghostFor+ghost).toLowerCase().startsWith(v.toLowerCase())))setGhost('','');
-      else if(ghost&&v!==ghostFor){const g=(ghostFor+ghost).slice(v.length);setGhost(g,v);} // typing along the ghost keeps it, no flicker
-      if(q===last)return;last=q;
-      if(q.replace(/\s/g,'').length<2){close();setGhost('','');return;}
-      timer=setTimeout(async()=>{
-        const my=++seq;try{ctl?.abort();}catch(e){}ctl=typeof AbortController==='function'?new AbortController():null;
-        try{const r=await fetch(`/suggest?lang=${lang()}&q=${encodeURIComponent(q.slice(0,40))}`,{signal:ctl?.signal,cache:'no-store'});
-          if(!r.ok)return;const j=await r.json();
-          if(my!==seq||els.input.value.trim()!==q)return; // stale: newer typing won
-          const v=els.input.value;
-          setGhost(j.ghost&&atEnd()?(v.endsWith(' ')&&j.ghost.startsWith(' ')?j.ghost.slice(1):j.ghost):'',v);
-          items=(j.items||[]).slice(0,3);exact=!!j.exact;answeredFor=q;active=-1;paint();
-        }catch(e){/* offline or aborted: typing simply goes on */}
-      },60);
-    }
-    function atEnd(){const i=els.input;return i.selectionStart==null||i.selectionStart===i.value.length;}
-    function setGhost(g,forText){
-      ghost=g||'';ghostFor=forText||'';
-      const box=els.gtext;if(!box)return;
-      box.innerHTML=ghost?`<span class="t">${esc(ghostFor)}</span><span class="g">${esc(ghost)}</span>`:'';
-      box.scrollLeft=els.input.scrollLeft;els.accept.hidden=!ghost;
-    }
-    function acceptGhost(){if(!ghost)return false;els.input.value=ghostFor+ghost;setGhost('','');last='';close();error='';scheduleDraft(true);paintHint();els.input.focus();
-      try{els.input.setSelectionRange(els.input.value.length,els.input.value.length);}catch(e){}navigator.vibrate?.(8);query(els.input.value);return true;}
-    function paint(){
-      const ul=els.suggest;const m=mini();
-      const typed=els.input.value.trim().toLowerCase();
-      const rows=items.filter(it=>!(ghost&&(ghostFor+ghost).trim().toLowerCase()===it.label.toLowerCase())); // the ghost already shows it
-      if(!rows.length||!m||m.phase!=='QUESTION_ACTIVE'||m.me?.submitted||pending){ul.hidden=true;els.input.setAttribute('aria-expanded','false');return;}
-      ul.innerHTML=rows.map((it,i)=>{
-        const L=it.label;let body=esc(L);
-        if(!it.fix&&typed&&L.toLowerCase().startsWith(typed))body='<b>'+esc(L.slice(0,typed.length))+'</b>'+esc(L.slice(typed.length));
-        const hint=it.via?`<small>${esc(it.via)}</small>`:'';
-        return `<li role="option" id="rm-sg-${i}" data-l="${esc(L)}" class="${i===active?'on':''}${it.fix?' fix':''}" aria-selected="${i===active}">${it.fix?'<i aria-hidden="true">↻</i>':''}<span>${body}</span>${hint}</li>`;}).join('');
-      ul.hidden=false;els.input.setAttribute('aria-expanded','true');
-      if(active>=0)els.input.setAttribute('aria-activedescendant','rm-sg-'+active);else els.input.removeAttribute('aria-activedescendant');
-      if(!shown){shown=1;ul.addEventListener('pointerdown',e=>{const li=e.target.closest('li');if(!li)return;e.preventDefault();pickLabel(li.dataset.l);});
-        els.accept.addEventListener('pointerdown',e=>{e.preventDefault();acceptGhost();});
-        els.input.addEventListener('scroll',()=>{if(els.gtext)els.gtext.scrollLeft=els.input.scrollLeft;});}
-    }
-    function pickLabel(L){if(!L)return;els.input.value=L;last=L.trim();setGhost('','');close();error='';scheduleDraft(true);paintHint();els.input.focus();navigator.vibrate?.(8);}
-    function close(){items=[];active=-1;if(els.suggest){els.suggest.hidden=true;els.suggest.innerHTML='';}els.input?.setAttribute('aria-expanded','false');}
-    function key(e){
-      if((e.key==='Tab'&&!e.shiftKey||e.key==='ArrowRight'&&atEnd())&&ghost&&active<0){e.preventDefault();return acceptGhost();}
-      const rows=[...els.suggest.querySelectorAll('li')];
-      if(els.suggest.hidden||!rows.length){if(e.key==='Escape'&&ghost){setGhost('','');return true;}return false;}
-      if(e.key==='ArrowDown'){e.preventDefault();active=(active+1)%rows.length;paint();return true;}
-      if(e.key==='ArrowUp'){e.preventDefault();active=active<=0?rows.length-1:active-1;paint();return true;}
-      if(e.key==='Escape'){e.preventDefault();close();setGhost('','');return true;}
-      if(e.key==='Tab'&&!e.shiftKey){e.preventDefault();pickLabel((rows[active>=0?active:0]||{}).dataset?.l);return true;}
-      if(e.key==='Enter'&&active>=0){e.preventDefault();pickLabel(rows[active].dataset.l);return true;}
-      return false;
-    }
-    /*
-     * Krillion style confirmation on Enter: when what was typed is not a known name but the dictionary has a confident
-     * correction, the first Enter offers it ("Did you mean …? Enter = yes") and a second Enter sends the correction.
-     * Typing anything else withdraws the offer. The correction comes from the general dictionary, so it says nothing
-     * about whether it is a right answer.
-     * @return true when Enter was used for the offer (do not submit yet)
-     */
-    function enter(text){
-      // Krillion style: Enter first shows the full name the text stands for ("USA" -> "United States of America",
-      // "united sta" -> the same, a typo -> its correction); a second Enter sends it. Only a text that already is that
-      // name, or that the dictionary does not know, is sent at once.
-      const t=text.trim();if(!t||wordTask())return false;
-      if(offer&&offer.to===t){offer=null;setOffer(null);return false;} // second Enter on the filled-in name: send it
-      offer=null;setOffer(null);
-      if(answeredFor!==t){fresh(t);return true;}                     // no answer for this exact text yet: ask, then offer
-      return offerFor(t);
-    }
-    /*
-     * Is the typed text really this name, just unfinished or mistyped? Random letters never are.
-     *  - the same name or alias ("usa" -> United States)
-     *  - an unfinished name: at least 4 letters and 60% of it ("москв" -> Москва, not "мо")
-     *  - a typo: 1 mistake up to 7 letters, 2 from 8 ("adisas", "крокадил")
-     *  - a typo in an unfinished name: 5+ letters, 1 mistake, 70% of it typed
-     */
-    function confident(q,c){
-      if(!q||!c)return false;if(q===c)return true;
-      if(q.length>=4&&c.startsWith(q)&&q.length/c.length>=.6)return true;
-      const max=q.length<4?0:q.length<=7?1:2;
-      if(max&&Math.abs(q.length-c.length)<=max&&dl(q,c)<=max)return true;
-      return q.length>=5&&q.length<c.length&&q.length/c.length>=.7&&dl(q,c.slice(0,q.length))<=1;
-    }
-    function dl(a,b){ // Damerau-Levenshtein (a swap of two letters is one mistake)
-      const d=[];for(let i=0;i<=a.length;i++){d[i]=[i];for(let j=1;j<=b.length;j++)d[i][j]=i?0:j;}
-      for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++){
-        d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
-        if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1);}
-      return d[a.length][b.length];
-    }
-    function offerFor(t){
-      const norm=x=>x.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/ё/g,'е').replace(/[^\p{L}\p{N}+#]+/gu,'');
-      const top=items.find(it=>confident(norm(t),norm(it.via||it.label)));  // only a sure match, never a guess
-      if(!top||norm(top.label)===norm(t))return false;                 // nothing sure, or already the full name
-      offer={from:t,to:top.label};                                     // Krillion style: fill the field with the full name now
-      els.input.value=top.label;close();setGhost('','');
-      try{els.input.setSelectionRange(top.label.length,top.label.length);}catch(e){}
-      els.input.classList.remove('rm-filled');void els.input.offsetWidth;els.input.classList.add('rm-filled');
-      scheduleDraft();setOffer(offer);navigator.vibrate?.(12);return true;
-    }
-    async function fresh(t){
-      try{const r=await fetch(`/suggest?lang=${lang()}&q=${encodeURIComponent(t.slice(0,40))}`,{cache:'no-store'});if(!r.ok){submit();return;}
-        const j=await r.json();if(els.input.value.trim()!==t)return;   // the player typed on: drop it
-        items=(j.items||[]).slice(0,3);exact=!!j.exact;answeredFor=t;
-        if(!offerFor(t))submit();
-      }catch(e){submit();}
-    }
-    function setOffer(o){if(!els.offer)return;if(!o){els.offer.hidden=true;els.offer.textContent='';return;}
-      els.offer.hidden=false;els.offer.innerHTML=`<span class="rm-offer-line"><span class="rm-offer-from">“${esc(o.from)}”</span> <span class="rm-offer-arrow">→</span> <button type="button" class="rm-offer-yes">“${esc(o.to)}”</button></span><small>${T('отправь ещё раз, чтобы подтвердить · или исправь','submit again to confirm · or edit')}</small>`;
-      els.offer.querySelector('button').onclick=()=>{if(offer){offer=null;setOffer(null);submit();}};}
-    return {query,close:()=>{close();setGhost('','');offer=null;setOffer(null);},key,enter,clearOffer:()=>{offer=null;setOffer(null);}};
-  })();
 
   function scheduleDraft(force){
     const m=mini();if(!m||m.phase!=='QUESTION_ACTIVE'||m.me?.submitted||pending)return;
@@ -195,7 +63,7 @@ function createRareMindsController({getState,isAuthenticated,send,makeId,now}){
     const m=mini();if(!m||m.phase!=='QUESTION_ACTIVE'||m.me?.submitted||pending||!isAuthenticated())return;
     const text=els.input.value.replace(/\s+/g,' ').trim();
     if(!text){error=T('Сначала напиши ответ','Type an answer first');paintHint();els.input.focus();return;}
-    clearTimeout(draftTimer);suggest.close();
+    clearTimeout(draftTimer);
     const requestId=makeId();pending={requestId,text,question:m.question};
     send('RM_SUBMIT',{sessionId:m.sessionId,question:m.question,text,risk:risk&&!!m.me?.canRisk},requestId);
     els.input.blur();navigator.vibrate?.(25);render();
@@ -203,10 +71,8 @@ function createRareMindsController({getState,isAuthenticated,send,makeId,now}){
   function event(e){
     if(e.type==='RARE_MINDS_REJECTED'){
       const code=e.payload?.code||'';if(pending&&e.requestId===pending.requestId)pending=null;
-      error={RM_TOO_LATE:T('Время вышло','Time is up'),RM_ANSWERS_CLOSED:T('Приём ответов закрыт','Answers are closed'),RM_ALREADY_SUBMITTED:'',RM_EMPTY_ANSWER:T('Пустой ответ','Empty answer'),RM_ANSWER_TOO_LONG:T('Слишком длинно, до 40 знаков','Too long, 40 characters max'),RM_INVALID_ANSWER:T('Недопустимые символы','Invalid characters'),RM_NOT_ACCEPTED:T('Такого ответа нет, пробуй ещё','Not on the list, try again'),RM_NOT_ACCEPTED_LAST:T('Не засчитано. Следующий ответ будет последним','Not on the list. Your next answer is final'),RATE_LIMITED:T('Слишком часто, подожди секунду','Too fast, wait a second')}[code]??T('Не получилось отправить','Could not send');
-      errorAt=performance.now();
-      if(code.startsWith('RM_NOT_ACCEPTED')){els.input.select?.();els.input.focus();navigator.vibrate?.([30,40,30]);} // Krillion style: keep trying
-      render();
+      error={RM_TOO_LATE:T('Время вышло','Time is up'),RM_ANSWERS_CLOSED:T('Приём ответов закрыт','Answers are closed'),RM_ALREADY_SUBMITTED:'',RM_EMPTY_ANSWER:T('Пустой ответ','Empty answer'),RM_ANSWER_TOO_LONG:T('Слишком длинно, до 40 знаков','Too long, 40 characters max'),RM_INVALID_ANSWER:T('Недопустимые символы','Invalid characters'),RATE_LIMITED:T('Слишком часто, подожди секунду','Too fast, wait a second')}[code]??T('Не получилось отправить','Could not send');
+      errorAt=performance.now();render();
     }
   }
   function reset(){session='';question=0;risk=false;pending=null;lastSentDraft='';autoSent=false;error='';clearTimeout(draftTimer);cancelAnimationFrame(raf);raf=0;if(built){els.input.value='';}}
@@ -223,7 +89,6 @@ function createRareMindsController({getState,isAuthenticated,send,makeId,now}){
   function render(){
     build();const m=mini();if(!m)return;
     if(m.sessionId!==session){reset();session=m.sessionId;}
-    {const sub=root.querySelector('.rm-sub');const w=m.edition==='WORLD'?'WORLD':'DEADLY ANSWERS';if(sub&&sub.textContent!==w)sub.textContent=w;}
     if(m.question!==question){question=m.question;risk=false;pending=null;lastSentDraft='';autoSent=false;error='';els.input.value='';els.risk.classList.remove('on');els.risk.setAttribute('aria-pressed','false');}
     if(pending&&(m.me?.submitted||m.phase!=='QUESTION_ACTIVE'))pending=null;
     const p=me()||{},ghost=p.alive===false,ph=m.phase;
