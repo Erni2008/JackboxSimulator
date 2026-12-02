@@ -179,10 +179,12 @@ public class FinalAnswerGame extends Game {
         if(thinkOrDieScreen==null)return;var old=thinkOrDieScreen;thinkOrDieScreen=null;if(toLobby)showBalances();else if(getScreen()==old)setScreen(null);old.dispose();}
     private com.erni.finalanswer.rareminds.RareMindsScreen rareMindsScreen;
     /** Host: start RARE MINDS for every connected player (its rules play on the big screen while phones get ready). */
-    public void startRareMinds(){
+    public void startRareMinds(){startRareMinds("CLASSIC");}
+    /** @param edition CLASSIC (curated bank) or WORLD (Wikidata bank, adaptive rarity) */
+    public void startRareMinds(String edition){
         if(activeRoom==null||realtime==null||!activeRoom.host()||!realtime.connected())return;
         var snapshot=realtime.snapshot();if(snapshot==null||!snapshot.has("lobbyId"))return;
-        realtime.send("START_RARE_MINDS",java.util.Map.of("roomCode",activeRoom.code(),"sessionId",snapshot.get("lobbyId").getAsString()));
+        realtime.send("START_RARE_MINDS",java.util.Map.of("roomCode",activeRoom.code(),"sessionId",snapshot.get("lobbyId").getAsString(),"edition",edition));
     }
     private void openRareMinds(com.google.gson.JsonObject state){
         String session=state.getAsJsonObject("rareMinds").get("sessionId").getAsString();

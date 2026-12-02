@@ -586,8 +586,13 @@ public final class RoomService {
                 com.finalanswer.server.game.rareminds.RareMindsSession.Format forced=null;
                 if(Boolean.getBoolean("race.qa")&&data.has("format"))try{forced=com.finalanswer.server.game.rareminds.RareMindsSession.Format.valueOf(Protocol.string(data,"format"));}catch(RuntimeException e){throw new Failure(400,"RM_INVALID_FORMAT");}
                 Boolean forcedRace=Boolean.getBoolean("race.qa")&&data.has("race")?data.get("race").getAsBoolean():null;
-                room.rareMinds=new com.finalanswer.server.game.rareminds.RareMindsSession(seats,com.finalanswer.server.game.rareminds.RareQuestionBank.load(),rareStats(),random,now(),forced,forcedRace);room.rareMindsDoneAt=0;
-                System.out.println("[rare-minds] start room="+room.code+" seats="+seats.size()+" format="+room.rareMinds.format+" race="+room.rareMinds.race);
+                boolean world="WORLD".equals(data.has("edition")?Protocol.string(data,"edition"):"");
+                if(world){var fmt=forced!=null?forced:com.finalanswer.server.game.rareminds.RareMindsSession.roll(seats.size(),random);
+                    if(seats.size()<com.finalanswer.server.game.rareminds.RareRules.MIN_PLAYERS||seats.size()>com.finalanswer.server.game.rareminds.RareRules.MAX_PLAYERS)throw new Failure(409,"RM_PLAYER_COUNT");
+                    room.rareMinds=com.finalanswer.server.rarity.WorldRarityService.get().newSession(seats,rareStats(),random,now(),fmt,forcedRace!=null?forcedRace:random.nextDouble()<com.finalanswer.server.game.rareminds.RareMindsSession.RACE_CHANCE,Boolean.getBoolean("race.qa"));}
+                else room.rareMinds=new com.finalanswer.server.game.rareminds.RareMindsSession(seats,com.finalanswer.server.game.rareminds.RareQuestionBank.load(),rareStats(),random,now(),forced,forcedRace);
+                room.rareMindsDoneAt=0;
+                System.out.println("[rare-minds] start room="+room.code+" edition="+room.rareMinds.edition+" seats="+seats.size()+" format="+room.rareMinds.format+" race="+room.rareMinds.race);
                 broadcast(room,"RARE_MINDS_STARTED");
             }
             case "END_RARE_MINDS"->{requireHost(member);requireRareMinds(room,data);endRareMinds(room);}

@@ -23,7 +23,7 @@ public final class RareMindsSession {
     /** presentation only: some matches show the scores as the Soul Race, the others as a leaderboard */
     public final boolean race;
     /** one roll: DUELS (even tables) or TEAMS (4+ players), each 15 %, otherwise CLASSIC */
-    static Format roll(int seats,Random random){double r=random.nextDouble();if(seats%2==0&&r<DUEL_CHANCE)return Format.DUELS;if(seats>=4&&r>=DUEL_CHANCE&&r<DUEL_CHANCE+TEAM_CHANCE)return Format.TEAMS;return Format.CLASSIC;}
+    public static Format roll(int seats,Random random){double r=random.nextDouble();if(seats%2==0&&r<DUEL_CHANCE)return Format.DUELS;if(seats>=4&&r>=DUEL_CHANCE&&r<DUEL_CHANCE+TEAM_CHANCE)return Format.TEAMS;return Format.CLASSIC;}
     public enum Phase {INITIALIZING,QUESTION_ACTIVE,ANSWERS_LOCKED,REVEALING_RESULTS,FINAL_RESULTS,COMPLETED}
     public record Timing(long introMs,long answerMs,long lockedMs,long revealMs,long finalRevealMs,long resultsMs,long graceMs){
         public static final Timing DEFAULT=new Timing(7000,18000,3200,9000,10000,16000,350);
@@ -33,6 +33,14 @@ public final class RareMindsSession {
 
     public final String id=UUID.randomUUID().toString();
     private final List<RareQuestion> questions;private final AnswerValidator validator;private final CuratedAnswerValidator candidates;
+    /** CLASSIC: the curated bank; WORLD: the Wikidata bank, safe validation and adaptive rarity (docs/rarity) */
+    public enum Edition {CLASSIC,WORLD}
+    public final Edition edition;
+    private final RareRules.Pricer pricer;
+    /** called once per resolved question (WORLD feeds the adaptive engine); never throws into the match */
+    public interface AnswerSink {void resolved(String sessionId,RareQuestion q,Outcome o,Map<String,AnswerValidator.Result> results,List<String> seated);}
+    private AnswerSink sink;
+    public RareMindsSession onResolved(AnswerSink s){this.sink=s;return this;}
     private final RarityStats stats;private final Timing timing;
     /** the statistics as they were when the match began: rarity and points never move during a match */
     private final RarityStats frozen;
@@ -51,12 +59,16 @@ public final class RareMindsSession {
         this(seats,bank.draw(RareRules.QUESTIONS,random),bank.validator(),stats,Timing.DEFAULT,now,forced!=null?forced:roll(seats.size(),random),random,forcedRace!=null?forcedRace:random.nextDouble()<RACE_CHANCE);}
     public RareMindsSession(List<String> seats,List<RareQuestion> questions,CuratedAnswerValidator validator,RarityStats stats,Timing timing,long now){this(seats,questions,validator,stats,timing,now,Format.CLASSIC,new Random(0),false);}
     public RareMindsSession(List<String> seats,List<RareQuestion> questions,CuratedAnswerValidator validator,RarityStats stats,Timing timing,long now,Format format,Random random,boolean race){
-        this.race=race;
+        this(seats,questions,validator,validator,stats,null,Edition.CLASSIC,timing,now,format,random,race);}
+    /** Full constructor. {@code pricer} null = price from the statistics frozen at the start. */
+    public RareMindsSession(List<String> seats,List<RareQuestion> questions,AnswerValidator validator,CuratedAnswerValidator candidates,RarityStats stats,RareRules.Pricer pricer,Edition edition,Timing timing,long now,Format format,Random random,boolean race){
+        this.race=race;this.edition=edition;
         if(seats.size()<RareRules.MIN_PLAYERS||seats.size()>RareRules.MAX_PLAYERS)throw new Failure(409,"RM_PLAYER_COUNT");
         if(new HashSet<>(seats).size()!=seats.size())throw new Failure(400,"RM_INVALID_ROSTER");
         if(questions.size()!=RareRules.QUESTIONS)throw new IllegalArgumentException("need "+RareRules.QUESTIONS+" questions");
-        this.questions=List.copyOf(questions);this.validator=validator;this.candidates=validator;this.stats=stats;this.timing=timing;
+        this.questions=List.copyOf(questions);this.validator=validator;this.candidates=candidates;this.stats=stats;this.timing=timing;
         this.frozen=RarityStats.Frozen.of(stats,this.questions);
+        this.pricer=pricer!=null?pricer:(q,a)->Rarity.estimate(q,a,frozen);
         for(int i=0;i<seats.size();i++){Player p=new Player(seats.get(i),i);players.add(p);byId.put(p.id,p);}
         if(format==Format.DUELS&&seats.size()%2!=0)throw new Failure(409,"RM_DUELS_NEED_EVEN");
         this.format=format;
@@ -96,8 +108,11 @@ public final class RareMindsSession {
     private void lock(long now){
         for(Player p:players)if(!subs.containsKey(p.id)){Draft d=drafts.get(p.id);if(d!=null&&!d.text.isEmpty())subs.put(p.id,new Submission(d.text,d.risk,d.at,true));}
         RareQuestion q=currentQuestion();
-        Outcome o=RareRules.resolve(question,q,players,Map.copyOf(subs),validator,frozen); // prices fixed for the whole match
-        outcomes.add(o);stats.record(q.id(),o.recordedAnswers());
+        Outcome o=RareRules.resolve(question,q,players,Map.copyOf(subs),validator,pricer); // prices fixed for the whole match
+        outcomes.add(o);
+        if(edition==Edition.CLASSIC)stats.record(q.id(),o.recordedAnswers());
+        if(sink!=null)try{Map<String,AnswerValidator.Result> res=new HashMap<>();for(Player p:players){var s=subs.get(p.id);res.put(p.id,validator.validate(q,s==null?"":s.text()));}
+            sink.resolved(id,q,o,res,seats());}catch(RuntimeException e){System.out.println("[rare-minds] answer sink failed: "+e);}
         List<String> unknown=new ArrayList<>();for(var r:o.rows())if(!r.text().isEmpty()&&(r.status()==AnswerValidator.Status.INVALID||r.status()==AnswerValidator.Status.UNCERTAIN))unknown.add(r.text());
         stats.recordUnknown(q.id(),unknown);
         enter(Phase.ANSWERS_LOCKED,now,timing.lockedMs());
@@ -154,7 +169,7 @@ public final class RareMindsSession {
     /** {@code host}: the host's own game client also gets live typing (the host shows it on the big screen by choice). */
     public Map<String,Object> snapshot(String self,boolean host,long now){
         Map<String,Object> v=new LinkedHashMap<>();
-        v.put("sessionId",id);v.put("format",format.name());if(format==Format.TEAMS){long[] tt=RareRules.teamTotals(players);v.put("teamTotals",List.of(tt[0],tt[1]));}v.put("race",race);v.put("duelBonus",question==RareRules.QUESTIONS?RareRules.FINAL_DUEL_BONUS:RareRules.DUEL_BONUS);v.put("phase",phase.name());v.put("serverTime",now);v.put("phaseStartedAt",phaseStarted);v.put("phaseEndsAt",ends());
+        v.put("sessionId",id);v.put("edition",edition.name());v.put("format",format.name());if(format==Format.TEAMS){long[] tt=RareRules.teamTotals(players);v.put("teamTotals",List.of(tt[0],tt[1]));}v.put("race",race);v.put("duelBonus",question==RareRules.QUESTIONS?RareRules.FINAL_DUEL_BONUS:RareRules.DUEL_BONUS);v.put("phase",phase.name());v.put("serverTime",now);v.put("phaseStartedAt",phaseStarted);v.put("phaseEndsAt",ends());
         v.put("question",question);v.put("questions",RareRules.QUESTIONS);v.put("finalQuestion",question==RareRules.QUESTIONS);
         v.put("answerMs",timing.answerMs());v.put("maxAnswer",RareText.MAX_ANSWER);
         v.put("jackpot",question==RareRules.QUESTIONS?RareRules.FINAL_JACKPOT:RareRules.JACKPOT);v.put("multiplier",question==RareRules.QUESTIONS?2:1);
@@ -213,7 +228,7 @@ public final class RareMindsSession {
             Submission s=subs.get(p.id);Draft d=drafts.get(p.id);String t=s!=null?s.text():d!=null?d.text:"";
             m.put("text",phase==Phase.QUESTION_ACTIVE?t:"");m.put("locked",phase==Phase.QUESTION_ACTIVE&&s!=null);m.put("riskIt",s!=null?s.riskIt():d!=null&&d.risk);
             m.put("updatedAt",s!=null?s.receivedAt():d!=null?d.at:0);
-            if(q!=null&&phase==Phase.QUESTION_ACTIVE&&!t.isEmpty()){var r=validator.validate(q,t);m.put("check",r.status().name());if(r.valid()){m.put("answerId",r.answerId());m.put("tier",Rarity.estimate(q,r.answerId(),frozen).tier().name());var a=q.answer(r.answerId());m.put("labelEn",a.labelEn());m.put("labelRu",a.labelRu());}}
+            if(q!=null&&phase==Phase.QUESTION_ACTIVE&&!t.isEmpty()){var r=validator.validate(q,t);m.put("check",r.status().name());if(r.valid()){m.put("answerId",r.answerId());m.put("tier",pricer.estimate(q,r.answerId()).tier().name());var a=q.answer(r.answerId());m.put("labelEn",a.labelEn());m.put("labelRu",a.labelRu());}}
             List<String> with=new ArrayList<>();Set<String> mine=cand.getOrDefault(p.id,Set.of());
             if(!mine.isEmpty())for(Player o:players)if(o!=p&&!Collections.disjoint(mine,cand.getOrDefault(o.id,Set.of())))with.add(o.id);
             m.put("possibleCollision",with);live.add(m);}

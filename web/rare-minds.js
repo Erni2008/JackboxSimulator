@@ -139,6 +139,7 @@ function createRareMindsController({getState,isAuthenticated,send,makeId,now}){
   function render(){
     build();const m=mini();if(!m)return;
     if(m.sessionId!==session){reset();session=m.sessionId;}
+    {const sub=root.querySelector('.rm-sub');const w=m.edition==='WORLD'?'WORLD':'DEADLY ANSWERS';if(sub&&sub.textContent!==w)sub.textContent=w;}
     if(m.question!==question){question=m.question;risk=false;pending=null;lastSentDraft='';autoSent=false;error='';els.input.value='';els.risk.classList.remove('on');els.risk.setAttribute('aria-pressed','false');}
     if(pending&&(m.me?.submitted||m.phase!=='QUESTION_ACTIVE'))pending=null;
     const p=me()||{},ghost=p.alive===false,ph=m.phase;

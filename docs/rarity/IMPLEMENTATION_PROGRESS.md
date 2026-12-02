@@ -14,16 +14,25 @@ Updated 2026-12-02. Resume from "Next".
 | 8 | Validation | done: reuse of curated validator + SafeAnswerValidator (false accepts 0.27 % → 0.016 %) |
 | 9 | Question generation | partial: 55 generated, 44 playable (target 500 not reached) |
 | 10 | Initial rarity | done as a preliminary heuristic (QRank^1.7), clearly labelled |
-| 11 | Adaptive rarity | engine + tests done; persistence and wiring into a mode: next |
+| 11 | Adaptive rarity | done: engine, persistence (events.jsonl replayed at start, snapshot.json), recompute after each WORLD match |
 | 12 | Multilingual | en/ru for every question and entity; same ids; one price for all languages |
 | 13 | Codex files | done: localization/ (AGENTS, guide, exports, checked importer, progress, stats) |
 | 14 | Tests | 30+ new tests green (autocomplete, benchmark, validation, leak, false accepts, adaptive, latency) |
 
+| 15 | Mini mode RARE MINDS: WORLD | done: lobby entry, `START_RARE_MINDS {edition:WORLD}`, 8 questions from 8 categories, SafeAnswerValidator, prices from the adaptive snapshot fixed at match start, collisions (in match uniqueness) separate from global rarity, test matches never teach, player ids hashed with a server secret |
+
+## Design of WORLD
+It reuses the RARE MINDS host screen, phone UI, rules (collisions, ghosts, jackpot) and SOULS economy, so it is playable
+now and the balance of the wallet stays unchanged. Global rarity = adaptive share; uniqueness = collision inside the
+match (RareRules), two separate things. The 6 tier engine scale (10…100) maps onto the souls the RARE MINDS screen
+shows (tier by share: ≥6 % Common 100, ≥2.5 % Rare 300, ≥0.8 % Epic 600, else Legendary 1000). A dedicated 6 tier
+host visual is optional later work. Known limit: member ids are per room, so the "once per player per day" guard
+only holds inside a room session until accounts exist.
+
+Live check with the real host window (has sound): `python3 tools/dev/rare_minds_test.py --world --url http://localhost:18331`
+
 ## Next
-1. New mini mode on the server: draw from `GeneratedBank.playableQuestions()`, validate with `SafeAnswerValidator`,
-   price from an `AdaptiveRarity` snapshot fixed per match, uniqueness inside the match separate from global rarity,
-   configurable scoring; persist events (player_answer_events) and snapshots.
-2. More specs toward 500 questions; review the 10 held back.
-3. Phone browser test of the autocomplete overlay (Poco X3 Pro, iPhone 15 Pro Max).
-4. Linguabase familiarity for English word tasks; per language calibration.
-5. Krillion: one person plays a fresh daily and fills the "Not observed" list.
+1. More specs toward 500 questions; review the 10 held back.
+2. Phone browser test of the autocomplete overlay (Poco X3 Pro, iPhone 15 Pro Max).
+3. Linguabase familiarity for English word tasks; per language calibration.
+4. Krillion: one person plays a fresh daily and fills the "Not observed" list.

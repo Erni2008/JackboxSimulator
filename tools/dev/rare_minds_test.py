@@ -11,6 +11,7 @@ rare answers and the jackpot. After the last round the script closes the window 
     python3 tools/dev/rare_minds_test.py --rounds 5 --lang en --wpm 35
     python3 tools/dev/rare_minds_test.py --duels      # the 1-on-1 DUELS format
     python3 tools/dev/rare_minds_test.py --teams      # TEAM VS TEAM
+    python3 tools/dev/rare_minds_test.py --world      # RARE MINDS: WORLD (Wikidata bank, adaptive rarity)
     python3 tools/dev/rare_minds_test.py --race       # the Soul Race (normally 35% of matches); --no-race for the leaderboard
 
 Needs: Java 21 (Gradle), python package `websockets`.
@@ -19,6 +20,7 @@ import argparse, asyncio, json, os, random, signal, subprocess, sys, time, urlli
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..'))
 BANK = json.load(open(os.path.join(ROOT, 'server/src/main/resources/rare_minds/questions.json'), encoding='utf-8'))
+WORLD = []
 NAMES = ['Alex', 'Max', 'Kate', 'Luna', 'Nick', 'Mira']
 # per round: popularity rank of each bot's answer (equal numbers in one round collide)
 PLAN = [[0, 0, 6, 14, 3, 22], [1, 9, 1, 17, 24, 5], [2, 12, 20, 2, 8, 27], [4, 4, 11, 19, 25, 7], [3, 15, 3, 10, 21, 26]]
@@ -33,10 +35,20 @@ def healthy(base):
         with urllib.request.urlopen(base + '/health', timeout=1): return True
     except Exception: return False
 
+def world_bank():
+    import gzip
+    d = json.load(gzip.open(os.path.join(ROOT, 'server/src/main/resources/rarity/bank.json.gz'), 'rt', encoding='utf-8'))
+    ent = {e[0]: e for e in d['entities']}
+    qs = []
+    for q in d['questions']:
+        # same shape as the curated bank: [id, popularity, "EN|RU"] ranked by the prior share
+        qs.append({'id': q['id'], 'answers': [[e, p, ent[e][1] + '|' + ent[e][2]] for e, p in q['answers'] if e in ent and (ent[e][1] or ent[e][2])]})
+    return qs
+
 def ranked(qid, lang):
-    q = next(x for x in BANK['questions'] if x['id'] == qid)
+    q = next((x for x in BANK['questions'] if x['id'] == qid), None) or next(x for x in WORLD if x['id'] == qid)
     labels = [a[2].split('|') for a in sorted(q['answers'], key=lambda a: -a[1])]
-    return [l[1] if lang == 'ru' and len(l) > 1 else l[0] for l in labels]
+    return [l[1] if lang == 'ru' and len(l) > 1 and l[1] else l[0] or l[-1] for l in labels]
 
 class Bot:
     def __init__(self, name, seat, code, ws_url, char_ms):
@@ -66,9 +78,11 @@ async def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--url', default='http://localhost:18330'); ap.add_argument('--rounds', type=int, default=3)
     ap.add_argument('--wpm', type=float, default=35); g = ap.add_mutually_exclusive_group(); g.add_argument('--race', dest='race', action='store_const', const='true', help='force the Soul Race (normally 35%%)'); g.add_argument('--no-race', dest='race', action='store_const', const='false', help='force the leaderboard')
+    ap.add_argument('--world', action='store_true', help='RARE MINDS: WORLD edition')
     ap.add_argument('--teams', action='store_true', help='force the TEAM VS TEAM format (normally 15%% with 4+ players)')
     ap.add_argument('--duels', action='store_true', help='force the 1-on-1 DUELS format (normally 15%% with an even table)'); ap.add_argument('--lang', choices=['ru', 'en'], default='ru')
     a = ap.parse_args()
+    if a.world: WORLD.extend(world_bank())
     import websockets
     char_ms = 60000 / (a.wpm * 5)
     procs = []
@@ -84,7 +98,7 @@ async def main():
     code = host['code']
     print('room', code, '— opening the host screen …')
     procs.append(subprocess.Popen(['./gradlew', '-q', ':lwjgl3:rareMindsLiveHost', f'-Prm.url={a.url}', f'-Prm.code={code}',
-                                   f'-Prm.token={host["token"]}', f'-Prm.players={len(NAMES)}', f'-Prm.lang={a.lang}', f'-Prm.format={"DUELS" if a.duels else "TEAMS" if a.teams else ""}', f'-Prm.race={a.race or ""}'], cwd=ROOT, start_new_session=True))
+                                   f'-Prm.token={host["token"]}', f'-Prm.players={len(NAMES)}', f'-Prm.lang={a.lang}', f'-Prm.format={"DUELS" if a.duels else "TEAMS" if a.teams else ""}', f'-Prm.race={a.race or ""}', f'-Prm.edition={"WORLD" if a.world else ""}'], cwd=ROOT, start_new_session=True))
     ws_url = a.url.replace('http', 'ws', 1) + '/ws'
     bots = []
     for i, n in enumerate(NAMES):
