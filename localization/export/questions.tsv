@@ -1,0 +1,56 @@
+question_id	category	answer_lang	reviewed	answers	text_en	text_ru
+wd_amphibian	animals		0	385	Name an amphibian	Назови земноводное
+wd_bird	animals		1	1155	Name a bird	Назови птицу
+wd_boardgame	culture		0	43	Name a board game	Назови настольную игру
+wd_capital	geography		1	203	Name a capital of a country	Назови столицу государства
+wd_carmaker	transport		1	187	Name a car manufacturer	Назови автопроизводителя
+wd_catbreed	animals		1	74	Name a cat breed	Назови породу кошек
+wd_cheese	food		0	62	Name a cheese	Назови сыр
+wd_city_cn	geography		1	132	Name a city in China	Назови город Китая
+wd_city_de	geography		1	266	Name a city in Germany	Назови город Германии
+wd_city_es	geography		1	41	Name a city in Spain	Назови город Испании
+wd_city_fr	geography		1	131	Name a city in France	Назови город Франции
+wd_city_it	geography		1	105	Name a city in Italy	Назови город Италии
+wd_city_jp	geography		1	214	Name a city in Japan	Назови город Японии
+wd_city_ru	geography		1	168	Name a city in Russia	Назови город России
+wd_city_ua	geography		1	403	Name a city in Ukraine	Назови город Украины
+wd_city_uk	geography		1	93	Name a city in the United Kingdom	Назови город Великобритании
+wd_city_us	geography		1	306	Name a city in the USA	Назови город США
+wd_composer	music		1	172	Name a composer	Назови композитора
+wd_constellation	space		1	86	Name a constellation	Назови созвездие
+wd_country_africa	geography		1	54	Name a country in Africa	Назови страну Африки
+wd_country_asia	geography		1	48	Name a country in Asia	Назови страну Азии
+wd_country_europe	geography		1	49	Name a country in Europe	Назови страну Европы
+wd_country_namerica	geography		1	23	Name a country in North America	Назови страну Северной Америки
+wd_currency	geography		1	149	Name a currency in use today	Назови действующую валюту
+wd_dish	food		0	65	Name a dish	Назови блюдо
+wd_dogbreed	animals		1	324	Name a dog breed	Назови породу собак
+wd_drink	food		0	234	Name a drink	Назови напиток
+wd_element	science		1	119	Name a chemical element	Назови химический элемент
+wd_epl_club	sport		1	19	Name a club that has played in the English Premier League	Назови клуб, игравший в английской Премьер лиге
+wd_film_burton	films		1	23	Name a film directed by Tim Burton	Назови фильм Тима Бёртона
+wd_film_cameron	films		1	17	Name a film directed by James Cameron	Назови фильм Джеймса Кэмерона
+wd_film_hitchcock	films		1	61	Name a film directed by Alfred Hitchcock	Назови фильм Альфреда Хичкока
+wd_film_kubrick	films		1	16	Name a film directed by Stanley Kubrick	Назови фильм Стэнли Кубрика
+wd_film_nolan	films		1	15	Name a film directed by Christopher Nolan	Назови фильм Кристофера Нолана
+wd_film_rscott	films		1	32	Name a film directed by Ridley Scott	Назови фильм Ридли Скотта
+wd_film_scorsese	films		1	35	Name a film directed by Martin Scorsese	Назови фильм Мартина Скорсезе
+wd_film_spielberg	films		1	37	Name a film directed by Steven Spielberg	Назови фильм Стивена Спилберга
+wd_film_tarantino	films		1	14	Name a film directed by Quentin Tarantino	Назови фильм Квентина Тарантино
+wd_fish	animals		0	231	Name a ray-finned fish	Назови лучепёрую рыбу
+wd_fruit	food		0	100	Name a fruit	Назови фрукт
+wd_game_ea	videogames		1	212	Name a video game published by Electronic Arts	Назови видеоигру издательства Electronic Arts
+wd_game_nintendo	videogames		1	321	Name a video game published by Nintendo	Назови видеоигру издательства Nintendo
+wd_insect	animals		0	153	Name an insect	Назови насекомое
+wd_instrument	music		0	293	Name a musical instrument	Назови музыкальный инструмент
+wd_language	culture		1	173	Name a language	Назови язык
+wd_mammal	animals		1	1500	Name a mammal	Назови млекопитающее
+wd_painter	culture		1	104	Name a painter	Назови художника
+wd_profession	professions		0	182	Name a profession	Назови профессию
+wd_proglang	technology		1	90	Name a programming language	Назови язык программирования
+wd_reptile	animals		1	181	Name a reptile	Назови рептилию
+wd_river_ru	geography		1	179	Name a river in Russia	Назови реку России
+wd_series_us	series		1	121	Name an American TV series	Назови американский сериал
+wd_sport	sport		1	126	Name a sport	Назови вид спорта
+wd_vegetable	food		0	71	Name a vegetable	Назови овощ
+wd_writer_ru	culture		1	270	Name a Russian or Soviet writer	Назови русского или советского писателя

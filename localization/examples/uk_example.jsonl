@@ -1,0 +1,3 @@
+{"type":"question","id":"wd_mammal","lang":"uk","text":"Назви ссавця","status":"machine"}
+{"type":"entity","id":"Q140","lang":"uk","label":"Лев","status":"machine"}
+{"type":"alias","id":"Q140","lang":"ru","alias":"царь зверей"}
