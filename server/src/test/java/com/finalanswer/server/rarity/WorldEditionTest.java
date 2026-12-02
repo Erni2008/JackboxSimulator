@@ -20,7 +20,7 @@ class WorldEditionTest {
         s.tick(t+=RareMindsSession.Timing.DEFAULT.introMs());
         for(int q=1;q<=RareRules.QUESTIONS;q++){
             RareQuestion cur=s.currentQuestion();cats.add(cur.category());
-            var top=cur.answers().stream().max(Comparator.comparingDouble(RareQuestion.Answer::prior)).get();
+            var top=cur.answers().stream().filter(x->x.aliases().contains(x.labelEn())&&x.aliases().contains(x.labelRu())&&!x.labelEn().equals(x.labelRu())).max(Comparator.comparingDouble(RareQuestion.Answer::prior)).get(); // both names unambiguous
             String en=top.labelEn(),ru=top.labelRu();
             s.submit("a","r"+q+"a",q,en,false,t+10);     // English
             s.submit("b","r"+q+"b",q,ru,false,t+20);     // Russian, same entity -> a collision

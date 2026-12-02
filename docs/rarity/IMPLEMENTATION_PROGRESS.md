@@ -12,7 +12,7 @@ Updated 2026-12-02. Resume from "Next".
 | 6 | Autocomplete engine | done: prefix, words, typo (SymSpell + Damerau), translit, layout, popularity ranking; p95 < 0.5 ms |
 | 7 | UI integration | done in RARE MINDS phone (overlay list, arrows, Enter, Tab, Esc, touch, abort stale) — not yet browser tested on a phone |
 | 8 | Validation | done: reuse of curated validator + SafeAnswerValidator (false accepts 0.27 % → 0.016 %) |
-| 9 | Question generation | partial: 55 generated, 44 playable (target 500 not reached) |
+| 9 | Question generation | partial: 225 generated, 184 reviewed and playable (round 2: 35 directors, 25 countries' cities, rivers, taxa by family, leagues, publishers, objects); target 500 not reached |
 | 10 | Initial rarity | done as a preliminary heuristic (QRank^1.7), clearly labelled |
 | 11 | Adaptive rarity | done: engine, persistence (events.jsonl replayed at start, snapshot.json), recompute after each WORLD match |
 | 12 | Multilingual | en/ru for every question and entity; same ids; one price for all languages |

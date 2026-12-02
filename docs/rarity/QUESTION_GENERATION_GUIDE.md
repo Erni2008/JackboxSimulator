@@ -10,8 +10,10 @@ via a template (`taxon`, `subclass`, `instance`, `countryIn`, `cityIn`, `filmBy`
 Rules: at least 12 answers (enforced), no single answer questions, no subjective sets, no rewordings of the same set.
 Letter / rhyme / spelling questions must set `answer_lang`.
 
-Current state (honest): 55 generated questions (44 reviewed + playable, 10 held back for class noise, Tarkovsky
-dropped for < 12 answers), 9,867 question–answer links, plus the 32 curated RARE MINDS questions. Target of 500 is
+Current state (honest): 225 generated questions, 184 reviewed + playable; held back: occupations (Wikidata P106 lists
+side occupations, e.g. Freddie Mercury as a painter) and object classes with wrong or offensive members; 31 specs
+dropped automatically for < 12 answers. Templates by name (`filmByName`, `cityInName`, `gameByName`, `taxonName`, …)
+resolve labels at query time, so new rows need no Wikidata ids. Target of 500 is
 **not reached**; the pipeline scales by adding spec rows (each new template row is one query, a few seconds).
 Next categories to add: plants, space, transport, everyday objects, professions by field, sport clubs per league,
 more film directors and series by country, language tasks (letters) from the Hunspell lemma list.

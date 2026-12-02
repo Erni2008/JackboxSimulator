@@ -12,7 +12,17 @@
   "riverIn": "?i wdt:P31/wdt:P279* wd:Q4022; wdt:P17 wd:{country}.",
   "occupation": "?i wdt:P31 wd:Q5; wdt:P106 wd:{occ}.",
   "writerOf": "?i wdt:P31 wd:Q5; wdt:P106 wd:Q36180; wdt:P27 ?c. VALUES ?c { {countries} }",
-  "seriesFrom": "?i wdt:P31 wd:Q5398426; wdt:P495 wd:{country}."
+  "seriesFrom": "?i wdt:P31 wd:Q5398426; wdt:P495 wd:{country}.",
+  "filmByName": "?d rdfs:label \"{name}\"@en; wdt:P31 wd:Q5. ?i wdt:P57 ?d; wdt:P31/wdt:P279* wd:Q11424.",
+  "cityInName": "?c rdfs:label \"{country}\"@en; wdt:P31 wd:Q3624078. ?i wdt:P31/wdt:P279* wd:Q515; wdt:P17 ?c.",
+  "riverInName": "?c rdfs:label \"{country}\"@en; wdt:P31 wd:Q3624078. ?i wdt:P31/wdt:P279* wd:Q4022; wdt:P17 ?c.",
+  "seriesFromName": "?c rdfs:label \"{country}\"@en; wdt:P31 wd:Q3624078. ?i wdt:P31 wd:Q5398426; wdt:P495 ?c.",
+  "writerFromName": "?c rdfs:label \"{country}\"@en; wdt:P31 wd:Q3624078. ?i wdt:P31 wd:Q5; wdt:P106 wd:Q36180; wdt:P27 ?c.",
+  "gameByName": "?p rdfs:label \"{publisher}\"@en. ?i wdt:P31 wd:Q7889; wdt:P123 ?p.",
+  "occName": "?o rdfs:label \"{occ}\"@en. ?i wdt:P31 wd:Q5; wdt:P106 ?o.",
+  "taxonName": "?c wdt:P225 \"{taxon}\"; wdt:P105 ?cr. VALUES ?cr { wd:Q36602 wd:Q35409 wd:Q37517 wd:Q5867051 wd:Q713623 wd:Q164280 wd:Q227936 wd:Q2136103 wd:Q2361851 wd:Q7506274 wd:Q2752679 wd:Q3504061 wd:Q3965313 wd:Q4886 } ?i wdt:P171+ ?c; wdt:P105 ?rank. VALUES ?rank { wd:Q7432 wd:Q34740 wd:Q68947 }",
+  "clubsInLeague": "?l rdfs:label \"{league}\"@en. ?i wdt:P31 wd:Q476028; wdt:P118 ?l.",
+  "countryInName": "?k rdfs:label \"{continent}\"@en; wdt:P31 wd:Q5107. ?i wdt:P31 wd:Q3624078; wdt:P30 ?k. FILTER NOT EXISTS { ?i wdt:P576 [] }"
  },
  "questions": [
   {
@@ -177,7 +187,7 @@
    "t": "occupation",
    "occ": "Q36834",
    "minSitelinks": 90,
-   "reviewed": true
+   "reviewed": false
   },
   {
    "id": "wd_painter",
@@ -187,7 +197,7 @@
    "t": "occupation",
    "occ": "Q1028181",
    "minSitelinks": 90,
-   "reviewed": true
+   "reviewed": false
   },
   {
    "id": "wd_writer_ru",
@@ -658,8 +668,2054 @@
    "minSitelinks": 45,
    "maxAnswers": 4000,
    "dictionaryOnly": true
+  },
+  {
+   "id": "wd_film_coppola",
+   "category": "films",
+   "en": "Name a film directed by Francis Ford Coppola",
+   "ru": "Назови фильм Фрэнсиса Форда Копполы",
+   "reviewed": true,
+   "t": "filmByName",
+   "name": "Francis Ford Coppola",
+   "minSitelinks": 5
+  },
+  {
+   "id": "wd_film_lucas",
+   "category": "films",
+   "en": "Name a film directed by George Lucas",
+   "ru": "Назови фильм Джорджа Лукаса",
+   "reviewed": true,
+   "t": "filmByName",
+   "name": "George Lucas",
+   "minSitelinks": 5
+  },
+  {
+   "id": "wd_film_fincher",
+   "category": "films",
+   "en": "Name a film directed by David Fincher",
+   "ru": "Назови фильм Дэвида Финчера",
+   "reviewed": true,
+   "t": "filmByName",
+   "name": "David Fincher",
+   "minSitelinks": 5
+  },
+  {
+   "id": "wd_film_wanderson",
+   "category": "films",
+   "en": "Name a film directed by Wes Anderson",
+   "ru": "Назови фильм Уэса Андерсона",
+   "reviewed": true,
+   "t": "filmByName",
+   "name": "Wes Anderson",
+   "minSitelinks": 5
+  },
+  {
+   "id": "wd_film_zemeckis",
+   "category": "films",
+   "en": "Name a film directed by Robert Zemeckis",
+   "ru": "Назови фильм Роберта Земекиса",
+   "reviewed": true,
+   "t": "filmByName",
+   "name": "Robert Zemeckis",
+   "minSitelinks": 5
+  },
+  {
+   "id": "wd_film_pjackson",
+   "category": "films",
+   "en": "Name a film directed by Peter Jackson",
+   "ru": "Назови фильм Питера Джексона",
+   "reviewed": true,
+   "t": "filmByName",
+   "name": "Peter Jackson",
+   "minSitelinks": 5
+  },
+  {
+   "id": "wd_film_ritchie",
+   "category": "films",
+   "en": "Name a film directed by Guy Ritchie",
+   "ru": "Назови фильм Гая Ричи",
+   "reviewed": true,
+   "t": "filmByName",
+   "name": "Guy Ritchie",
+   "minSitelinks": 5
+  },
+  {
+   "id": "wd_film_eastwood",
+   "category": "films",
+   "en": "Name a film directed by Clint Eastwood",
+   "ru": "Назови фильм Клинта Иствуда",
+   "reviewed": true,
+   "t": "filmByName",
+   "name": "Clint Eastwood",
+   "minSitelinks": 5
+  },
+  {
+   "id": "wd_film_allen",
+   "category": "films",
+   "en": "Name a film directed by Woody Allen",
+   "ru": "Назови фильм Вуди Аллена",
+   "reviewed": true,
+   "t": "filmByName",
+   "name": "Woody Allen",
+   "minSitelinks": 5
+  },
+  {
+   "id": "wd_film_kurosawa",
+   "category": "films",
+   "en": "Name a film directed by Akira Kurosawa",
+   "ru": "Назови фильм Акиры Куросавы",
+   "reviewed": true,
+   "t": "filmByName",
+   "name": "Akira Kurosawa",
+   "minSitelinks": 5
+  },
+  {
+   "id": "wd_film_miyazaki",
+   "category": "films",
+   "en": "Name a film directed by Hayao Miyazaki",
+   "ru": "Назови фильм Хаяо Миядзаки",
+   "reviewed": true,
+   "t": "filmByName",
+   "name": "Hayao Miyazaki",
+   "minSitelinks": 5
+  },
+  {
+   "id": "wd_film_leone",
+   "category": "films",
+   "en": "Name a film directed by Sergio Leone",
+   "ru": "Назови фильм Серджо Леоне",
+   "reviewed": true,
+   "t": "filmByName",
+   "name": "Sergio Leone",
+   "minSitelinks": 5
+  },
+  {
+   "id": "wd_film_fellini",
+   "category": "films",
+   "en": "Name a film directed by Federico Fellini",
+   "ru": "Назови фильм Федерико Феллини",
+   "reviewed": true,
+   "t": "filmByName",
+   "name": "Federico Fellini",
+   "minSitelinks": 5
+  },
+  {
+   "id": "wd_film_bergman",
+   "category": "films",
+   "en": "Name a film directed by Ingmar Bergman",
+   "ru": "Назови фильм Ингмара Бергмана",
+   "reviewed": true,
+   "t": "filmByName",
+   "name": "Ingmar Bergman",
+   "minSitelinks": 5
+  },
+  {
+   "id": "wd_film_lynch",
+   "category": "films",
+   "en": "Name a film directed by David Lynch",
+   "ru": "Назови фильм Дэвида Линча",
+   "reviewed": true,
+   "t": "filmByName",
+   "name": "David Lynch",
+   "minSitelinks": 5
+  },
+  {
+   "id": "wd_film_depalma",
+   "category": "films",
+   "en": "Name a film directed by Brian De Palma",
+   "ru": "Назови фильм Брайана Де Пальмы",
+   "reviewed": true,
+   "t": "filmByName",
+   "name": "Brian De Palma",
+   "minSitelinks": 5
+  },
+  {
+   "id": "wd_film_cronenberg",
+   "category": "films",
+   "en": "Name a film directed by David Cronenberg",
+   "ru": "Назови фильм Дэвида Кроненберга",
+   "reviewed": true,
+   "t": "filmByName",
+   "name": "David Cronenberg",
+   "minSitelinks": 5
+  },
+  {
+   "id": "wd_film_villeneuve",
+   "category": "films",
+   "en": "Name a film directed by Denis Villeneuve",
+   "ru": "Назови фильм Дени Вильнёва",
+   "reviewed": true,
+   "t": "filmByName",
+   "name": "Denis Villeneuve",
+   "minSitelinks": 5
+  },
+  {
+   "id": "wd_film_mikhalkov",
+   "category": "films",
+   "en": "Name a film directed by Nikita Mikhalkov",
+   "ru": "Назови фильм Никиты Михалкова",
+   "reviewed": true,
+   "t": "filmByName",
+   "name": "Nikita Mikhalkov",
+   "minSitelinks": 5
+  },
+  {
+   "id": "wd_film_gaidai",
+   "category": "films",
+   "en": "Name a film directed by Leonid Gaidai",
+   "ru": "Назови фильм Леонида Гайдая",
+   "reviewed": true,
+   "t": "filmByName",
+   "name": "Leonid Gaidai",
+   "minSitelinks": 5
+  },
+  {
+   "id": "wd_film_ryazanov",
+   "category": "films",
+   "en": "Name a film directed by Eldar Ryazanov",
+   "ru": "Назови фильм Эльдара Рязанова",
+   "reviewed": true,
+   "t": "filmByName",
+   "name": "Eldar Ryazanov",
+   "minSitelinks": 5
+  },
+  {
+   "id": "wd_film_boyle",
+   "category": "films",
+   "en": "Name a film directed by Danny Boyle",
+   "ru": "Назови фильм Дэнни Бойла",
+   "reviewed": true,
+   "t": "filmByName",
+   "name": "Danny Boyle",
+   "minSitelinks": 5
+  },
+  {
+   "id": "wd_film_besson",
+   "category": "films",
+   "en": "Name a film directed by Luc Besson",
+   "ru": "Назови фильм Люка Бессона",
+   "reviewed": true,
+   "t": "filmByName",
+   "name": "Luc Besson",
+   "minSitelinks": 5
+  },
+  {
+   "id": "wd_film_polanski",
+   "category": "films",
+   "en": "Name a film directed by Roman Polanski",
+   "ru": "Назови фильм Романа Полански",
+   "reviewed": true,
+   "t": "filmByName",
+   "name": "Roman Polanski",
+   "minSitelinks": 5
+  },
+  {
+   "id": "wd_film_rhoward",
+   "category": "films",
+   "en": "Name a film directed by Ron Howard",
+   "ru": "Назови фильм Рона Ховарда",
+   "reviewed": true,
+   "t": "filmByName",
+   "name": "Ron Howard",
+   "minSitelinks": 5
+  },
+  {
+   "id": "wd_film_bay",
+   "category": "films",
+   "en": "Name a film directed by Michael Bay",
+   "ru": "Назови фильм Майкла Бэя",
+   "reviewed": true,
+   "t": "filmByName",
+   "name": "Michael Bay",
+   "minSitelinks": 5
+  },
+  {
+   "id": "wd_film_raimi",
+   "category": "films",
+   "en": "Name a film directed by Sam Raimi",
+   "ru": "Назови фильм Сэма Рэйми",
+   "reviewed": true,
+   "t": "filmByName",
+   "name": "Sam Raimi",
+   "minSitelinks": 5
+  },
+  {
+   "id": "wd_film_anglee",
+   "category": "films",
+   "en": "Name a film directed by Ang Lee",
+   "ru": "Назови фильм Энга Ли",
+   "reviewed": true,
+   "t": "filmByName",
+   "name": "Ang Lee",
+   "minSitelinks": 5
+  },
+  {
+   "id": "wd_film_deltoro",
+   "category": "films",
+   "en": "Name a film directed by Guillermo del Toro",
+   "ru": "Назови фильм Гильермо дель Торо",
+   "reviewed": true,
+   "t": "filmByName",
+   "name": "Guillermo del Toro",
+   "minSitelinks": 5
+  },
+  {
+   "id": "wd_film_carpenter",
+   "category": "films",
+   "en": "Name a film directed by John Carpenter",
+   "ru": "Назови фильм Джона Карпентера",
+   "reviewed": true,
+   "t": "filmByName",
+   "name": "John Carpenter",
+   "minSitelinks": 5
+  },
+  {
+   "id": "wd_film_snyder",
+   "category": "films",
+   "en": "Name a film directed by Zack Snyder",
+   "ru": "Назови фильм Зака Снайдера",
+   "reviewed": true,
+   "t": "filmByName",
+   "name": "Zack Snyder",
+   "minSitelinks": 5
+  },
+  {
+   "id": "wd_film_balabanov",
+   "category": "films",
+   "en": "Name a film directed by Aleksei Balabanov",
+   "ru": "Назови фильм Алексея Балабанова",
+   "reviewed": true,
+   "t": "filmByName",
+   "name": "Aleksei Balabanov",
+   "minSitelinks": 5
+  },
+  {
+   "id": "wd_film_bekmambetov",
+   "category": "films",
+   "en": "Name a film directed by Timur Bekmambetov",
+   "ru": "Назови фильм Тимура Бекмамбетова",
+   "reviewed": true,
+   "t": "filmByName",
+   "name": "Timur Bekmambetov",
+   "minSitelinks": 5
+  },
+  {
+   "id": "wd_film_wilder",
+   "category": "films",
+   "en": "Name a film directed by Billy Wilder",
+   "ru": "Назови фильм Билли Уайлдера",
+   "reviewed": true,
+   "t": "filmByName",
+   "name": "Billy Wilder",
+   "minSitelinks": 5
+  },
+  {
+   "id": "wd_film_chaplin",
+   "category": "films",
+   "en": "Name a film directed by Charlie Chaplin",
+   "ru": "Назови фильм Чарли Чаплина",
+   "reviewed": true,
+   "t": "filmByName",
+   "name": "Charlie Chaplin",
+   "minSitelinks": 5
+  },
+  {
+   "id": "wd_city_br",
+   "category": "geography",
+   "en": "Name a city in Brazil",
+   "ru": "Назови город Бразилии",
+   "reviewed": true,
+   "t": "cityInName",
+   "country": "Brazil",
+   "minSitelinks": 40
+  },
+  {
+   "id": "wd_city_in",
+   "category": "geography",
+   "en": "Name a city in India",
+   "ru": "Назови город Индии",
+   "reviewed": true,
+   "t": "cityInName",
+   "country": "India",
+   "minSitelinks": 45
+  },
+  {
+   "id": "wd_city_ca",
+   "category": "geography",
+   "en": "Name a city in Canada",
+   "ru": "Назови город Канады",
+   "reviewed": true,
+   "t": "cityInName",
+   "country": "Canada",
+   "minSitelinks": 35
+  },
+  {
+   "id": "wd_city_mx",
+   "category": "geography",
+   "en": "Name a city in Mexico",
+   "ru": "Назови город Мексики",
+   "reviewed": true,
+   "t": "cityInName",
+   "country": "Mexico",
+   "minSitelinks": 35
+  },
+  {
+   "id": "wd_city_pl",
+   "category": "geography",
+   "en": "Name a city in Poland",
+   "ru": "Назови город Польши",
+   "reviewed": true,
+   "t": "cityInName",
+   "country": "Poland",
+   "minSitelinks": 35
+  },
+  {
+   "id": "wd_city_tr",
+   "category": "geography",
+   "en": "Name a city in Turkey",
+   "ru": "Назови город Турции",
+   "reviewed": true,
+   "t": "cityInName",
+   "country": "Turkey",
+   "minSitelinks": 35
+  },
+  {
+   "id": "wd_city_au",
+   "category": "geography",
+   "en": "Name a city in Australia",
+   "ru": "Назови город Австралии",
+   "reviewed": true,
+   "t": "cityInName",
+   "country": "Australia",
+   "minSitelinks": 30
+  },
+  {
+   "id": "wd_city_kz",
+   "category": "geography",
+   "en": "Name a city in Kazakhstan",
+   "ru": "Назови город Казахстана",
+   "reviewed": true,
+   "t": "cityInName",
+   "country": "Kazakhstan",
+   "minSitelinks": 25
+  },
+  {
+   "id": "wd_city_by",
+   "category": "geography",
+   "en": "Name a city in Belarus",
+   "ru": "Назови город Беларуси",
+   "reviewed": true,
+   "t": "cityInName",
+   "country": "Belarus",
+   "minSitelinks": 25
+  },
+  {
+   "id": "wd_city_eg",
+   "category": "geography",
+   "en": "Name a city in Egypt",
+   "ru": "Назови город Египта",
+   "reviewed": true,
+   "t": "cityInName",
+   "country": "Egypt",
+   "minSitelinks": 25
+  },
+  {
+   "id": "wd_city_ar",
+   "category": "geography",
+   "en": "Name a city in Argentina",
+   "ru": "Назови город Аргентины",
+   "reviewed": true,
+   "t": "cityInName",
+   "country": "Argentina",
+   "minSitelinks": 25
+  },
+  {
+   "id": "wd_city_kr",
+   "category": "geography",
+   "en": "Name a city in South Korea",
+   "ru": "Назови город Южной Кореи",
+   "reviewed": true,
+   "t": "cityInName",
+   "country": "South Korea",
+   "minSitelinks": 30
+  },
+  {
+   "id": "wd_city_nl",
+   "category": "geography",
+   "en": "Name a city in the Netherlands",
+   "ru": "Назови город Нидерландов",
+   "reviewed": true,
+   "t": "cityInName",
+   "country": "Kingdom of the Netherlands",
+   "minSitelinks": 35
+  },
+  {
+   "id": "wd_city_se",
+   "category": "geography",
+   "en": "Name a city in Sweden",
+   "ru": "Назови город Швеции",
+   "reviewed": true,
+   "t": "cityInName",
+   "country": "Sweden",
+   "minSitelinks": 30
+  },
+  {
+   "id": "wd_city_no",
+   "category": "geography",
+   "en": "Name a city in Norway",
+   "ru": "Назови город Норвегии",
+   "reviewed": true,
+   "t": "cityInName",
+   "country": "Norway",
+   "minSitelinks": 25
+  },
+  {
+   "id": "wd_city_gr",
+   "category": "geography",
+   "en": "Name a city in Greece",
+   "ru": "Назови город Греции",
+   "reviewed": true,
+   "t": "cityInName",
+   "country": "Greece",
+   "minSitelinks": 30
+  },
+  {
+   "id": "wd_city_pt",
+   "category": "geography",
+   "en": "Name a city in Portugal",
+   "ru": "Назови город Португалии",
+   "reviewed": true,
+   "t": "cityInName",
+   "country": "Portugal",
+   "minSitelinks": 30
+  },
+  {
+   "id": "wd_city_id",
+   "category": "geography",
+   "en": "Name a city in Indonesia",
+   "ru": "Назови город Индонезии",
+   "reviewed": true,
+   "t": "cityInName",
+   "country": "Indonesia",
+   "minSitelinks": 30
+  },
+  {
+   "id": "wd_city_ir",
+   "category": "geography",
+   "en": "Name a city in Iran",
+   "ru": "Назови город Ирана",
+   "reviewed": true,
+   "t": "cityInName",
+   "country": "Iran",
+   "minSitelinks": 30
+  },
+  {
+   "id": "wd_city_at",
+   "category": "geography",
+   "en": "Name a city in Austria",
+   "ru": "Назови город Австрии",
+   "reviewed": true,
+   "t": "cityInName",
+   "country": "Austria",
+   "minSitelinks": 30
+  },
+  {
+   "id": "wd_city_ch",
+   "category": "geography",
+   "en": "Name a city in Switzerland",
+   "ru": "Назови город Швейцарии",
+   "reviewed": true,
+   "t": "cityInName",
+   "country": "Switzerland",
+   "minSitelinks": 30
+  },
+  {
+   "id": "wd_city_cz",
+   "category": "geography",
+   "en": "Name a city in Czech Republic",
+   "ru": "Назови город Чехии",
+   "reviewed": true,
+   "t": "cityInName",
+   "country": "Czech Republic",
+   "minSitelinks": 30
+  },
+  {
+   "id": "wd_city_fi",
+   "category": "geography",
+   "en": "Name a city in Finland",
+   "ru": "Назови город Финляндии",
+   "reviewed": true,
+   "t": "cityInName",
+   "country": "Finland",
+   "minSitelinks": 25
+  },
+  {
+   "id": "wd_city_ge",
+   "category": "geography",
+   "en": "Name a city in Georgia",
+   "ru": "Назови город Грузии",
+   "reviewed": true,
+   "t": "cityInName",
+   "country": "Georgia",
+   "minSitelinks": 20
+  },
+  {
+   "id": "wd_city_uz",
+   "category": "geography",
+   "en": "Name a city in Uzbekistan",
+   "ru": "Назови город Узбекистана",
+   "reviewed": true,
+   "t": "cityInName",
+   "country": "Uzbekistan",
+   "minSitelinks": 20
+  },
+  {
+   "id": "wd_river_us",
+   "category": "geography",
+   "en": "Name a river in United States",
+   "ru": "Назови реку США",
+   "reviewed": true,
+   "t": "riverInName",
+   "country": "United States",
+   "minSitelinks": 25
+  },
+  {
+   "id": "wd_river_de",
+   "category": "geography",
+   "en": "Name a river in Germany",
+   "ru": "Назови реку Германии",
+   "reviewed": true,
+   "t": "riverInName",
+   "country": "Germany",
+   "minSitelinks": 25
+  },
+  {
+   "id": "wd_river_fr",
+   "category": "geography",
+   "en": "Name a river in France",
+   "ru": "Назови реку Франции",
+   "reviewed": true,
+   "t": "riverInName",
+   "country": "France",
+   "minSitelinks": 25
+  },
+  {
+   "id": "wd_river_cn",
+   "category": "geography",
+   "en": "Name a river in China",
+   "ru": "Назови реку Китая",
+   "reviewed": true,
+   "t": "riverInName",
+   "country": "People's Republic of China",
+   "minSitelinks": 25
+  },
+  {
+   "id": "wd_river_br",
+   "category": "geography",
+   "en": "Name a river in Brazil",
+   "ru": "Назови реку Бразилии",
+   "reviewed": true,
+   "t": "riverInName",
+   "country": "Brazil",
+   "minSitelinks": 25
+  },
+  {
+   "id": "wd_river_ua",
+   "category": "geography",
+   "en": "Name a river in Ukraine",
+   "ru": "Назови реку Украины",
+   "reviewed": true,
+   "t": "riverInName",
+   "country": "Ukraine",
+   "minSitelinks": 25
+  },
+  {
+   "id": "wd_river_in",
+   "category": "geography",
+   "en": "Name a river in India",
+   "ru": "Назови реку Индии",
+   "reviewed": true,
+   "t": "riverInName",
+   "country": "India",
+   "minSitelinks": 25
+  },
+  {
+   "id": "wd_river_ca",
+   "category": "geography",
+   "en": "Name a river in Canada",
+   "ru": "Назови реку Канады",
+   "reviewed": true,
+   "t": "riverInName",
+   "country": "Canada",
+   "minSitelinks": 25
+  },
+  {
+   "id": "wd_series_gb",
+   "category": "series",
+   "en": "Name a TV series from the United Kingdom",
+   "ru": "Назови британский сериал",
+   "reviewed": true,
+   "t": "seriesFromName",
+   "country": "United Kingdom",
+   "minSitelinks": 40
+  },
+  {
+   "id": "wd_series_ru",
+   "category": "series",
+   "en": "Name a TV series from Russia",
+   "ru": "Назови российский сериал",
+   "reviewed": true,
+   "t": "seriesFromName",
+   "country": "Russia",
+   "minSitelinks": 25
+  },
+  {
+   "id": "wd_series_jp",
+   "category": "series",
+   "en": "Name a TV series from Japan",
+   "ru": "Назови японский сериал",
+   "reviewed": true,
+   "t": "seriesFromName",
+   "country": "Japan",
+   "minSitelinks": 35
+  },
+  {
+   "id": "wd_series_kr",
+   "category": "series",
+   "en": "Name a TV series from South Korea",
+   "ru": "Назови южнокорейский сериал",
+   "reviewed": true,
+   "t": "seriesFromName",
+   "country": "South Korea",
+   "minSitelinks": 30
+  },
+  {
+   "id": "wd_writer_fr",
+   "category": "culture",
+   "en": "Name a writer from France",
+   "ru": "Назови французского писателя",
+   "reviewed": false,
+   "t": "writerFromName",
+   "country": "France",
+   "minSitelinks": 70
+  },
+  {
+   "id": "wd_writer_gb",
+   "category": "culture",
+   "en": "Name a writer from the United Kingdom",
+   "ru": "Назови британского писателя",
+   "reviewed": false,
+   "t": "writerFromName",
+   "country": "United Kingdom",
+   "minSitelinks": 70
+  },
+  {
+   "id": "wd_writer_us",
+   "category": "culture",
+   "en": "Name a writer from the United States",
+   "ru": "Назови американского писателя",
+   "reviewed": false,
+   "t": "writerFromName",
+   "country": "United States",
+   "minSitelinks": 70
+  },
+  {
+   "id": "wd_writer_de",
+   "category": "culture",
+   "en": "Name a writer from Germany",
+   "ru": "Назови немецкого писателя",
+   "reviewed": false,
+   "t": "writerFromName",
+   "country": "Germany",
+   "minSitelinks": 70
+  },
+  {
+   "id": "wd_game_ubisoft",
+   "category": "videogames",
+   "en": "Name a video game published by Ubisoft",
+   "ru": "Назови видеоигру издательства Ubisoft",
+   "reviewed": true,
+   "t": "gameByName",
+   "publisher": "Ubisoft",
+   "minSitelinks": 12
+  },
+  {
+   "id": "wd_game_sony",
+   "category": "videogames",
+   "en": "Name a video game published by Sony Interactive Entertainment",
+   "ru": "Назови видеоигру издательства Sony Interactive Entertainment",
+   "reviewed": true,
+   "t": "gameByName",
+   "publisher": "Sony Interactive Entertainment",
+   "minSitelinks": 12
+  },
+  {
+   "id": "wd_game_sega",
+   "category": "videogames",
+   "en": "Name a video game published by Sega",
+   "ru": "Назови видеоигру издательства Sega",
+   "reviewed": true,
+   "t": "gameByName",
+   "publisher": "Sega",
+   "minSitelinks": 12
+  },
+  {
+   "id": "wd_game_capcom",
+   "category": "videogames",
+   "en": "Name a video game published by Capcom",
+   "ru": "Назови видеоигру издательства Capcom",
+   "reviewed": true,
+   "t": "gameByName",
+   "publisher": "Capcom",
+   "minSitelinks": 12
+  },
+  {
+   "id": "wd_game_squareenix",
+   "category": "videogames",
+   "en": "Name a video game published by Square Enix",
+   "ru": "Назови видеоигру издательства Square Enix",
+   "reviewed": true,
+   "t": "gameByName",
+   "publisher": "Square Enix",
+   "minSitelinks": 12
+  },
+  {
+   "id": "wd_game_activision",
+   "category": "videogames",
+   "en": "Name a video game published by Activision",
+   "ru": "Назови видеоигру издательства Activision",
+   "reviewed": true,
+   "t": "gameByName",
+   "publisher": "Activision",
+   "minSitelinks": 12
+  },
+  {
+   "id": "wd_game_bethesda",
+   "category": "videogames",
+   "en": "Name a video game published by Bethesda Softworks",
+   "ru": "Назови видеоигру издательства Bethesda Softworks",
+   "reviewed": true,
+   "t": "gameByName",
+   "publisher": "Bethesda Softworks",
+   "minSitelinks": 12
+  },
+  {
+   "id": "wd_game_konami",
+   "category": "videogames",
+   "en": "Name a video game published by Konami",
+   "ru": "Назови видеоигру издательства Konami",
+   "reviewed": true,
+   "t": "gameByName",
+   "publisher": "Konami",
+   "minSitelinks": 12
+  },
+  {
+   "id": "wd_game_bandai",
+   "category": "videogames",
+   "en": "Name a video game published by Bandai Namco Entertainment",
+   "ru": "Назови видеоигру издательства Bandai Namco Entertainment",
+   "reviewed": true,
+   "t": "gameByName",
+   "publisher": "Bandai Namco Entertainment",
+   "minSitelinks": 12
+  },
+  {
+   "id": "wd_game_xbox",
+   "category": "videogames",
+   "en": "Name a video game published by Xbox Game Studios",
+   "ru": "Назови видеоигру издательства Xbox Game Studios",
+   "reviewed": true,
+   "t": "gameByName",
+   "publisher": "Xbox Game Studios",
+   "minSitelinks": 12
+  },
+  {
+   "id": "wd_game_valve",
+   "category": "videogames",
+   "en": "Name a video game published by Valve Corporation",
+   "ru": "Назови видеоигру издательства Valve Corporation",
+   "reviewed": true,
+   "t": "gameByName",
+   "publisher": "Valve Corporation",
+   "minSitelinks": 12
+  },
+  {
+   "id": "wd_game_blizzard",
+   "category": "videogames",
+   "en": "Name a video game published by Blizzard Entertainment",
+   "ru": "Назови видеоигру издательства Blizzard Entertainment",
+   "reviewed": true,
+   "t": "gameByName",
+   "publisher": "Blizzard Entertainment",
+   "minSitelinks": 12
+  },
+  {
+   "id": "wd_game_rockstar",
+   "category": "videogames",
+   "en": "Name a video game published by Rockstar Games",
+   "ru": "Назови видеоигру издательства Rockstar Games",
+   "reviewed": true,
+   "t": "gameByName",
+   "publisher": "Rockstar Games",
+   "minSitelinks": 12
+  },
+  {
+   "id": "wd_game_thq",
+   "category": "videogames",
+   "en": "Name a video game published by THQ",
+   "ru": "Назови видеоигру издательства THQ",
+   "reviewed": true,
+   "t": "gameByName",
+   "publisher": "THQ",
+   "minSitelinks": 12
+  },
+  {
+   "id": "wd_game_2k",
+   "category": "videogames",
+   "en": "Name a video game published by 2K",
+   "ru": "Назови видеоигру издательства 2K",
+   "reviewed": true,
+   "t": "gameByName",
+   "publisher": "2K",
+   "minSitelinks": 12
+  },
+  {
+   "id": "wd_occ_physicist",
+   "category": "culture",
+   "en": "Name a physicist",
+   "ru": "Назови физика",
+   "reviewed": false,
+   "t": "occName",
+   "occ": "physicist",
+   "minSitelinks": 100
+  },
+  {
+   "id": "wd_occ_mathematician",
+   "category": "culture",
+   "en": "Name a mathematician",
+   "ru": "Назови математика",
+   "reviewed": false,
+   "t": "occName",
+   "occ": "mathematician",
+   "minSitelinks": 90
+  },
+  {
+   "id": "wd_occ_chemist",
+   "category": "culture",
+   "en": "Name a chemist",
+   "ru": "Назови химика",
+   "reviewed": false,
+   "t": "occName",
+   "occ": "chemist",
+   "minSitelinks": 80
+  },
+  {
+   "id": "wd_occ_philosopher",
+   "category": "culture",
+   "en": "Name a philosopher",
+   "ru": "Назови философа",
+   "reviewed": false,
+   "t": "occName",
+   "occ": "philosopher",
+   "minSitelinks": 110
+  },
+  {
+   "id": "wd_occ_astronaut",
+   "category": "culture",
+   "en": "Name an astronaut",
+   "ru": "Назови космонавта или астронавта",
+   "reviewed": true,
+   "t": "occName",
+   "occ": "astronaut",
+   "minSitelinks": 45
+  },
+  {
+   "id": "wd_occ_tennis",
+   "category": "sport",
+   "en": "Name a tennis player",
+   "ru": "Назови теннисиста",
+   "reviewed": true,
+   "t": "occName",
+   "occ": "tennis player",
+   "minSitelinks": 60
+  },
+  {
+   "id": "wd_occ_chess",
+   "category": "sport",
+   "en": "Name a chess player",
+   "ru": "Назови шахматиста",
+   "reviewed": false,
+   "t": "occName",
+   "occ": "chess player",
+   "minSitelinks": 45
+  },
+  {
+   "id": "wd_occ_rapper",
+   "category": "culture",
+   "en": "Name a rapper",
+   "ru": "Назови рэпера",
+   "reviewed": false,
+   "t": "occName",
+   "occ": "rapper",
+   "minSitelinks": 60
+  },
+  {
+   "id": "wd_occ_architect",
+   "category": "culture",
+   "en": "Name an architect",
+   "ru": "Назови архитектора",
+   "reviewed": false,
+   "t": "occName",
+   "occ": "architect",
+   "minSitelinks": 60
+  },
+  {
+   "id": "wd_occ_inventor",
+   "category": "culture",
+   "en": "Name an inventor",
+   "ru": "Назови изобретателя",
+   "reviewed": false,
+   "t": "occName",
+   "occ": "inventor",
+   "minSitelinks": 80
+  },
+  {
+   "id": "wd_occ_sculptor",
+   "category": "culture",
+   "en": "Name a sculptor",
+   "ru": "Назови скульптора",
+   "reviewed": false,
+   "t": "occName",
+   "occ": "sculptor",
+   "minSitelinks": 60
+  },
+  {
+   "id": "wd_occ_explorer",
+   "category": "culture",
+   "en": "Name an explorer",
+   "ru": "Назови путешественника первооткрывателя",
+   "reviewed": false,
+   "t": "occName",
+   "occ": "explorer",
+   "minSitelinks": 60
+  },
+  {
+   "id": "wd_occ_economist",
+   "category": "culture",
+   "en": "Name an economist",
+   "ru": "Назови экономиста",
+   "reviewed": false,
+   "t": "occName",
+   "occ": "economist",
+   "minSitelinks": 70
+  },
+  {
+   "id": "wd_occ_racing",
+   "category": "sport",
+   "en": "Name a racing automobile driver",
+   "ru": "Назови автогонщика",
+   "reviewed": false,
+   "t": "occName",
+   "occ": "racing automobile driver",
+   "minSitelinks": 60
+  },
+  {
+   "id": "wd_occ_boxer",
+   "category": "sport",
+   "en": "Name a boxer",
+   "ru": "Назови боксёра",
+   "reviewed": true,
+   "t": "occName",
+   "occ": "boxer",
+   "minSitelinks": 50
+  },
+  {
+   "id": "wd_occ_conductor",
+   "category": "culture",
+   "en": "Name a conductor",
+   "ru": "Назови дирижёра",
+   "reviewed": false,
+   "t": "occName",
+   "occ": "conductor",
+   "minSitelinks": 50
+  },
+  {
+   "id": "wd_occ_director",
+   "category": "culture",
+   "en": "Name a film director",
+   "ru": "Назови кинорежиссёра",
+   "reviewed": false,
+   "t": "occName",
+   "occ": "film director",
+   "minSitelinks": 110
+  },
+  {
+   "id": "wd_occ_cosmo_poet",
+   "category": "culture",
+   "en": "Name a poet",
+   "ru": "Назови поэта",
+   "reviewed": false,
+   "t": "occName",
+   "occ": "poet",
+   "minSitelinks": 110
+  },
+  {
+   "id": "wd_tax_felidae",
+   "category": "animals",
+   "en": "Name a member of the cat family",
+   "ru": "Назови представителя семейства кошачьих",
+   "reviewed": true,
+   "t": "taxonName",
+   "taxon": "Felidae",
+   "minSitelinks": 15,
+   "maxAnswers": 1200
+  },
+  {
+   "id": "wd_tax_canidae",
+   "category": "animals",
+   "en": "Name a member of the dog family",
+   "ru": "Назови представителя семейства псовых",
+   "reviewed": true,
+   "t": "taxonName",
+   "taxon": "Canidae",
+   "minSitelinks": 15,
+   "maxAnswers": 1200
+  },
+  {
+   "id": "wd_tax_shark",
+   "category": "animals",
+   "en": "Name a shark",
+   "ru": "Назови акулу",
+   "reviewed": true,
+   "t": "taxonName",
+   "taxon": "Selachimorpha",
+   "minSitelinks": 20,
+   "maxAnswers": 1200
+  },
+  {
+   "id": "wd_tax_dinosaur",
+   "category": "animals",
+   "en": "Name a non bird dinosaur",
+   "ru": "Назови динозавра (не птицу)",
+   "reviewed": true,
+   "t": "taxonName",
+   "taxon": "Dinosauria",
+   "minSitelinks": 25,
+   "maxAnswers": 1200,
+   "exclude": "?i wdt:P171+ wd:Q5113"
+  },
+  {
+   "id": "wd_tax_snake",
+   "category": "animals",
+   "en": "Name a snake",
+   "ru": "Назови змею",
+   "reviewed": true,
+   "t": "taxonName",
+   "taxon": "Serpentes",
+   "minSitelinks": 25,
+   "maxAnswers": 1200
+  },
+  {
+   "id": "wd_tax_parrot",
+   "category": "animals",
+   "en": "Name a parrot",
+   "ru": "Назови попугая",
+   "reviewed": true,
+   "t": "taxonName",
+   "taxon": "Psittaciformes",
+   "minSitelinks": 20,
+   "maxAnswers": 1200
+  },
+  {
+   "id": "wd_tax_bear",
+   "category": "animals",
+   "en": "Name a bear",
+   "ru": "Назови медведя",
+   "reviewed": true,
+   "t": "taxonName",
+   "taxon": "Ursidae",
+   "minSitelinks": 10,
+   "maxAnswers": 1200
+  },
+  {
+   "id": "wd_tax_primate",
+   "category": "animals",
+   "en": "Name a primate",
+   "ru": "Назови примата",
+   "reviewed": true,
+   "t": "taxonName",
+   "taxon": "Primates",
+   "minSitelinks": 30,
+   "maxAnswers": 1200
+  },
+  {
+   "id": "wd_tax_cetacean",
+   "category": "animals",
+   "en": "Name a whale or dolphin",
+   "ru": "Назови кита или дельфина",
+   "reviewed": true,
+   "t": "taxonName",
+   "taxon": "Cetacea",
+   "minSitelinks": 25,
+   "maxAnswers": 1200
+  },
+  {
+   "id": "wd_tax_butterfly",
+   "category": "animals",
+   "en": "Name a butterfly or moth",
+   "ru": "Назови бабочку",
+   "reviewed": true,
+   "t": "taxonName",
+   "taxon": "Lepidoptera",
+   "minSitelinks": 30,
+   "maxAnswers": 1200
+  },
+  {
+   "id": "wd_tax_beetle",
+   "category": "animals",
+   "en": "Name a beetle",
+   "ru": "Назови жука",
+   "reviewed": true,
+   "t": "taxonName",
+   "taxon": "Coleoptera",
+   "minSitelinks": 30,
+   "maxAnswers": 1200
+  },
+  {
+   "id": "wd_tax_spider",
+   "category": "animals",
+   "en": "Name a spider",
+   "ru": "Назови паука",
+   "reviewed": true,
+   "t": "taxonName",
+   "taxon": "Araneae",
+   "minSitelinks": 25,
+   "maxAnswers": 1200
+  },
+  {
+   "id": "wd_tax_rodent",
+   "category": "animals",
+   "en": "Name a rodent",
+   "ru": "Назови грызуна",
+   "reviewed": true,
+   "t": "taxonName",
+   "taxon": "Rodentia",
+   "minSitelinks": 35,
+   "maxAnswers": 1200
+  },
+  {
+   "id": "wd_tax_owl",
+   "category": "animals",
+   "en": "Name an owl",
+   "ru": "Назови сову",
+   "reviewed": true,
+   "t": "taxonName",
+   "taxon": "Strigiformes",
+   "minSitelinks": 20,
+   "maxAnswers": 1200
+  },
+  {
+   "id": "wd_tax_raptor",
+   "category": "animals",
+   "en": "Name a hawk, eagle or kite",
+   "ru": "Назови ястребиную птицу",
+   "reviewed": true,
+   "t": "taxonName",
+   "taxon": "Accipitridae",
+   "minSitelinks": 30,
+   "maxAnswers": 1200
+  },
+  {
+   "id": "wd_tax_turtle",
+   "category": "animals",
+   "en": "Name a turtle or tortoise",
+   "ru": "Назови черепаху",
+   "reviewed": true,
+   "t": "taxonName",
+   "taxon": "Testudines",
+   "minSitelinks": 20,
+   "maxAnswers": 1200
+  },
+  {
+   "id": "wd_tax_frog",
+   "category": "animals",
+   "en": "Name a frog or toad",
+   "ru": "Назови лягушку или жабу",
+   "reviewed": true,
+   "t": "taxonName",
+   "taxon": "Anura",
+   "minSitelinks": 25,
+   "maxAnswers": 1200
+  },
+  {
+   "id": "wd_tax_duck",
+   "category": "animals",
+   "en": "Name a duck, goose or swan",
+   "ru": "Назови утку, гуся или лебедя",
+   "reviewed": true,
+   "t": "taxonName",
+   "taxon": "Anatidae",
+   "minSitelinks": 30,
+   "maxAnswers": 1200
+  },
+  {
+   "id": "wd_tax_conifer",
+   "category": "plants",
+   "en": "Name a conifer",
+   "ru": "Назови хвойное растение",
+   "reviewed": true,
+   "t": "taxonName",
+   "taxon": "Pinophyta",
+   "minSitelinks": 40,
+   "maxAnswers": 1200
+  },
+  {
+   "id": "wd_tax_rosaceae",
+   "category": "plants",
+   "en": "Name a plant of the rose family",
+   "ru": "Назови растение семейства розовых",
+   "reviewed": true,
+   "t": "taxonName",
+   "taxon": "Rosaceae",
+   "minSitelinks": 40,
+   "maxAnswers": 1200
+  },
+  {
+   "id": "wd_tax_cactus",
+   "category": "plants",
+   "en": "Name a cactus",
+   "ru": "Назови кактус",
+   "reviewed": true,
+   "t": "taxonName",
+   "taxon": "Cactaceae",
+   "minSitelinks": 15,
+   "maxAnswers": 1200
+  },
+  {
+   "id": "wd_tax_palm",
+   "category": "plants",
+   "en": "Name a palm",
+   "ru": "Назови пальму",
+   "reviewed": true,
+   "t": "taxonName",
+   "taxon": "Arecaceae",
+   "minSitelinks": 25,
+   "maxAnswers": 1200
+  },
+  {
+   "id": "wd_tax_grass",
+   "category": "plants",
+   "en": "Name a grass or cereal",
+   "ru": "Назови злак",
+   "reviewed": true,
+   "t": "taxonName",
+   "taxon": "Poaceae",
+   "minSitelinks": 45,
+   "maxAnswers": 1200
+  },
+  {
+   "id": "wd_tax_orchid",
+   "category": "plants",
+   "en": "Name an orchid",
+   "ru": "Назови орхидею",
+   "reviewed": true,
+   "t": "taxonName",
+   "taxon": "Orchidaceae",
+   "minSitelinks": 25,
+   "maxAnswers": 1200
+  },
+  {
+   "id": "wd_tax_mushroom",
+   "category": "plants",
+   "en": "Name an agaric mushroom",
+   "ru": "Назови пластинчатый гриб",
+   "reviewed": true,
+   "t": "taxonName",
+   "taxon": "Agaricales",
+   "minSitelinks": 25,
+   "maxAnswers": 1200
+  },
+  {
+   "id": "wd_tax_cephalopod",
+   "category": "animals",
+   "en": "Name an octopus, squid or cuttlefish",
+   "ru": "Назови головоногого моллюска",
+   "reviewed": true,
+   "t": "taxonName",
+   "taxon": "Cephalopoda",
+   "minSitelinks": 20,
+   "maxAnswers": 1200
+  },
+  {
+   "id": "wd_tax_crustacean",
+   "category": "animals",
+   "en": "Name a crab, lobster or shrimp",
+   "ru": "Назови десятиногого рака",
+   "reviewed": true,
+   "t": "taxonName",
+   "taxon": "Decapoda",
+   "minSitelinks": 25,
+   "maxAnswers": 1200
+  },
+  {
+   "id": "wd_tax_antelope",
+   "category": "animals",
+   "en": "Name a bovid (antelope, goat, cattle)",
+   "ru": "Назови полорогое животное",
+   "reviewed": true,
+   "t": "taxonName",
+   "taxon": "Bovidae",
+   "minSitelinks": 30,
+   "maxAnswers": 1200
+  },
+  {
+   "id": "wd_tax_deer",
+   "category": "animals",
+   "en": "Name a deer",
+   "ru": "Назови оленя",
+   "reviewed": true,
+   "t": "taxonName",
+   "taxon": "Cervidae",
+   "minSitelinks": 20,
+   "maxAnswers": 1200
+  },
+  {
+   "id": "wd_tax_marsupial",
+   "category": "animals",
+   "en": "Name a marsupial",
+   "ru": "Назови сумчатое животное",
+   "reviewed": true,
+   "t": "taxonName",
+   "taxon": "Marsupialia",
+   "minSitelinks": 25,
+   "maxAnswers": 1200
+  },
+  {
+   "id": "wd_tax_bat",
+   "category": "animals",
+   "en": "Name a bat",
+   "ru": "Назови летучую мышь",
+   "reviewed": true,
+   "t": "taxonName",
+   "taxon": "Chiroptera",
+   "minSitelinks": 30,
+   "maxAnswers": 1200
+  },
+  {
+   "id": "wd_tax_penguin",
+   "category": "animals",
+   "en": "Name a penguin",
+   "ru": "Назови пингвина",
+   "reviewed": true,
+   "t": "taxonName",
+   "taxon": "Spheniscidae",
+   "minSitelinks": 15,
+   "maxAnswers": 1200
+  },
+  {
+   "id": "wd_tax_bee",
+   "category": "animals",
+   "en": "Name a bee or wasp",
+   "ru": "Назови пчелу",
+   "reviewed": true,
+   "t": "taxonName",
+   "taxon": "Apoidea",
+   "minSitelinks": 25,
+   "maxAnswers": 1200
+  },
+  {
+   "id": "wd_tax_ant",
+   "category": "animals",
+   "en": "Name an ant",
+   "ru": "Назови муравья",
+   "reviewed": true,
+   "t": "taxonName",
+   "taxon": "Formicidae",
+   "minSitelinks": 20,
+   "maxAnswers": 1200
+  },
+  {
+   "id": "wd_tax_legume",
+   "category": "plants",
+   "en": "Name a plant of the legume family",
+   "ru": "Назови бобовое растение",
+   "reviewed": true,
+   "t": "taxonName",
+   "taxon": "Fabaceae",
+   "minSitelinks": 45,
+   "maxAnswers": 1200
+  },
+  {
+   "id": "wd_tax_citrus",
+   "category": "plants",
+   "en": "Name a plant of the rue family (citrus)",
+   "ru": "Назови растение семейства рутовых",
+   "reviewed": true,
+   "t": "taxonName",
+   "taxon": "Rutaceae",
+   "minSitelinks": 25,
+   "maxAnswers": 1200
+  },
+  {
+   "id": "wd_club_seriea",
+   "category": "sport",
+   "en": "Name a club that has played in the Serie A",
+   "ru": "Назови клуб, игравший в итальянской Серии A",
+   "reviewed": true,
+   "q": "?l rdfs:label \"Serie A\"@en. ?i wdt:P118 ?l; wdt:P31/wdt:P279* wd:Q847017.",
+   "minSitelinks": 10
+  },
+  {
+   "id": "wd_club_laliga",
+   "category": "sport",
+   "en": "Name a club that has played in the La Liga",
+   "ru": "Назови клуб, игравший в испанской Ла Лиги",
+   "reviewed": true,
+   "q": "?l rdfs:label \"La Liga\"@en. ?i wdt:P118 ?l; wdt:P31/wdt:P279* wd:Q847017.",
+   "minSitelinks": 10
+  },
+  {
+   "id": "wd_club_bundesliga",
+   "category": "sport",
+   "en": "Name a club that has played in the Bundesliga",
+   "ru": "Назови клуб, игравший в немецкой Бундеслиги",
+   "reviewed": true,
+   "q": "?l rdfs:label \"Bundesliga\"@en. ?i wdt:P118 ?l; wdt:P31/wdt:P279* wd:Q847017.",
+   "minSitelinks": 10
+  },
+  {
+   "id": "wd_club_ligue1",
+   "category": "sport",
+   "en": "Name a club that has played in the Ligue 1",
+   "ru": "Назови клуб, игравший в французской Лиги 1",
+   "reviewed": true,
+   "q": "?l rdfs:label \"Ligue 1\"@en. ?i wdt:P118 ?l; wdt:P31/wdt:P279* wd:Q847017.",
+   "minSitelinks": 10
+  },
+  {
+   "id": "wd_club_rpl",
+   "category": "sport",
+   "en": "Name a club that has played in the Russian Premier League",
+   "ru": "Назови клуб, игравший в Российской Премьер лиги",
+   "reviewed": true,
+   "q": "?l rdfs:label \"Russian Premier League\"@en. ?i wdt:P118 ?l; wdt:P31/wdt:P279* wd:Q847017.",
+   "minSitelinks": 10
+  },
+  {
+   "id": "wd_club_nba",
+   "category": "sport",
+   "en": "Name a club that has played in the National Basketball Association",
+   "ru": "Назови клуб, игравший в НБА",
+   "reviewed": true,
+   "q": "?l rdfs:label \"National Basketball Association\"@en. ?i wdt:P118 ?l; wdt:P31/wdt:P279* wd:Q847017.",
+   "minSitelinks": 10
+  },
+  {
+   "id": "wd_club_nhl",
+   "category": "sport",
+   "en": "Name a club that has played in the National Hockey League",
+   "ru": "Назови клуб, игравший в НХЛ",
+   "reviewed": true,
+   "q": "?l rdfs:label \"National Hockey League\"@en. ?i wdt:P118 ?l; wdt:P31/wdt:P279* wd:Q847017.",
+   "minSitelinks": 10
+  },
+  {
+   "id": "wd_club_khl",
+   "category": "sport",
+   "en": "Name a club that has played in the Kontinental Hockey League",
+   "ru": "Назови клуб, игравший в КХЛ",
+   "reviewed": true,
+   "q": "?l rdfs:label \"Kontinental Hockey League\"@en. ?i wdt:P118 ?l; wdt:P31/wdt:P279* wd:Q847017.",
+   "minSitelinks": 10
+  },
+  {
+   "id": "wd_club_nfl",
+   "category": "sport",
+   "en": "Name a club that has played in the National Football League",
+   "ru": "Назови клуб, игравший в НФЛ",
+   "reviewed": true,
+   "q": "?l rdfs:label \"National Football League\"@en. ?i wdt:P118 ?l; wdt:P31/wdt:P279* wd:Q847017.",
+   "minSitelinks": 10
+  },
+  {
+   "id": "wd_club_mlb",
+   "category": "sport",
+   "en": "Name a club that has played in the Major League Baseball",
+   "ru": "Назови клуб, игравший в МЛБ",
+   "reviewed": true,
+   "q": "?l rdfs:label \"Major League Baseball\"@en. ?i wdt:P118 ?l; wdt:P31/wdt:P279* wd:Q847017.",
+   "minSitelinks": 10
+  },
+  {
+   "id": "wd_country_samerica",
+   "category": "geography",
+   "en": "Name a country in South America",
+   "ru": "Назови страну Южной Америки",
+   "reviewed": true,
+   "t": "countryIn",
+   "continent": "Q18",
+   "minSitelinks": 0
+  },
+  {
+   "id": "wd_country_oceania",
+   "category": "geography",
+   "en": "Name a country in Oceania",
+   "ru": "Назови страну Океании",
+   "reviewed": true,
+   "t": "countryInName",
+   "continent": "Oceania",
+   "minSitelinks": 0
+  },
+  {
+   "id": "wd_tool",
+   "category": "everyday",
+   "en": "Name a tool",
+   "ru": "Назови инструмент (орудие)",
+   "reviewed": false,
+   "t": "subclass",
+   "cls": "Q39546",
+   "minSitelinks": 40
+  },
+  {
+   "id": "wd_furniture",
+   "category": "everyday",
+   "en": "Name a piece of furniture",
+   "ru": "Назови предмет мебели",
+   "reviewed": false,
+   "t": "subclass",
+   "cls": "Q14745",
+   "minSitelinks": 25
+  },
+  {
+   "id": "wd_clothing",
+   "category": "everyday",
+   "en": "Name an item of clothing",
+   "ru": "Назови предмет одежды",
+   "reviewed": false,
+   "t": "subclass",
+   "cls": "Q11460",
+   "minSitelinks": 35
+  },
+  {
+   "id": "wd_genre",
+   "category": "music",
+   "en": "Name a music genre",
+   "ru": "Назови музыкальный жанр",
+   "reviewed": true,
+   "t": "instance",
+   "cls": "Q188451",
+   "minSitelinks": 50
+  },
+  {
+   "id": "wd_spice",
+   "category": "food",
+   "en": "Name a spice",
+   "ru": "Назови специю",
+   "reviewed": true,
+   "t": "instance",
+   "cls": "Q42527",
+   "minSitelinks": 30
+  },
+  {
+   "id": "wd_pasta",
+   "category": "food",
+   "en": "Name a type of pasta",
+   "ru": "Назови вид пасты",
+   "reviewed": false,
+   "t": "subclass",
+   "cls": "Q178",
+   "minSitelinks": 12
+  },
+  {
+   "id": "wd_bread",
+   "category": "food",
+   "en": "Name a type of bread",
+   "ru": "Назови вид хлеба",
+   "reviewed": true,
+   "t": "subclass",
+   "cls": "Q7802",
+   "minSitelinks": 20
+  },
+  {
+   "id": "wd_cocktail",
+   "category": "food",
+   "en": "Name a cocktail",
+   "ru": "Назови коктейль",
+   "reviewed": true,
+   "t": "instance",
+   "cls": "Q134768",
+   "minSitelinks": 20
+  },
+  {
+   "id": "wd_toy",
+   "category": "everyday",
+   "en": "Name a toy",
+   "ru": "Назови игрушку",
+   "reviewed": false,
+   "t": "subclass",
+   "cls": "Q11422",
+   "minSitelinks": 30
+  },
+  {
+   "id": "wd_gemstone",
+   "category": "science",
+   "en": "Name a gemstone",
+   "ru": "Назови драгоценный камень",
+   "reviewed": true,
+   "t": "subclass",
+   "cls": "Q83437",
+   "minSitelinks": 30
+  },
+  {
+   "id": "wd_mineral",
+   "category": "science",
+   "en": "Name a mineral",
+   "ru": "Назови минерал",
+   "reviewed": true,
+   "t": "instance",
+   "cls": "Q7946",
+   "minSitelinks": 45
+  },
+  {
+   "id": "wd_color",
+   "category": "everyday",
+   "en": "Name a colour",
+   "ru": "Назови цвет",
+   "reviewed": false,
+   "t": "instance",
+   "cls": "Q1075",
+   "minSitelinks": 40
+  },
+  {
+   "id": "wd_disease",
+   "category": "science",
+   "en": "Name a disease",
+   "ru": "Назови болезнь",
+   "reviewed": true,
+   "t": "instance",
+   "cls": "Q12136",
+   "minSitelinks": 80
+  },
+  {
+   "id": "wd_os",
+   "category": "technology",
+   "en": "Name an operating system",
+   "ru": "Назови операционную систему",
+   "reviewed": true,
+   "t": "instance",
+   "cls": "Q9135",
+   "minSitelinks": 30
+  },
+  {
+   "id": "wd_browser",
+   "category": "technology",
+   "en": "Name a web browser",
+   "ru": "Назови браузер",
+   "reviewed": true,
+   "t": "instance",
+   "cls": "Q6368",
+   "minSitelinks": 20
+  },
+  {
+   "id": "wd_martial",
+   "category": "sport",
+   "en": "Name a martial art",
+   "ru": "Назови боевое искусство",
+   "reviewed": true,
+   "t": "instance",
+   "cls": "Q11420",
+   "minSitelinks": 25
+  },
+  {
+   "id": "wd_cardgame",
+   "category": "culture",
+   "en": "Name a card game",
+   "ru": "Назови карточную игру",
+   "reviewed": true,
+   "t": "instance",
+   "cls": "Q142714",
+   "minSitelinks": 15
+  },
+  {
+   "id": "wd_galaxy",
+   "category": "space",
+   "en": "Name a galaxy",
+   "ru": "Назови галактику",
+   "reviewed": true,
+   "t": "instance",
+   "cls": "Q318",
+   "minSitelinks": 30,
+   "maxAnswers": 300
+  },
+  {
+   "id": "wd_star",
+   "category": "space",
+   "en": "Name a star",
+   "ru": "Назови звезду",
+   "reviewed": true,
+   "t": "instanceDirect",
+   "cls": "Q523",
+   "minSitelinks": 45
+  },
+  {
+   "id": "wd_airline",
+   "category": "transport",
+   "en": "Name an airline",
+   "ru": "Назови авиакомпанию",
+   "reviewed": true,
+   "t": "instance",
+   "cls": "Q46970",
+   "minSitelinks": 40
+  },
+  {
+   "id": "wd_aircraft",
+   "category": "transport",
+   "en": "Name an aircraft model",
+   "ru": "Назови модель самолёта",
+   "reviewed": true,
+   "t": "instance",
+   "cls": "Q15056995",
+   "minSitelinks": 40
+  },
+  {
+   "id": "wd_carmodel",
+   "category": "transport",
+   "en": "Name a car model",
+   "ru": "Назови модель автомобиля",
+   "reviewed": true,
+   "t": "instance",
+   "cls": "Q3231690",
+   "minSitelinks": 35
+  },
+  {
+   "id": "wd_dance",
+   "category": "culture",
+   "en": "Name a dance",
+   "ru": "Назови танец",
+   "reviewed": true,
+   "t": "instance",
+   "cls": "Q11639",
+   "minSitelinks": 35
+  },
+  {
+   "id": "wd_sauce",
+   "category": "food",
+   "en": "Name a sauce",
+   "ru": "Назови соус",
+   "reviewed": true,
+   "t": "instance",
+   "cls": "Q178359",
+   "minSitelinks": 25
+  },
+  {
+   "id": "wd_dessert",
+   "category": "food",
+   "en": "Name a dessert",
+   "ru": "Назови десерт",
+   "reviewed": true,
+   "t": "instance",
+   "cls": "Q182940",
+   "minSitelinks": 30
+  },
+  {
+   "id": "wd_soup",
+   "category": "food",
+   "en": "Name a soup",
+   "ru": "Назови суп",
+   "reviewed": true,
+   "t": "instance",
+   "cls": "Q41415",
+   "minSitelinks": 25
+  },
+  {
+   "id": "wd_beer",
+   "category": "food",
+   "en": "Name a beer style",
+   "ru": "Назови сорт пива",
+   "reviewed": true,
+   "t": "subclass",
+   "cls": "Q44",
+   "minSitelinks": 15
+  },
+  {
+   "id": "wd_wine",
+   "category": "food",
+   "en": "Name a grape variety",
+   "ru": "Назови сорт винограда",
+   "reviewed": true,
+   "t": "instance",
+   "cls": "Q10978",
+   "minSitelinks": 20
+  },
+  {
+   "id": "wd_weapon",
+   "category": "history",
+   "en": "Name a type of weapon",
+   "ru": "Назови вид оружия",
+   "reviewed": true,
+   "t": "subclass",
+   "cls": "Q728",
+   "minSitelinks": 40
+  },
+  {
+   "id": "wd_ship",
+   "category": "transport",
+   "en": "Name a famous ship",
+   "ru": "Назови знаменитый корабль",
+   "reviewed": true,
+   "t": "instanceDirect",
+   "cls": "Q11446",
+   "minSitelinks": 40
+  },
+  {
+   "id": "wd_moon_jupiter",
+   "category": "space",
+   "en": "Name a moon of Jupiter",
+   "ru": "Назови спутник Юпитера",
+   "reviewed": false,
+   "q": "?i wdt:P397 wd:Q319.",
+   "minSitelinks": 8
+  },
+  {
+   "id": "wd_moon_saturn",
+   "category": "space",
+   "en": "Name a moon of Saturn",
+   "ru": "Назови спутник Сатурна",
+   "reviewed": false,
+   "q": "?i wdt:P397 wd:Q193.",
+   "minSitelinks": 8
+  },
+  {
+   "id": "wd_us_state",
+   "category": "geography",
+   "en": "Name a US state",
+   "ru": "Назови штат США",
+   "reviewed": true,
+   "q": "?i wdt:P31 wd:Q35657.",
+   "minSitelinks": 0
+  },
+  {
+   "id": "wd_ru_region",
+   "category": "geography",
+   "en": "Name a federal subject of Russia",
+   "ru": "Назови субъект России",
+   "reviewed": true,
+   "q": "?i wdt:P31/wdt:P279* wd:Q43263.",
+   "minSitelinks": 0
+  },
+  {
+   "id": "wd_island",
+   "category": "geography",
+   "en": "Name an island",
+   "ru": "Назови остров",
+   "reviewed": true,
+   "t": "instance",
+   "cls": "Q23442",
+   "minSitelinks": 70
+  },
+  {
+   "id": "wd_mountain",
+   "category": "geography",
+   "en": "Name a mountain",
+   "ru": "Назови гору",
+   "reviewed": true,
+   "t": "instance",
+   "cls": "Q8502",
+   "minSitelinks": 50
+  },
+  {
+   "id": "wd_lake",
+   "category": "geography",
+   "en": "Name a lake",
+   "ru": "Назови озеро",
+   "reviewed": true,
+   "t": "instance",
+   "cls": "Q23397",
+   "minSitelinks": 50
+  },
+  {
+   "id": "wd_sea",
+   "category": "geography",
+   "en": "Name a sea",
+   "ru": "Назови море",
+   "reviewed": false,
+   "t": "instanceDirect",
+   "cls": "Q165",
+   "minSitelinks": 30
+  },
+  {
+   "id": "wd_olympic_host",
+   "category": "sport",
+   "en": "Name a city that hosted the Olympic Games",
+   "ru": "Назови город, принимавший Олимпийские игры",
+   "reviewed": true,
+   "q": "?g wdt:P31/wdt:P279* wd:Q5389; wdt:P276 ?i.",
+   "minSitelinks": 0
+  },
+  {
+   "id": "wd_band_uk",
+   "category": "music",
+   "en": "Name a British rock band",
+   "ru": "Назови британскую рок группу",
+   "reviewed": true,
+   "q": "?i wdt:P31 wd:Q5741069; wdt:P495 wd:Q145.",
+   "minSitelinks": 40
+  },
+  {
+   "id": "wd_band_us",
+   "category": "music",
+   "en": "Name an American rock band",
+   "ru": "Назови американскую рок группу",
+   "reviewed": true,
+   "q": "?i wdt:P31 wd:Q5741069; wdt:P495 wd:Q30.",
+   "minSitelinks": 40
+  },
+  {
+   "id": "wd_pixar",
+   "category": "films",
+   "en": "Name a Pixar film",
+   "ru": "Назови мультфильм Pixar",
+   "reviewed": true,
+   "q": "?p rdfs:label \"Pixar\"@en. ?i wdt:P272 ?p; wdt:P31/wdt:P279* wd:Q11424.",
+   "minSitelinks": 10
+  },
+  {
+   "id": "wd_disney_anim",
+   "category": "films",
+   "en": "Name a Walt Disney Animation Studios film",
+   "ru": "Назови мультфильм студии Walt Disney Animation Studios",
+   "reviewed": true,
+   "q": "?p rdfs:label \"Walt Disney Animation Studios\"@en. ?i wdt:P272 ?p; wdt:P31/wdt:P279* wd:Q11424.",
+   "minSitelinks": 15
+  },
+  {
+   "id": "wd_marvel",
+   "category": "films",
+   "en": "Name a Marvel Cinematic Universe film",
+   "ru": "Назови фильм киновселенной Marvel",
+   "reviewed": true,
+   "q": "?i wdt:P1434 wd:Q642878; wdt:P31/wdt:P279* wd:Q11424.",
+   "minSitelinks": 10
+  },
+  {
+   "id": "wd_bond",
+   "category": "films",
+   "en": "Name a James Bond film",
+   "ru": "Назови фильм о Джеймсе Бонде",
+   "reviewed": true,
+   "q": "?i wdt:P179 wd:Q2484680.",
+   "minSitelinks": 10
+  },
+  {
+   "id": "wd_pokemon",
+   "category": "videogames",
+   "en": "Name a Pokémon video game",
+   "ru": "Назови видеоигру Pokémon",
+   "reviewed": true,
+   "q": "?s rdfs:label \"Pokémon\"@en. ?i wdt:P179 ?s; wdt:P31 wd:Q7889.",
+   "minSitelinks": 5
   }
  ],
- "_review": "reviewed=true: spot checked (top answers, no foreign classes) and playable. false: Wikidata class noise found (e.g. kimchi as a vegetable); kept in the dictionary, not in the game, until curated.",
+ "_review": "reviewed=true: spot checked (top answers, no foreign classes) and playable. false: Wikidata class noise found (e.g. kimchi as a vegetable); kept in the dictionary, not in the game, until curated. 2026-12-02 round 2: occupations held back (Wikidata P106 lists side occupations: Freddie Mercury as painter), object classes with offensive or wrong members held back.",
  "_dictionaryOnly": "dictionaryOnly specs feed the general autocomplete dictionary (breadth and leak protection) and are never played as questions."
 }

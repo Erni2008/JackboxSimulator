@@ -1,31 +1,31 @@
 {
- "questions_playable_reviewed": 44,
- "questions_total": 55,
+ "questions_playable_reviewed": 184,
+ "questions_total": 225,
  "dictionary_only_sets": 7,
- "entities": 18528,
- "entity_aliases": 75594,
- "question_answer_links": 9867,
- "entities_with_qrank": 18528,
- "categories": 16,
+ "entities": 29666,
+ "entity_aliases": 105063,
+ "question_answer_links": 24191,
+ "entities_with_qrank": 29666,
+ "categories": 17,
  "tiers": {
-  "COMMON": 188,
-  "EPIC": 1210,
-  "LEGENDARY": 1601,
-  "MYTHIC": 5733,
-  "RARE": 794,
-  "UNCOMMON": 341
+  "COMMON": 973,
+  "EPIC": 3080,
+  "LEGENDARY": 4208,
+  "MYTHIC": 12651,
+  "RARE": 2120,
+  "UNCOMMON": 1159
  },
- "db_bytes": 17350656,
+ "db_bytes": 26341376,
  "sources": [
   {
    "id": "wikidata",
    "license": "CC0 1.0",
-   "retrieved_at": "2026-12-02T16:40:01+00:00"
+   "retrieved_at": "2026-12-02T17:22:11+00:00"
   },
   {
    "id": "qrank",
    "license": "CC0 1.0",
-   "retrieved_at": "2026-12-02T16:40:01+00:00"
+   "retrieved_at": "2026-12-02T17:22:11+00:00"
   }
  ]
 }
