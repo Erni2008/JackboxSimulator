@@ -19,6 +19,23 @@ public interface RarityStats {
     /** Answers the game could not recognise (to review and add to the bank). Default: not kept. */
     default void recordUnknown(String questionId,Collection<String> texts){}
 
+    /**
+     * Read only copy of the counts of some questions taken at one moment. A match prices every answer from this copy,
+     * so answers recorded during the match (its own included) only affect the next matches.
+     */
+    final class Frozen implements RarityStats {
+        private final Map<String,Map<String,Long>> counts=new HashMap<>();private final Map<String,Long> totals=new HashMap<>();
+        public static Frozen of(RarityStats live,Collection<RareQuestion> questions){
+            Frozen f=new Frozen();
+            for(RareQuestion q:questions){Map<String,Long> m=new HashMap<>();for(var a:q.answers()){long c=live.count(q.id(),a.id());if(c>0)m.put(a.id(),c);}
+                f.counts.put(q.id(),m);f.totals.put(q.id(),live.total(q.id()));}
+            return f;
+        }
+        @Override public long count(String q,String a){return counts.getOrDefault(q,Map.of()).getOrDefault(a,0L);}
+        @Override public long total(String q){return totals.getOrDefault(q,0L);}
+        @Override public void record(String q,Collection<String> answers){throw new UnsupportedOperationException("frozen statistics");}
+    }
+
     /** In memory, for tests and when no file is configured. */
     final class Memory implements RarityStats {
         final Map<String,Map<String,Long>> counts=new HashMap<>();

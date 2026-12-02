@@ -1,0 +1,665 @@
+{
+ "_doc": "Question generation specs. Each spec selects a set of Wikidata items (?i) that are ALL valid answers. minSitelinks keeps answers to things a player can actually name. Templates expand {param} rows into one question each. See docs/rarity/QUESTION_GENERATION_GUIDE.md.",
+ "templates": {
+  "taxon": "?i wdt:P171+ wd:{cls}; wdt:P105 ?rank. VALUES ?rank { wd:Q7432 wd:Q34740 wd:Q68947 }",
+  "subclass": "?i wdt:P279+ wd:{cls}.",
+  "instance": "?i wdt:P31/wdt:P279* wd:{cls}.",
+  "instanceDirect": "?i wdt:P31 wd:{cls}.",
+  "countryIn": "?i wdt:P31 wd:Q3624078; wdt:P30 wd:{continent}. FILTER NOT EXISTS { ?i wdt:P576 [] }",
+  "cityIn": "?i wdt:P31/wdt:P279* wd:Q515; wdt:P17 wd:{country}.",
+  "filmBy": "?i wdt:P31/wdt:P279* wd:Q11424; wdt:P57 wd:{director}.",
+  "gamePublisher": "?i wdt:P31 wd:Q7889; wdt:P123 wd:{publisher}.",
+  "riverIn": "?i wdt:P31/wdt:P279* wd:Q4022; wdt:P17 wd:{country}.",
+  "occupation": "?i wdt:P31 wd:Q5; wdt:P106 wd:{occ}.",
+  "writerOf": "?i wdt:P31 wd:Q5; wdt:P106 wd:Q36180; wdt:P27 ?c. VALUES ?c { {countries} }",
+  "seriesFrom": "?i wdt:P31 wd:Q5398426; wdt:P495 wd:{country}."
+ },
+ "questions": [
+  {
+   "id": "wd_mammal",
+   "category": "animals",
+   "en": "Name a mammal",
+   "ru": "Назови млекопитающее",
+   "t": "taxon",
+   "cls": "Q7377",
+   "minSitelinks": 30,
+   "maxAnswers": 1500,
+   "include": [
+    "Q144",
+    "Q146",
+    "Q726",
+    "Q830",
+    "Q787",
+    "Q7368",
+    "Q2934",
+    "Q19707"
+   ],
+   "reviewed": true
+  },
+  {
+   "id": "wd_bird",
+   "category": "animals",
+   "en": "Name a bird",
+   "ru": "Назови птицу",
+   "t": "taxon",
+   "cls": "Q5113",
+   "minSitelinks": 40,
+   "maxAnswers": 1500,
+   "reviewed": true
+  },
+  {
+   "id": "wd_reptile",
+   "category": "animals",
+   "en": "Name a reptile",
+   "ru": "Назови рептилию",
+   "t": "taxon",
+   "cls": "Q10811",
+   "minSitelinks": 40,
+   "maxAnswers": 1200,
+   "exclude": "?i wdt:P171+ wd:Q5113",
+   "reviewed": true
+  },
+  {
+   "id": "wd_amphibian",
+   "category": "animals",
+   "en": "Name an amphibian",
+   "ru": "Назови земноводное",
+   "t": "taxon",
+   "cls": "Q10908",
+   "minSitelinks": 20,
+   "reviewed": false
+  },
+  {
+   "id": "wd_insect",
+   "category": "animals",
+   "en": "Name an insect",
+   "ru": "Назови насекомое",
+   "t": "taxon",
+   "cls": "Q1390",
+   "minSitelinks": 35,
+   "reviewed": false
+  },
+  {
+   "id": "wd_fish",
+   "category": "animals",
+   "en": "Name a ray-finned fish",
+   "ru": "Назови лучепёрую рыбу",
+   "t": "taxon",
+   "cls": "Q127282",
+   "minSitelinks": 35,
+   "reviewed": false
+  },
+  {
+   "id": "wd_dogbreed",
+   "category": "animals",
+   "en": "Name a dog breed",
+   "ru": "Назови породу собак",
+   "t": "instanceDirect",
+   "cls": "Q39367",
+   "minSitelinks": 20,
+   "reviewed": true
+  },
+  {
+   "id": "wd_catbreed",
+   "category": "animals",
+   "en": "Name a cat breed",
+   "ru": "Назови породу кошек",
+   "t": "instanceDirect",
+   "cls": "Q43577",
+   "minSitelinks": 15,
+   "reviewed": true
+  },
+  {
+   "id": "wd_vegetable",
+   "category": "food",
+   "en": "Name a vegetable",
+   "ru": "Назови овощ",
+   "t": "subclass",
+   "cls": "Q11004",
+   "minSitelinks": 15,
+   "reviewed": false
+  },
+  {
+   "id": "wd_fruit",
+   "category": "food",
+   "en": "Name a fruit",
+   "ru": "Назови фрукт",
+   "t": "subclass",
+   "cls": "Q3314483",
+   "minSitelinks": 15,
+   "reviewed": false
+  },
+  {
+   "id": "wd_cheese",
+   "category": "food",
+   "en": "Name a cheese",
+   "ru": "Назови сыр",
+   "t": "instance",
+   "cls": "Q10943",
+   "minSitelinks": 12,
+   "reviewed": false
+  },
+  {
+   "id": "wd_dish",
+   "category": "food",
+   "en": "Name a dish",
+   "ru": "Назови блюдо",
+   "t": "instanceDirect",
+   "cls": "Q746549",
+   "minSitelinks": 35,
+   "reviewed": false
+  },
+  {
+   "id": "wd_drink",
+   "category": "food",
+   "en": "Name a drink",
+   "ru": "Назови напиток",
+   "t": "subclass",
+   "cls": "Q40050",
+   "minSitelinks": 30,
+   "reviewed": false
+  },
+  {
+   "id": "wd_instrument",
+   "category": "music",
+   "en": "Name a musical instrument",
+   "ru": "Назови музыкальный инструмент",
+   "t": "subclass",
+   "cls": "Q34379",
+   "minSitelinks": 25,
+   "reviewed": false
+  },
+  {
+   "id": "wd_composer",
+   "category": "music",
+   "en": "Name a composer",
+   "ru": "Назови композитора",
+   "t": "occupation",
+   "occ": "Q36834",
+   "minSitelinks": 90,
+   "reviewed": true
+  },
+  {
+   "id": "wd_painter",
+   "category": "culture",
+   "en": "Name a painter",
+   "ru": "Назови художника",
+   "t": "occupation",
+   "occ": "Q1028181",
+   "minSitelinks": 90,
+   "reviewed": true
+  },
+  {
+   "id": "wd_writer_ru",
+   "category": "culture",
+   "en": "Name a Russian or Soviet writer",
+   "ru": "Назови русского или советского писателя",
+   "t": "writerOf",
+   "countries": "wd:Q159 wd:Q15180 wd:Q34266",
+   "minSitelinks": 40,
+   "reviewed": true
+  },
+  {
+   "id": "wd_sport",
+   "category": "sport",
+   "en": "Name a sport",
+   "ru": "Назови вид спорта",
+   "t": "instanceDirect",
+   "cls": "Q31629",
+   "minSitelinks": 40,
+   "exclude": "?i wdt:P31 wd:Q7889",
+   "reviewed": true
+  },
+  {
+   "id": "wd_epl_club",
+   "category": "sport",
+   "en": "Name a club that has played in the English Premier League",
+   "ru": "Назови клуб, игравший в английской Премьер лиге",
+   "q": "?i wdt:P31 wd:Q476028; wdt:P118 wd:Q9448.",
+   "minSitelinks": 20,
+   "reviewed": true
+  },
+  {
+   "id": "wd_element",
+   "category": "science",
+   "en": "Name a chemical element",
+   "ru": "Назови химический элемент",
+   "t": "instanceDirect",
+   "cls": "Q11344",
+   "minSitelinks": 50,
+   "reviewed": true
+  },
+  {
+   "id": "wd_constellation",
+   "category": "space",
+   "en": "Name a constellation",
+   "ru": "Назови созвездие",
+   "t": "instanceDirect",
+   "cls": "Q8928",
+   "minSitelinks": 40,
+   "reviewed": true
+  },
+  {
+   "id": "wd_proglang",
+   "category": "technology",
+   "en": "Name a programming language",
+   "ru": "Назови язык программирования",
+   "t": "instance",
+   "cls": "Q9143",
+   "minSitelinks": 30,
+   "reviewed": true
+  },
+  {
+   "id": "wd_carmaker",
+   "category": "transport",
+   "en": "Name a car manufacturer",
+   "ru": "Назови автопроизводителя",
+   "t": "instance",
+   "cls": "Q786820",
+   "minSitelinks": 25,
+   "reviewed": true
+  },
+  {
+   "id": "wd_profession",
+   "category": "professions",
+   "en": "Name a profession",
+   "ru": "Назови профессию",
+   "t": "instance",
+   "cls": "Q28640",
+   "minSitelinks": 45,
+   "reviewed": false
+  },
+  {
+   "id": "wd_currency",
+   "category": "geography",
+   "en": "Name a currency in use today",
+   "ru": "Назови действующую валюту",
+   "q": "?i wdt:P31 wd:Q8142. ?c wdt:P38 ?i; wdt:P31 wd:Q3624078. FILTER NOT EXISTS { ?i wdt:P582 [] }",
+   "minSitelinks": 30,
+   "reviewed": true
+  },
+  {
+   "id": "wd_language",
+   "category": "culture",
+   "en": "Name a language",
+   "ru": "Назови язык",
+   "t": "instanceDirect",
+   "cls": "Q1288568",
+   "minSitelinks": 90,
+   "reviewed": true
+  },
+  {
+   "id": "wd_boardgame",
+   "category": "culture",
+   "en": "Name a board game",
+   "ru": "Назови настольную игру",
+   "t": "instance",
+   "cls": "Q131436",
+   "minSitelinks": 20,
+   "reviewed": false
+  },
+  {
+   "id": "wd_capital",
+   "category": "geography",
+   "en": "Name a capital of a country",
+   "ru": "Назови столицу государства",
+   "q": "?c wdt:P31 wd:Q3624078; wdt:P36 ?i. FILTER NOT EXISTS { ?c wdt:P576 [] }",
+   "minSitelinks": 40,
+   "reviewed": true
+  },
+  {
+   "id": "wd_country_europe",
+   "category": "geography",
+   "en": "Name a country in Europe",
+   "ru": "Назови страну Европы",
+   "t": "countryIn",
+   "continent": "Q46",
+   "minSitelinks": 0,
+   "reviewed": true
+  },
+  {
+   "id": "wd_country_asia",
+   "category": "geography",
+   "en": "Name a country in Asia",
+   "ru": "Назови страну Азии",
+   "t": "countryIn",
+   "continent": "Q48",
+   "minSitelinks": 0,
+   "reviewed": true
+  },
+  {
+   "id": "wd_country_africa",
+   "category": "geography",
+   "en": "Name a country in Africa",
+   "ru": "Назови страну Африки",
+   "t": "countryIn",
+   "continent": "Q15",
+   "minSitelinks": 0,
+   "reviewed": true
+  },
+  {
+   "id": "wd_country_namerica",
+   "category": "geography",
+   "en": "Name a country in North America",
+   "ru": "Назови страну Северной Америки",
+   "t": "countryIn",
+   "continent": "Q49",
+   "minSitelinks": 0,
+   "reviewed": true
+  },
+  {
+   "id": "wd_city_ru",
+   "category": "geography",
+   "en": "Name a city in Russia",
+   "ru": "Назови город России",
+   "t": "cityIn",
+   "country": "Q159",
+   "minSitelinks": 30,
+   "reviewed": true
+  },
+  {
+   "id": "wd_city_us",
+   "category": "geography",
+   "en": "Name a city in the USA",
+   "ru": "Назови город США",
+   "t": "cityIn",
+   "country": "Q30",
+   "minSitelinks": 50,
+   "reviewed": true
+  },
+  {
+   "id": "wd_city_de",
+   "category": "geography",
+   "en": "Name a city in Germany",
+   "ru": "Назови город Германии",
+   "t": "cityIn",
+   "country": "Q183",
+   "minSitelinks": 60,
+   "reviewed": true
+  },
+  {
+   "id": "wd_city_fr",
+   "category": "geography",
+   "en": "Name a city in France",
+   "ru": "Назови город Франции",
+   "t": "cityIn",
+   "country": "Q142",
+   "minSitelinks": 45,
+   "reviewed": true
+  },
+  {
+   "id": "wd_city_it",
+   "category": "geography",
+   "en": "Name a city in Italy",
+   "ru": "Назови город Италии",
+   "t": "cityIn",
+   "country": "Q38",
+   "minSitelinks": 45,
+   "reviewed": true
+  },
+  {
+   "id": "wd_city_es",
+   "category": "geography",
+   "en": "Name a city in Spain",
+   "ru": "Назови город Испании",
+   "t": "cityIn",
+   "country": "Q29",
+   "minSitelinks": 45,
+   "reviewed": true
+  },
+  {
+   "id": "wd_city_cn",
+   "category": "geography",
+   "en": "Name a city in China",
+   "ru": "Назови город Китая",
+   "t": "cityIn",
+   "country": "Q148",
+   "minSitelinks": 50,
+   "reviewed": true
+  },
+  {
+   "id": "wd_city_jp",
+   "category": "geography",
+   "en": "Name a city in Japan",
+   "ru": "Назови город Японии",
+   "t": "cityIn",
+   "country": "Q17",
+   "minSitelinks": 45,
+   "reviewed": true
+  },
+  {
+   "id": "wd_city_ua",
+   "category": "geography",
+   "en": "Name a city in Ukraine",
+   "ru": "Назови город Украины",
+   "t": "cityIn",
+   "country": "Q212",
+   "minSitelinks": 35,
+   "reviewed": true
+  },
+  {
+   "id": "wd_city_uk",
+   "category": "geography",
+   "en": "Name a city in the United Kingdom",
+   "ru": "Назови город Великобритании",
+   "t": "cityIn",
+   "country": "Q145",
+   "minSitelinks": 45,
+   "reviewed": true
+  },
+  {
+   "id": "wd_river_ru",
+   "category": "geography",
+   "en": "Name a river in Russia",
+   "ru": "Назови реку России",
+   "t": "riverIn",
+   "country": "Q159",
+   "minSitelinks": 30,
+   "reviewed": true
+  },
+  {
+   "id": "wd_film_spielberg",
+   "category": "films",
+   "en": "Name a film directed by Steven Spielberg",
+   "ru": "Назови фильм Стивена Спилберга",
+   "t": "filmBy",
+   "director": "Q8877",
+   "minSitelinks": 10,
+   "reviewed": true
+  },
+  {
+   "id": "wd_film_nolan",
+   "category": "films",
+   "en": "Name a film directed by Christopher Nolan",
+   "ru": "Назови фильм Кристофера Нолана",
+   "t": "filmBy",
+   "director": "Q25191",
+   "minSitelinks": 10,
+   "reviewed": true
+  },
+  {
+   "id": "wd_film_tarantino",
+   "category": "films",
+   "en": "Name a film directed by Quentin Tarantino",
+   "ru": "Назови фильм Квентина Тарантино",
+   "t": "filmBy",
+   "director": "Q3772",
+   "minSitelinks": 10,
+   "reviewed": true
+  },
+  {
+   "id": "wd_film_scorsese",
+   "category": "films",
+   "en": "Name a film directed by Martin Scorsese",
+   "ru": "Назови фильм Мартина Скорсезе",
+   "t": "filmBy",
+   "director": "Q41148",
+   "minSitelinks": 10,
+   "reviewed": true
+  },
+  {
+   "id": "wd_film_hitchcock",
+   "category": "films",
+   "en": "Name a film directed by Alfred Hitchcock",
+   "ru": "Назови фильм Альфреда Хичкока",
+   "t": "filmBy",
+   "director": "Q7374",
+   "minSitelinks": 10,
+   "reviewed": true
+  },
+  {
+   "id": "wd_film_kubrick",
+   "category": "films",
+   "en": "Name a film directed by Stanley Kubrick",
+   "ru": "Назови фильм Стэнли Кубрика",
+   "t": "filmBy",
+   "director": "Q2001",
+   "minSitelinks": 5,
+   "reviewed": true
+  },
+  {
+   "id": "wd_film_cameron",
+   "category": "films",
+   "en": "Name a film directed by James Cameron",
+   "ru": "Назови фильм Джеймса Кэмерона",
+   "t": "filmBy",
+   "director": "Q42574",
+   "minSitelinks": 5,
+   "reviewed": true
+  },
+  {
+   "id": "wd_film_rscott",
+   "category": "films",
+   "en": "Name a film directed by Ridley Scott",
+   "ru": "Назови фильм Ридли Скотта",
+   "t": "filmBy",
+   "director": "Q56005",
+   "minSitelinks": 10,
+   "reviewed": true
+  },
+  {
+   "id": "wd_film_burton",
+   "category": "films",
+   "en": "Name a film directed by Tim Burton",
+   "ru": "Назови фильм Тима Бёртона",
+   "t": "filmBy",
+   "director": "Q56008",
+   "minSitelinks": 10,
+   "reviewed": true
+  },
+  {
+   "id": "wd_film_tarkovsky",
+   "category": "films",
+   "en": "Name a film directed by Andrei Tarkovsky",
+   "ru": "Назови фильм Андрея Тарковского",
+   "t": "filmBy",
+   "director": "Q853",
+   "minSitelinks": 5,
+   "reviewed": false
+  },
+  {
+   "id": "wd_game_nintendo",
+   "category": "videogames",
+   "en": "Name a video game published by Nintendo",
+   "ru": "Назови видеоигру издательства Nintendo",
+   "t": "gamePublisher",
+   "publisher": "Q8093",
+   "minSitelinks": 15,
+   "reviewed": true
+  },
+  {
+   "id": "wd_game_ea",
+   "category": "videogames",
+   "en": "Name a video game published by Electronic Arts",
+   "ru": "Назови видеоигру издательства Electronic Arts",
+   "t": "gamePublisher",
+   "publisher": "Q173941",
+   "minSitelinks": 12,
+   "reviewed": true
+  },
+  {
+   "id": "wd_series_us",
+   "category": "series",
+   "en": "Name an American TV series",
+   "ru": "Назови американский сериал",
+   "t": "seriesFrom",
+   "country": "Q30",
+   "minSitelinks": 45,
+   "reviewed": true
+  },
+  {
+   "id": "dict_animal_orders",
+   "category": "animals",
+   "en": "(dictionary) animal orders and families",
+   "ru": "(словарь) отряды и семейства животных",
+   "q": "?i wdt:P171+ wd:Q729; wdt:P105 ?rank. VALUES ?rank { wd:Q36602 wd:Q35409 wd:Q37517 wd:Q5867051 }",
+   "minSitelinks": 40,
+   "maxAnswers": 3000,
+   "dictionaryOnly": true
+  },
+  {
+   "id": "dict_plants",
+   "category": "plants",
+   "en": "(dictionary) plants",
+   "ru": "(словарь) растения",
+   "q": "?i wdt:P171+ wd:Q756; wdt:P105 ?rank. VALUES ?rank { wd:Q7432 wd:Q34740 wd:Q35409 }",
+   "minSitelinks": 60,
+   "maxAnswers": 3000,
+   "dictionaryOnly": true
+  },
+  {
+   "id": "dict_food",
+   "category": "food",
+   "en": "(dictionary) food",
+   "ru": "(словарь) еда",
+   "t": "subclass",
+   "cls": "Q2095",
+   "minSitelinks": 30,
+   "maxAnswers": 3000,
+   "dictionaryOnly": true
+  },
+  {
+   "id": "dict_people",
+   "category": "culture",
+   "en": "(dictionary) famous people",
+   "ru": "(словарь) известные люди",
+   "q": "?i wdt:P31 wd:Q5.",
+   "minSitelinks": 150,
+   "maxAnswers": 6000,
+   "dictionaryOnly": true
+  },
+  {
+   "id": "dict_films",
+   "category": "films",
+   "en": "(dictionary) films",
+   "ru": "(словарь) фильмы",
+   "q": "?i wdt:P31 wd:Q11424.",
+   "minSitelinks": 60,
+   "maxAnswers": 4000,
+   "dictionaryOnly": true
+  },
+  {
+   "id": "dict_settlements",
+   "category": "geography",
+   "en": "(dictionary) cities",
+   "ru": "(словарь) города",
+   "q": "?i wdt:P31/wdt:P279* wd:Q515.",
+   "minSitelinks": 70,
+   "maxAnswers": 5000,
+   "dictionaryOnly": true
+  },
+  {
+   "id": "dict_objects",
+   "category": "everyday",
+   "en": "(dictionary) everyday objects",
+   "ru": "(словарь) предметы",
+   "t": "subclass",
+   "cls": "Q223557",
+   "minSitelinks": 45,
+   "maxAnswers": 4000,
+   "dictionaryOnly": true
+  }
+ ],
+ "_review": "reviewed=true: spot checked (top answers, no foreign classes) and playable. false: Wikidata class noise found (e.g. kimchi as a vegetable); kept in the dictionary, not in the game, until curated.",
+ "_dictionaryOnly": "dictionaryOnly specs feed the general autocomplete dictionary (breadth and leak protection) and are never played as questions."
+}

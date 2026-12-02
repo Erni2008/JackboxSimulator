@@ -14,8 +14,11 @@ public record RareQuestion(String id,String category,String textEn,String textRu
      * @param popularity curated prior (1 = obscure … 100 = the first thing everyone says); only an initial estimate,
      *                   live statistics take over as answers are played
      */
-    public record Answer(String id,String labelEn,String labelRu,List<String> aliases,int popularity){
-        public Answer{aliases=List.copyOf(aliases);if(popularity<1||popularity>100)throw new IllegalArgumentException("popularity 1..100: "+id);}
+    /** @param prior explicit starting share (0 = derive it from {@code popularity}); set by the generated Wikidata bank */
+    public record Answer(String id,String labelEn,String labelRu,List<String> aliases,int popularity,double prior){
+        public Answer{aliases=List.copyOf(aliases);if(popularity<1||popularity>100)throw new IllegalArgumentException("popularity 1..100: "+id);
+            if(!(prior>=0&&prior<=1))throw new IllegalArgumentException("prior 0..1: "+id);}
+        public Answer(String id,String labelEn,String labelRu,List<String> aliases,int popularity){this(id,labelEn,labelRu,aliases,popularity,0);}
     }
     public RareQuestion{
         answers=List.copyOf(answers);

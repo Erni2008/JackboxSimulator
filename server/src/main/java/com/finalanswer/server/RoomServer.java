@@ -64,6 +64,15 @@ public final class RoomServer implements AutoCloseable {
                 if(!Boolean.getBoolean("race.qa")&&!limits.allow("create:"+ip(ctx),6,.1))throw new RoomService.Failure(429,"RATE_LIMITED");
                 ctx.status(201).result(rooms.create(form(ctx)));
             });
+            // Smart autocomplete over the general dictionary: never knows the question, never returns rarity or validity
+            c.routes.get("/suggest",ctx->{
+                if(!Boolean.getBoolean("race.qa")&&!limits.allow("suggest:"+ip(ctx),40,15))throw new RoomService.Failure(429,"RATE_LIMITED");
+                String q=ctx.queryParam("q"),lang="ru".equals(ctx.queryParam("lang"))?"ru":"en";
+                var items=new ArrayList<Map<String,Object>>();
+                for(var s:com.finalanswer.server.rarity.GeneratedBank.autocomplete().suggest(q,lang,6)){
+                    Map<String,Object> m=new LinkedHashMap<>();m.put("id",s.id());m.put("label",s.label());m.put("matched",s.matched());m.put("from",s.from());m.put("to",s.to());m.put("fix",s.kind().ordinal()>=3);items.add(m);}
+                ctx.contentType("application/json; charset=utf-8").header("Cache-Control","no-store").result(new com.google.gson.Gson().toJson(Map.of("v",com.finalanswer.server.rarity.SmartAutocomplete.VERSION,"items",items)));
+            });
             c.routes.get("/qa/rooms",ctx->ctx.contentType("application/json").result(rooms.qaRooms()));
             c.routes.get("/rooms/{code}",ctx->ctx.result(rooms.view(ctx.pathParam("code"))));
             c.routes.get("/rooms/{code}/race",ctx->ctx.result(rooms.raceView(ctx.pathParam("code"),ctx.header("X-Host-Token"),"1".equals(ctx.queryParam("close")))));

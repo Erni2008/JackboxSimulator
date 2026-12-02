@@ -29,7 +29,7 @@ public final class Rarity {
 
     public static Estimate estimate(RareQuestion q,String answerId,RarityStats stats){
         var a=q.answer(answerId);if(a==null)throw new IllegalArgumentException("unknown answer "+answerId);
-        double prior=a.popularity()/(double)q.popularityTotal();
+        double prior=a.prior()>0?a.prior():a.popularity()/(double)q.popularityTotal();
         long total=stats.total(q.id());
         double p=total<MIN_SAMPLE?prior:(stats.count(q.id(),answerId)+1.0)/(total+q.answers().size());
         p=Math.max(1e-9,Math.min(1,p));

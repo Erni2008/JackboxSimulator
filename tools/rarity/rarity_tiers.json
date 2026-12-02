@@ -1,0 +1,62 @@
+{
+ "_doc": "Tier boundaries are shares of players expected to give the answer (minShare = lower bound). Points are the base score before the mode's own multipliers. Edit here; nothing in code hard codes these.",
+ "prior": {
+  "alpha": 1.7
+ },
+ "tiers": [
+  {
+   "code": "COMMON",
+   "en": "Common",
+   "ru": "Обычный",
+   "points": 10,
+   "minShare": 0.05,
+   "maxShare": 1.0,
+   "sort": 1
+  },
+  {
+   "code": "UNCOMMON",
+   "en": "Uncommon",
+   "ru": "Необычный",
+   "points": 20,
+   "minShare": 0.02,
+   "maxShare": 0.05,
+   "sort": 2
+  },
+  {
+   "code": "RARE",
+   "en": "Rare",
+   "ru": "Редкий",
+   "points": 40,
+   "minShare": 0.008,
+   "maxShare": 0.02,
+   "sort": 3
+  },
+  {
+   "code": "EPIC",
+   "en": "Epic",
+   "ru": "Эпический",
+   "points": 60,
+   "minShare": 0.003,
+   "maxShare": 0.008,
+   "sort": 4
+  },
+  {
+   "code": "LEGENDARY",
+   "en": "Legendary",
+   "ru": "Легендарный",
+   "points": 85,
+   "minShare": 0.001,
+   "maxShare": 0.003,
+   "sort": 5
+  },
+  {
+   "code": "MYTHIC",
+   "en": "Mythic",
+   "ru": "Мифический",
+   "points": 100,
+   "minShare": 0.0,
+   "maxShare": 0.001,
+   "sort": 6
+  }
+ ]
+}

@@ -34,6 +34,8 @@ public final class RareMindsSession {
     public final String id=UUID.randomUUID().toString();
     private final List<RareQuestion> questions;private final AnswerValidator validator;private final CuratedAnswerValidator candidates;
     private final RarityStats stats;private final Timing timing;
+    /** the statistics as they were when the match began: rarity and points never move during a match */
+    private final RarityStats frozen;
     private final List<Player> players=new ArrayList<>();private final Map<String,Player> byId=new LinkedHashMap<>();
     private Phase phase=Phase.INITIALIZING;private long phaseStarted,phaseEnds;private int question;// 1-based, 0 before the first
     private final Map<String,Submission> subs=new HashMap<>();private final Map<String,Draft> drafts=new HashMap<>();
@@ -54,6 +56,7 @@ public final class RareMindsSession {
         if(new HashSet<>(seats).size()!=seats.size())throw new Failure(400,"RM_INVALID_ROSTER");
         if(questions.size()!=RareRules.QUESTIONS)throw new IllegalArgumentException("need "+RareRules.QUESTIONS+" questions");
         this.questions=List.copyOf(questions);this.validator=validator;this.candidates=validator;this.stats=stats;this.timing=timing;
+        this.frozen=RarityStats.Frozen.of(stats,this.questions);
         for(int i=0;i<seats.size();i++){Player p=new Player(seats.get(i),i);players.add(p);byId.put(p.id,p);}
         if(format==Format.DUELS&&seats.size()%2!=0)throw new Failure(409,"RM_DUELS_NEED_EVEN");
         this.format=format;
@@ -93,7 +96,7 @@ public final class RareMindsSession {
     private void lock(long now){
         for(Player p:players)if(!subs.containsKey(p.id)){Draft d=drafts.get(p.id);if(d!=null&&!d.text.isEmpty())subs.put(p.id,new Submission(d.text,d.risk,d.at,true));}
         RareQuestion q=currentQuestion();
-        Outcome o=RareRules.resolve(question,q,players,Map.copyOf(subs),validator,stats);
+        Outcome o=RareRules.resolve(question,q,players,Map.copyOf(subs),validator,frozen); // prices fixed for the whole match
         outcomes.add(o);stats.record(q.id(),o.recordedAnswers());
         List<String> unknown=new ArrayList<>();for(var r:o.rows())if(!r.text().isEmpty()&&(r.status()==AnswerValidator.Status.INVALID||r.status()==AnswerValidator.Status.UNCERTAIN))unknown.add(r.text());
         stats.recordUnknown(q.id(),unknown);
@@ -210,7 +213,7 @@ public final class RareMindsSession {
             Submission s=subs.get(p.id);Draft d=drafts.get(p.id);String t=s!=null?s.text():d!=null?d.text:"";
             m.put("text",phase==Phase.QUESTION_ACTIVE?t:"");m.put("locked",phase==Phase.QUESTION_ACTIVE&&s!=null);m.put("riskIt",s!=null?s.riskIt():d!=null&&d.risk);
             m.put("updatedAt",s!=null?s.receivedAt():d!=null?d.at:0);
-            if(q!=null&&phase==Phase.QUESTION_ACTIVE&&!t.isEmpty()){var r=validator.validate(q,t);m.put("check",r.status().name());if(r.valid()){m.put("answerId",r.answerId());m.put("tier",Rarity.estimate(q,r.answerId(),stats).tier().name());var a=q.answer(r.answerId());m.put("labelEn",a.labelEn());m.put("labelRu",a.labelRu());}}
+            if(q!=null&&phase==Phase.QUESTION_ACTIVE&&!t.isEmpty()){var r=validator.validate(q,t);m.put("check",r.status().name());if(r.valid()){m.put("answerId",r.answerId());m.put("tier",Rarity.estimate(q,r.answerId(),frozen).tier().name());var a=q.answer(r.answerId());m.put("labelEn",a.labelEn());m.put("labelRu",a.labelRu());}}
             List<String> with=new ArrayList<>();Set<String> mine=cand.getOrDefault(p.id,Set.of());
             if(!mine.isEmpty())for(Player o:players)if(o!=p&&!Collections.disjoint(mine,cand.getOrDefault(o.id,Set.of())))with.add(o.id);
             m.put("possibleCollision",with);live.add(m);}

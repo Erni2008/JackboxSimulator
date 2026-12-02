@@ -70,3 +70,12 @@
 .rm-duel[data-team="1"]{border-color:#43a4f5;background:#071a2acc;color:#d6ecff}.rm-duel[data-team="1"] b{color:#7cc4ff}
 .rm-duel small{display:block;margin-top:4px;font-size:12px;opacity:.8}
 .rm-fixed{margin:6px 0 0;font:13px/1.3 Georgia,serif;color:#7fe08f}
+
+/* autocomplete: an overlay under the field, so the layout never jumps */
+.rm-field{position:relative}
+.rm-suggest{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:20;margin:0;padding:4px 0;list-style:none;background:#0b0507f2;border:1px solid #e8c37e55;border-radius:3px;box-shadow:0 12px 28px #000c;max-height:50vh;overflow-y:auto;overscroll-behavior:contain}
+.rm-suggest li{display:flex;align-items:baseline;gap:8px;min-height:44px;padding:10px 14px;box-sizing:border-box;color:#f3e6d0;font:500 18px/1.2 Georgia,serif;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.rm-suggest li b{color:var(--g,#e8c37e);font-weight:700}
+.rm-suggest li small{margin-left:auto;color:#bfae93;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%}
+.rm-suggest li i{font-style:normal;color:#e8c37e99;font-size:14px}
+.rm-suggest li.on,.rm-suggest li:hover{background:#e8c37e1f}

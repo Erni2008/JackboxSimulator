@@ -35,7 +35,11 @@ public final class RareQuestionBank {
         if(cached!=null)return cached;
         try(InputStream in=RareQuestionBank.class.getResourceAsStream(RESOURCE)){
             if(in==null)throw new IllegalStateException("missing "+RESOURCE);
-            return cached=parse(new String(in.readAllBytes(),StandardCharsets.UTF_8));
+            RareQuestionBank curated=parse(new String(in.readAllBytes(),StandardCharsets.UTF_8));
+            List<RareQuestion> all=new ArrayList<>(curated.questions());
+            // the Wikidata bank is its own mini mode; RARE MINDS plays it only when asked (-Drareminds.generated=true)
+            if(Boolean.getBoolean("rareminds.generated"))all.addAll(com.finalanswer.server.rarity.GeneratedBank.load().playableQuestions());
+            return cached=new RareQuestionBank(all);
         }catch(IOException e){throw new UncheckedIOException(e);}
     }
     public static RareQuestionBank parse(String json){

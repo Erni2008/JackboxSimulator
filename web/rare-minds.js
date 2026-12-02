@@ -26,7 +26,7 @@ function createRareMindsController({getState,isAuthenticated,send,makeId,now}){
         <p class="rm-final" data-k="final" hidden>${T('ПОСЛЕДНИЙ ОТВЕТ · НАГРАДЫ ×2','THE LAST ANSWER · REWARDS ×2')}</p>
       </div>
       <div class="rm-answer" data-k="answerBox">
-        <input data-k="input" type="text" inputmode="text" autocomplete="off" autocapitalize="sentences" autocorrect="off" spellcheck="false" maxlength="40" enterkeyhint="send" aria-label="${T('Твой ответ','Your answer')}" placeholder="${T('Редкий ответ…','A rare answer…')}">
+        <div class="rm-field"><input data-k="input" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="rm-suggest" type="text" inputmode="text" autocomplete="off" autocapitalize="sentences" autocorrect="off" spellcheck="false" maxlength="40" enterkeyhint="send" aria-label="${T('Твой ответ','Your answer')}" placeholder="${T('Редкий ответ…','A rare answer…')}"><ul class="rm-suggest" id="rm-suggest" data-k="suggest" role="listbox" hidden></ul></div>
         <button type="button" class="rm-risk" data-k="risk" hidden aria-pressed="false"><b>${T('РИСКНУТЬ','RISK IT')}</b><small>${T('эпический или легендарный уникальный ответ снимет одно совпадение','a unique epic or legendary answer removes one collision')}</small></button>
         <button type="button" class="rm-send" data-k="send" data-native-button>${T('ОТВЕТИТЬ','LOCK IN')}</button>
         <p class="rm-hint" data-k="hint" aria-live="polite"></p>
@@ -44,11 +44,61 @@ function createRareMindsController({getState,isAuthenticated,send,makeId,now}){
       <p class="rm-duel" data-k="duel" hidden></p>
       <p class="rm-look" data-k="look" hidden>${T('СМОТРИ НА ЭКРАН','LOOK AT THE SCREEN')}</p>`;
     root.querySelectorAll('[data-k]').forEach(e=>els[e.dataset.k]=e);
-    els.input.addEventListener('input',()=>{error='';scheduleDraft();paintHint();});
-    els.input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();submit();}});
+    els.input.addEventListener('input',()=>{error='';scheduleDraft();paintHint();suggest.query(els.input.value);});
+    els.input.addEventListener('keydown',e=>{
+      if(suggest.key(e))return;
+      if(e.key==='Enter'){e.preventDefault();submit();}});
+    els.input.addEventListener('blur',()=>setTimeout(()=>suggest.close(),120));
     els.send.addEventListener('click',submit);
     els.risk.addEventListener('click',()=>{risk=!risk;els.risk.setAttribute('aria-pressed',String(risk));els.risk.classList.toggle('on',risk);navigator.vibrate?.(risk?[20,40,20]:10);scheduleDraft(true);});
   }
+
+  /*
+   * Autocomplete. The server dictionary is general (it never knows the question), so a suggestion says nothing about
+   * whether an answer is right, rare or worth points. Nothing is ever replaced without the player choosing it:
+   * tap / Enter on a highlighted row / Tab fills the field; the next Enter locks the answer in.
+   */
+  const suggest=(()=>{
+    let items=[],active=-1,seq=0,shown=0,timer=0,ctl=null,last='';
+    const lang=()=>typeof faLang==='function'?faLang():'en';
+    function query(v){
+      const q=v.trim();clearTimeout(timer);
+      if(q===last)return;last=q;
+      if(!q){close();return;}
+      timer=setTimeout(async()=>{
+        const my=++seq;try{ctl?.abort();}catch(e){}ctl=typeof AbortController==='function'?new AbortController():null;
+        try{const r=await fetch(`/suggest?lang=${lang()}&q=${encodeURIComponent(q.slice(0,40))}`,{signal:ctl?.signal,cache:'no-store'});
+          if(!r.ok)return;const j=await r.json();if(my!==seq||els.input.value.trim()!==q)return; // stale: newer typing won
+          items=(j.items||[]).slice(0,5);active=-1;paint();
+        }catch(e){/* offline or aborted: typing simply goes on */}
+      },60);
+    }
+    function paint(){
+      const ul=els.suggest;const m=mini();
+      if(!items.length||!m||m.phase!=='QUESTION_ACTIVE'||m.me?.submitted||pending){ul.hidden=true;els.input.setAttribute('aria-expanded','false');return;}
+      ul.innerHTML=items.map((it,i)=>{
+        const label=esc(it.label);let hint='';
+        if(it.matched&&it.matched.toLowerCase()!==it.label.toLowerCase())hint=`<small>${esc(it.matched)}</small>`;
+        let body=label;
+        if(it.from>=0&&it.matched&&it.matched.toLowerCase()===it.label.toLowerCase()){const a=it.from,b=it.to;body=esc(it.label.slice(0,a))+'<b>'+esc(it.label.slice(a,b))+'</b>'+esc(it.label.slice(b));}
+        return `<li role="option" id="rm-sg-${i}" data-i="${i}" class="${i===active?'on':''}${it.fix?' fix':''}" aria-selected="${i===active}">${it.fix?'<i aria-hidden="true">↻</i>':''}<span>${body}</span>${hint}</li>`;}).join('');
+      ul.hidden=false;els.input.setAttribute('aria-expanded','true');
+      if(active>=0)els.input.setAttribute('aria-activedescendant','rm-sg-'+active);else els.input.removeAttribute('aria-activedescendant');
+      if(!shown){shown=1;ul.addEventListener('pointerdown',e=>{const li=e.target.closest('li');if(!li)return;e.preventDefault();pick(+li.dataset.i);});}
+    }
+    function pick(i){const it=items[i];if(!it)return;els.input.value=it.label;last=it.label.trim();close();error='';scheduleDraft(true);paintHint();els.input.focus();navigator.vibrate?.(8);}
+    function close(){items=[];active=-1;if(els.suggest){els.suggest.hidden=true;els.suggest.innerHTML='';}els.input?.setAttribute('aria-expanded','false');}
+    function key(e){
+      if(els.suggest.hidden||!items.length)return false;
+      if(e.key==='ArrowDown'){e.preventDefault();active=(active+1)%items.length;paint();return true;}
+      if(e.key==='ArrowUp'){e.preventDefault();active=active<=0?items.length-1:active-1;paint();return true;}
+      if(e.key==='Escape'){e.preventDefault();close();return true;}
+      if(e.key==='Tab'&&!e.shiftKey){e.preventDefault();pick(active>=0?active:0);return true;}
+      if(e.key==='Enter'&&active>=0){e.preventDefault();pick(active);return true;}
+      return false;
+    }
+    return {query,close,key};
+  })();
 
   function scheduleDraft(force){
     const m=mini();if(!m||m.phase!=='QUESTION_ACTIVE'||m.me?.submitted||pending)return;
@@ -63,7 +113,7 @@ function createRareMindsController({getState,isAuthenticated,send,makeId,now}){
     const m=mini();if(!m||m.phase!=='QUESTION_ACTIVE'||m.me?.submitted||pending||!isAuthenticated())return;
     const text=els.input.value.replace(/\s+/g,' ').trim();
     if(!text){error=T('Сначала напиши ответ','Type an answer first');paintHint();els.input.focus();return;}
-    clearTimeout(draftTimer);
+    clearTimeout(draftTimer);suggest.close();
     const requestId=makeId();pending={requestId,text,question:m.question};
     send('RM_SUBMIT',{sessionId:m.sessionId,question:m.question,text,risk:risk&&!!m.me?.canRisk},requestId);
     els.input.blur();navigator.vibrate?.(25);render();
