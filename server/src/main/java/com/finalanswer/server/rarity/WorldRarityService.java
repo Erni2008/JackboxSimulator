@@ -20,7 +20,7 @@ import java.util.*;
 public final class WorldRarityService {
     private final GeneratedBank bank;private final AdaptiveRarity engine;private final Path dir;
     private final CuratedAnswerValidator candidates;private final SafeAnswerValidator validator;
-    private final byte[] salt;
+    private final byte[] salt;private final QuestionSelector selector;
 
     WorldRarityService(GeneratedBank bank,Path dir,AdaptiveRarity.Config config){
         this.bank=bank;this.dir=dir;
@@ -29,6 +29,7 @@ public final class WorldRarityService {
         engine=new AdaptiveRarity(prior,config,System.currentTimeMillis());
         candidates=new CuratedAnswerValidator(bank.playableQuestions());
         validator=new SafeAnswerValidator(candidates,GeneratedBank.autocomplete());
+        selector=new QuestionSelector(bank,dir.resolve("question_usage.tsv"));
         salt=loadSalt();replay();
     }
 
@@ -46,26 +47,23 @@ public final class WorldRarityService {
 
     /** A new WORLD match: 8 distinct generated questions, safe validation, prices from the current snapshot. */
     public RareMindsSession newSession(List<String> seats,RarityStats stats,Random random,long now,RareMindsSession.Format format,boolean race,boolean testMatch){
-        List<RareQuestion> all=new ArrayList<>(bank.playableQuestions());
-        if(all.size()<RareRules.QUESTIONS)throw new IllegalStateException("WORLD needs "+RareRules.QUESTIONS+" playable questions, has "+all.size());
-        Collections.shuffle(all,random);
-        // never two questions of one category in a row when it can be avoided: 8 distinct categories first
-        List<RareQuestion> pick=new ArrayList<>();Set<String> cats=new HashSet<>();
-        for(var q:all)if(pick.size()<RareRules.QUESTIONS&&cats.add(q.category()))pick.add(q);
-        for(var q:all)if(pick.size()<RareRules.QUESTIONS&&!pick.contains(q))pick.add(q);
+        List<RareQuestion> pick=selector.pick(RareRules.QUESTIONS,random);
         AdaptiveRarity.Snapshot snap=engine.current();
         RareRules.Pricer pricer=(q,a)->{var s=snap.get(q.id(),a);return Rarity.ofShare(s==null?a(q,a):s.share());};
         var session=new RareMindsSession(seats,pick,validator,candidates,stats,pricer,RareMindsSession.Edition.WORLD,RareMindsSession.Timing.DEFAULT,now,format,random,race);
         int version=snap.version();
-        session.onResolved((sid,q,o,results,seated)->{
+        session.onResolved((sid,q,o,results,seated,startedAt,answeredAt)->{
             for(String p:seated){var r=results.get(p);var row=o.row(p);if(row==null)continue;
                 AdaptiveRarity.Outcome oc=row.text().isEmpty()?AdaptiveRarity.Outcome.SKIPPED:r!=null&&r.valid()?AdaptiveRarity.Outcome.CORRECT:AdaptiveRarity.Outcome.WRONG;
-                var ev=new AdaptiveRarity.Event(sid+"|"+q.id()+"|"+p,sid,hash(p),q.id(),1,oc==AdaptiveRarity.Outcome.CORRECT?r.answerId():null,oc,null,false,testMatch,false,System.currentTimeMillis());
+                var ev=new AdaptiveRarity.Event(sid+"|"+q.id()+"|"+p,sid,hash(p),q.id(),1,oc==AdaptiveRarity.Outcome.CORRECT?r.answerId():null,oc,null,false,testMatch,inhuman(startedAt,answeredAt.get(p)),System.currentTimeMillis());
                 if(engine.record(ev))append(ev,version);}
             if(o.question()==RareRules.QUESTIONS)recompute("after match "+sid);
         });
         return session;
     }
+    /** an answer locked faster than a person can read the question and type is treated as a bot: never learned from */
+    static final long MIN_HUMAN_MS=1500;
+    static boolean inhuman(long startedAt,Long answeredAt){return answeredAt!=null&&answeredAt-startedAt<MIN_HUMAN_MS;}
     private static double a(RareQuestion q,String id){var x=q.answer(id);return x==null?1e-6:x.prior();}
 
     public synchronized AdaptiveRarity.Snapshot recompute(String note){

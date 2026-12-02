@@ -132,8 +132,31 @@ def main():
         con.execute('INSERT INTO rarity_tiers(code,name_en,name_ru,points,max_share,sort) VALUES(?,?,?,?,?,?)',
                     (t['code'], t['en'], t['ru'], t['points'], t['maxShare'], t['sort']))
 
+    for extra_id, name, url, lic, scope in (
+            ('linguabase', 'Linguabase (IDEA.org)', 'https://huggingface.co/datasets/linguabase/linguabase', 'CC0 1.0', 'English vocabulary familiarity and topic categories'),
+            ('hunspell_ru', 'Hunspell ru_RU dictionary (lemmas)', 'https://github.com/LibreOffice/dictionaries', 'BSD style (see words_ru_LICENSE.txt)', 'Russian word list for letter tasks')):
+        con.execute('INSERT INTO data_sources(id,name,url,license,license_url,scope,retrieved_at) VALUES(?,?,?,?,?,?,?)', (extra_id, name, url, lic, url, scope, started))
     entities = {}  # qid -> dict(en, ru, sl)
     kept = []
+    # extra specs: Linguabase categories linked to Wikidata, and word / letter tasks (see linguabase_import.py, words_import.py)
+    for fname in ('linguabase_specs.json', 'word_specs.json'):
+        path = os.path.join(OUT, fname)
+        if not os.path.exists(path):
+            continue
+        for x in json.load(open(path, encoding='utf-8')):
+            if 'words' in x:
+                ans = []
+                for wid, en, ru, w in x['words']:
+                    entities.setdefault(wid, {'en': en or None, 'ru': ru or None, 'sl': 0, 'word': True, 'src': 'linguabase' if wid.startswith('w:en:') else 'hunspell_ru'})
+                    ans.append(wid)
+                x['weights'] = {wid: w for wid, _, _, w in x['words']}
+                del x['words']
+                kept.append((x, sorted(set(ans))))
+            else:
+                x = dict(x)
+                x['q'] = 'VALUES ?i { ' + ' '.join('wd:' + e for e in x['entities']) + ' }'
+                x['minSitelinks'] = 0
+                specs['questions'].append(x)
     for spec in specs['questions']:
         if only and spec['id'] not in only:
             continue
@@ -173,19 +196,26 @@ def main():
 
     # aliases in batches (both languages, one query per batch)
     ids = sorted(entities)
+    wd_ids = [e for e in ids if not entities[e].get('word')]
     aliases = {}
-    for n in range(0, len(ids), 250):
-        batch = ids[n:n + 250]
+    for n in range(0, len(wd_ids), 250):
+        batch = wd_ids[n:n + 250]
         q = ('SELECT ?i ?a WHERE { VALUES ?i { ' + ' '.join('wd:' + x for x in batch) +
              ' } ?i skos:altLabel ?a FILTER(lang(?a)="en" || lang(?a)="ru") }')
         key = 'aliases_' + hashlib.sha1(q.encode()).hexdigest()[:12]
         for b in sparql(q, key, args.offline):
             aliases.setdefault(qid(b['i']['value']), []).append((b['a']['xml:lang'], b['a']['value']))
-        print('aliases', min(n + 250, len(ids)), '/', len(ids), file=sys.stderr)
+        print('aliases', min(n + 250, len(wd_ids)), '/', len(wd_ids), file=sys.stderr)
 
     cur = con.cursor()
     for e in ids:
         d = entities[e]
+        if d.get('word'):
+            cur.execute('INSERT INTO entities(id,wikidata_id,source_id) VALUES(?,?,?)', (e, None, d['src']))
+            for lang in LANGS:
+                if d[lang]:
+                    cur.execute('INSERT INTO entity_translations(entity_id,lang,label,status,source_id) VALUES(?,?,?,?,?)', (e, lang, d[lang], 'source', d['src']))
+            continue
         cur.execute('INSERT INTO entities(id,wikidata_id,source_id) VALUES(?,?,?)', (e, e, 'wikidata'))
         for lang in LANGS:
             if d[lang]:
@@ -211,12 +241,17 @@ def main():
                        (ALGO, 'INITIAL', started, 'preliminary heuristic prior from Wikidata sitelinks; not a trained model')).lastrowid
     alpha = tiers_cfg['prior']['alpha']
     for spec, ans in kept:
+        src = spec.get('source') or ('linguabase' if spec['id'].startswith('w_en_') else 'hunspell_ru' if spec['id'].startswith('w_ru_') else 'wikidata')
+        cur.execute('INSERT OR IGNORE INTO categories(id) VALUES(?)', (spec['category'],))
         cur.execute('INSERT INTO questions(id,category_id,answer_lang,source_id,spec) VALUES(?,?,?,?,?)',
-                    (spec['id'], spec['category'], None, 'wikidata', json.dumps(spec, ensure_ascii=False)))
+                    (spec['id'], spec['category'], spec.get('answerLang'), src, json.dumps(spec, ensure_ascii=False)))
         for lang in LANGS:
             cur.execute('INSERT INTO question_translations(question_id,lang,text,status) VALUES(?,?,?,?)',
                         (spec['id'], lang, spec[lang], 'source'))
-        weights = {e: popularity_of(e, entities[e]) ** alpha for e in ans}
+        if spec.get('weights'):  # combined prior computed by the importer (familiarity tier x QRank, or word frequency)
+            weights = {e: max(1e-12, spec['weights'].get(e, 0)) for e in ans}
+        else:
+            weights = {e: popularity_of(e, entities[e]) ** alpha for e in ans}
         total = sum(weights.values())
         for e in ans:
             p = weights[e] / total
@@ -240,6 +275,8 @@ def main():
 def export_bundle():
     """Compact runtime bundle: questions with their answers, and a general dictionary of every entity."""
     con = sqlite3.connect(DB)
+    qa_file = os.path.join(OUT, 'review', 'qa.json')
+    qa_pass = set(json.load(open(qa_file, encoding='utf-8')).get('pass', [])) if os.path.exists(qa_file) else set()
     label = {}
     for e, lang, l in con.execute('SELECT entity_id,lang,label FROM entity_translations'):
         label.setdefault(e, {})[lang] = l
@@ -257,7 +294,12 @@ def export_bundle():
         spec = json.loads(con.execute('SELECT spec FROM questions WHERE id=?', (qid_,)).fetchone()[0])
         if spec.get('dictionaryOnly'):
             continue  # its entities are already in the dictionary list above
-        qs.append({'id': qid_, 'category': cat, 'en': tr.get('en'), 'ru': tr.get('ru'), 'reviewed': bool(spec.get('reviewed')), 'answers': answers})
+        q = {'id': qid_, 'category': cat, 'en': tr.get('en'), 'ru': tr.get('ru'), 'reviewed': bool(spec.get('reviewed')) or qid_ in qa_pass,
+             'family': spec.get('family') or spec.get('t') or qid_, 'answers': answers}
+        for k in ('answerLang', 'typo', 'answerAliases'):
+            if k in spec:
+                q[k] = spec[k]
+        qs.append(q)
     con.close()
     os.makedirs(os.path.dirname(BUNDLE), exist_ok=True)
     data = json.dumps({'version': 1, 'algorithm': ALGO, 'source': 'Wikidata CC0', 'entities': ents, 'questions': qs},

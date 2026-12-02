@@ -40,7 +40,10 @@ public final class SmartAutocomplete {
     private final int[][] wordTerms;   // word index -> term ids
     private final String[] phon;       // phonetic forms, sorted
     private final int[][] phonWords;
-    private final Map<String,int[]> deletes;   // one-deletion keys -> word ids
+    /** one-deletion index, packed: (44 bit hash of the deletion << 20) | word id, sorted. ~8 bytes per entry instead of
+     *  a HashMap of Strings; a hash collision only adds a candidate that the edit distance check then rejects */
+    private final long[] deletes;
+    private static final int WORD_BITS=20;
 
     public SmartAutocomplete(Collection<Entry> dictionary){
         entries=dictionary.toArray(Entry[]::new);
@@ -55,11 +58,12 @@ public final class SmartAutocomplete {
         TreeMap<String,List<Integer>> wm=new TreeMap<>();
         for(int i=0;i<n;i++)for(String w:termText[i].split(" "))if(!w.isEmpty()){List<Integer> l=wm.computeIfAbsent(w,k->new ArrayList<>());if(l.isEmpty()||l.get(l.size()-1)!=i)l.add(i);}
         words=wm.keySet().toArray(String[]::new);wordTerms=new int[words.length][];int k=0;for(var l:wm.values())wordTerms[k++]=l.stream().mapToInt(Integer::intValue).toArray();
-        TreeMap<String,List<Integer>> pm=new TreeMap<>();Map<String,List<Integer>> dm=new HashMap<>();
+        if(words.length>=(1<<WORD_BITS))throw new IllegalStateException("too many distinct words for the packed index: "+words.length);
+        TreeMap<String,List<Integer>> pm=new TreeMap<>();long[] packed=new long[16];int np=0;
         for(int w=0;w<words.length;w++){pm.computeIfAbsent(Phonetic.of(words[w]),x->new ArrayList<>()).add(w);
-            if(words[w].length()>=4)for(String d:deletions(words[w],false))dm.computeIfAbsent(d,x->new ArrayList<>(2)).add(w);}
+            if(words[w].length()>=4)for(String d:deletions(words[w],false)){if(np==packed.length)packed=Arrays.copyOf(packed,np*2);packed[np++]=(hash44(d)<<WORD_BITS)|w;}}
         phon=pm.keySet().toArray(String[]::new);phonWords=new int[phon.length][];k=0;for(var l:pm.values())phonWords[k++]=l.stream().mapToInt(Integer::intValue).toArray();
-        deletes=new HashMap<>(dm.size()*2);for(var e:dm.entrySet())deletes.put(e.getKey(),e.getValue().stream().mapToInt(Integer::intValue).distinct().toArray());
+        packed=Arrays.copyOf(packed,np);Arrays.sort(packed);deletes=packed;
     }
 
     /** Ids of every entity that has a label or alias written exactly like {@code raw} (after normalisation). */
@@ -119,8 +123,8 @@ public final class SmartAutocomplete {
         // 4. typos, guarded: 4+ letters, 1 edit up to 7 letters, 2 from 8; the first letter may differ only in a whole word match
         if(last.length()>=4){int tol=last.length()>=8?2:1;
             Map<Integer,Integer> hits=new HashMap<>();
-            for(String d:deletions(last,last.length()>=8)){int[] ws=deletes.get(d);if(ws!=null)for(int w:ws)hits.putIfAbsent(w,0);}
-            int[] own=deletes.get(last);if(own!=null)for(int w:own)hits.putIfAbsent(w,0);
+            for(String d:deletions(last,last.length()>=8))deleted(d,hits);
+            deleted(last,hits);
             int wl=lower(words,last);if(wl<words.length&&words[wl].equals(last))hits.putIfAbsent(wl,0);
             boolean any=false;
             for(int w:hits.keySet()){int dd=RareDistance.of(last,words[w],tol);if(dd<=tol&&dd>0){typoTerms(best,tok,w,dd,ru,q.length());any=true;}}
@@ -135,6 +139,13 @@ public final class SmartAutocomplete {
         }
     }
 
+    private static long hash44(String s){long h=0xcbf29ce484222325L;for(int i=0;i<s.length();i++){h^=s.charAt(i);h*=0x100000001b3L;}return h>>>20;}
+    /** word ids whose one-deletion forms include {@code d} */
+    private void deleted(String d,Map<Integer,Integer> hits){
+        long key=hash44(d)<<WORD_BITS;int lo=0,hi=deletes.length;
+        while(lo<hi){int m=(lo+hi)>>>1;if(deletes[m]<key)lo=m+1;else hi=m;}
+        for(int i=lo;i<deletes.length&&(deletes[i]>>>WORD_BITS)==(key>>>WORD_BITS);i++)hits.putIfAbsent((int)(deletes[i]&((1<<WORD_BITS)-1)),0);
+    }
     private void typoTerms(Map<String,Suggestion> best,String[] tok,int w,double edits,boolean ru,int qlen){
         for(int t:wordTerms[w]){String[] tw=termText[t].split(" ");
             if(tok.length==1){if(!tw[0].equals(words[w]))continue;}

@@ -22,9 +22,9 @@ class WorldEditionTest {
             RareQuestion cur=s.currentQuestion();cats.add(cur.category());
             var top=cur.answers().stream().filter(x->x.aliases().contains(x.labelEn())&&x.aliases().contains(x.labelRu())&&!x.labelEn().equals(x.labelRu())).max(Comparator.comparingDouble(RareQuestion.Answer::prior)).get(); // both names unambiguous
             String en=top.labelEn(),ru=top.labelRu();
-            s.submit("a","r"+q+"a",q,en,false,t+10);     // English
-            s.submit("b","r"+q+"b",q,ru,false,t+20);     // Russian, same entity -> a collision
-            s.submit("c","r"+q+"c",q,"qqqzzz",false,t+30); // wrong
+            s.submit("a","r"+q+"a",q,en,false,t+2010);     // English
+            s.submit("b","r"+q+"b",q,ru,false,t+2020);     // Russian, same entity -> a collision
+            s.submit("c","r"+q+"c",q,"qqqzzz",false,t+2030); // wrong
             s.tick(t+=RareMindsSession.Timing.DEFAULT.answerMs()+1);
             var o=s.outcomes().get(q-1);
             assertEquals(o.row("a").answerId(),o.row("b").answerId(),"en/ru are one entity: "+en+" / "+ru);
@@ -53,5 +53,8 @@ class WorldEditionTest {
         s.tick(t+RareMindsSession.Timing.DEFAULT.answerMs()+1);
         assertEquals(2,svc.engine().rejectedEvents()); // both players' events refused: test match
         assertFalse(Files.exists(dir.resolve("events.jsonl"))&&Files.size(dir.resolve("events.jsonl"))>0);
+    }
+    @Test void instantAnswersCountAsBots(){
+        assertTrue(WorldRarityService.inhuman(0,300L));assertFalse(WorldRarityService.inhuman(0,4000L));assertFalse(WorldRarityService.inhuman(0,null));
     }
 }

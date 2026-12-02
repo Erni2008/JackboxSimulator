@@ -66,7 +66,10 @@ public final class RoomServer implements AutoCloseable {
             });
             // Smart autocomplete over the general dictionary: never knows the question, never returns rarity or validity
             c.routes.get("/suggest",ctx->{
-                if(!Boolean.getBoolean("race.qa")&&!limits.allow("suggest:"+ip(ctx),40,15))throw new RoomService.Failure(429,"RATE_LIMITED");
+                // two buckets: bursts of fast typing (40, 15/s), and a long term budget (600, 2/s) so the dictionary
+                // cannot be scraped slowly; repeated refusals are logged as suspicious activity
+                if(!Boolean.getBoolean("race.qa")&&(!limits.allow("suggest:"+ip(ctx),40,15)||!limits.allow("suggestLong:"+ip(ctx),600,2))){suspicious(ip(ctx),"suggest rate");throw new RoomService.Failure(429,"RATE_LIMITED");}
+                if(ctx.queryParam("q")!=null&&ctx.queryParam("q").length()>com.finalanswer.server.rarity.SmartAutocomplete.MAX_QUERY*3)throw new RoomService.Failure(400,"QUERY_TOO_LONG");
                 String q=ctx.queryParam("q"),lang="ru".equals(ctx.queryParam("lang"))?"ru":"en";
                 var items=new ArrayList<Map<String,Object>>();
                 for(var s:com.finalanswer.server.rarity.GeneratedBank.autocomplete().suggest(q,lang,6)){
@@ -160,6 +163,11 @@ public final class RoomServer implements AutoCloseable {
         return this;
     }
     public int port(){return app.port();}
+    /** at most one log line per IP and reason a minute: enough to spot scraping or flooding, cheap under attack */
+    private final java.util.concurrent.ConcurrentHashMap<String,Long> suspiciousLogged=new java.util.concurrent.ConcurrentHashMap<>();
+    private void suspicious(String ip,String reason){long now=System.currentTimeMillis();String k=ip+"|"+reason;Long last=suspiciousLogged.get(k);
+        if(last==null||now-last>60_000){suspiciousLogged.put(k,now);if(suspiciousLogged.size()>10_000)suspiciousLogged.clear();
+            System.out.println("[security] suspicious "+reason+" from "+(ip.length()>6?ip.substring(0,ip.length()-3)+"***":"***"));}}
     private String ip(Context ctx) {
         String remote=ctx.req().getRemoteAddr();
         if(!config.trustedProxy().isEmpty()&&remote.equals(config.trustedProxy())) {

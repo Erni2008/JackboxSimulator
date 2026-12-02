@@ -38,7 +38,7 @@ public final class RareMindsSession {
     public final Edition edition;
     private final RareRules.Pricer pricer;
     /** called once per resolved question (WORLD feeds the adaptive engine); never throws into the match */
-    public interface AnswerSink {void resolved(String sessionId,RareQuestion q,Outcome o,Map<String,AnswerValidator.Result> results,List<String> seated);}
+    public interface AnswerSink {void resolved(String sessionId,RareQuestion q,Outcome o,Map<String,AnswerValidator.Result> results,List<String> seated,long questionStartedAt,Map<String,Long> answeredAt);}
     private AnswerSink sink;
     public RareMindsSession onResolved(AnswerSink s){this.sink=s;return this;}
     private final RarityStats stats;private final Timing timing;
@@ -111,8 +111,9 @@ public final class RareMindsSession {
         Outcome o=RareRules.resolve(question,q,players,Map.copyOf(subs),validator,pricer); // prices fixed for the whole match
         outcomes.add(o);
         if(edition==Edition.CLASSIC)stats.record(q.id(),o.recordedAnswers());
-        if(sink!=null)try{Map<String,AnswerValidator.Result> res=new HashMap<>();for(Player p:players){var s=subs.get(p.id);res.put(p.id,validator.validate(q,s==null?"":s.text()));}
-            sink.resolved(id,q,o,res,seats());}catch(RuntimeException e){System.out.println("[rare-minds] answer sink failed: "+e);}
+        if(sink!=null)try{Map<String,AnswerValidator.Result> res=new HashMap<>();Map<String,Long> at=new HashMap<>();
+            for(Player p:players){var s=subs.get(p.id);res.put(p.id,validator.validate(q,s==null?"":s.text()));if(s!=null)at.put(p.id,s.receivedAt());}
+            sink.resolved(id,q,o,res,seats(),phaseStarted,at);}catch(RuntimeException e){System.out.println("[rare-minds] answer sink failed: "+e);}
         List<String> unknown=new ArrayList<>();for(var r:o.rows())if(!r.text().isEmpty()&&(r.status()==AnswerValidator.Status.INVALID||r.status()==AnswerValidator.Status.UNCERTAIN))unknown.add(r.text());
         stats.recordUnknown(q.id(),unknown);
         enter(Phase.ANSWERS_LOCKED,now,timing.lockedMs());
