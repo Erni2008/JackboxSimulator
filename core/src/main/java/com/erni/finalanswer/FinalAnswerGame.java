@@ -377,7 +377,7 @@ public class FinalAnswerGame extends Game {
         }
         if(pendingSummary!=null){var sum=pendingSummary;pendingSummary=null;
             if(scoreScreen!=null)scoreScreen.dispose();
-            scoreScreen=new com.erni.finalanswer.screens.ScoreScreen(sum,()->{
+            scoreScreen=new com.erni.finalanswer.screens.ScoreScreen(sum,getSettings().reducedMotion(),()->{
                 if(scoreScreen==null)return;var sc=scoreScreen;scoreScreen=null;if(getScreen()==sc)showBalances();sc.dispose();});
             setScreen(scoreScreen);return;
         }

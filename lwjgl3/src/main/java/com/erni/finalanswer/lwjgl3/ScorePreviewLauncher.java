@@ -1,6 +1,9 @@
 package com.erni.finalanswer.lwjgl3;
 
 import com.badlogic.gdx.backends.lwjgl3.*;
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.graphics.Pixmap;
+import com.badlogic.gdx.graphics.PixmapIO;
 import com.erni.finalanswer.FinalAnswerGame;
 import com.erni.finalanswer.screens.ScoreScreen;
 import com.google.gson.JsonParser;
@@ -21,7 +24,20 @@ public final class ScorePreviewLauncher {
         config.setWindowedMode(1600, 900);
         new Lwjgl3Application(new FinalAnswerGame() {
             @Override public void create() {super.create();replay();}
-            private void replay(){var old=getScreen();setScreen(new ScoreScreen(JsonParser.parseString(SAMPLE).getAsJsonObject(),this::replay));if(old instanceof ScoreScreen s)s.dispose();}
+            private final String output=System.getenv("FA_SCORE_CAPTURE");
+            private int frame;
+            @Override public void render(){
+                if(output==null){super.render();return;}
+                getScreen().render(1f/60);
+                frame++;
+                if(frame==80||frame==322||frame==380||frame==465){
+                    Pixmap shot=Pixmap.createFromFrameBuffer(0,0,Gdx.graphics.getBackBufferWidth(),Gdx.graphics.getBackBufferHeight());
+                    try{PixmapIO.writePNG(Gdx.files.absolute(output+"/score-"+frame+".png"),shot,6,true);}
+                    finally{shot.dispose();}
+                }
+                if(frame==465)Gdx.app.exit();
+            }
+            private void replay(){var old=getScreen();setScreen(new ScoreScreen(JsonParser.parseString(SAMPLE).getAsJsonObject(),"1".equals(System.getenv("FA_SCORE_REDUCED")),this::replay));if(old instanceof ScoreScreen s)s.dispose();}
         }, config);
     }
 }
