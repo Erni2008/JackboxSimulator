@@ -78,7 +78,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
  {name:'question-timeout',screen:'result',root:{phase:'RESULTS',questionNumber:2,questionCount:5,results:[{playerId:'self',answeredInTime:false,isCorrect:false}],question:{correctAnswerIndex:1,answers:['First choice','Длинный правильный ответ, который должен оставаться полностью читаемым на маленьком экране']}}},
  {name:'question-result',screen:'result',root:{phase:'RESULTS',questionNumber:2,questionCount:5,results:[{playerId:'self',answeredInTime:true,isCorrect:false}],question:{correctAnswerIndex:1,answers:['First choice','The correct answer']} }}
  ];
- for(const size of [{width:320,height:568},{width:390,height:844},{width:844,height:390}]){
+ for(const size of [{width:320,height:568},{width:390,height:844},{width:844,height:390},{width:1366,height:768}]){
  await page.setViewportSize(size);
  for(const sample of cases){
  await page.evaluate(({screen,root})=>{
@@ -120,7 +120,20 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
  if(sample.name==='cursed-spectator'){assert.equal(await page.locator('#cursed-shot-counter').textContent(),'SPECTATING');assert(await page.locator('#cursed-fire').isHidden());assert(await page.locator('#cursed-selected').isHidden());assert(!(await page.locator('#director-note').textContent()).includes('unlock'));assert(await page.locator('#cursed-fire').isDisabled());assert.equal(await page.locator('#cursed-grid button:enabled').count(),0);}
  if(sample.name==='impostor-confirmed'){assert.equal(await page.locator('#clue-confirmed-value').textContent(),'ТЕПЛО');assert.equal(await page.locator('#clue-room-progress').textContent(),'СЛОВА: 2 / 3');}
  if(sample.name==='impostor-clue')assert.equal(await page.locator('#clue-confirmed-value').textContent(),'','No draft appears as confirmed');
+ if(sample.name==='vote-choice'){
+   assert(await page.locator('#final-cards .fa-selection').filter({visible:true}).count()===1,'Only selected card has a stamp');
+   assert(await page.locator('#final-cards .fa-label').evaluateAll(labels=>labels.every(label=>label.scrollWidth<=label.clientWidth+1)),'Vote names fit the paper');
+ }
  if(sample.name==='cursed-shot'){
+   const contrast=await page.locator('#cursed-grid .selected .cursed-box-plate').evaluate(plate=>{
+     const luma=color=>color.match(/\d+/g).slice(0,3).reduce((sum,v,i)=>{
+       const c=Number(v)/255;
+       return sum+[.2126,.7152,.0722][i]*(c<=.04045?c/12.92:((c+.055)/1.055)**2.4);
+     },0);
+     const style=getComputedStyle(plate),a=luma(style.color),b=luma(style.backgroundColor);
+     return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+   });
+   assert(contrast>=4.5,'Selected crate number needs strong contrast');
    const box=id=>page.locator(`#cursed-grid [data-box="${id}"]`);await box(0).focus();await page.keyboard.press('ArrowRight');assert(await box(2).evaluate(el=>el===document.activeElement),'Skip destroyed box');
    await box(3).focus();await page.keyboard.press('ArrowRight');assert(await box(3).evaluate(el=>el===document.activeElement),'No horizontal row wrap');
    await page.keyboard.press('ArrowDown');assert(await box(7).evaluate(el=>el===document.activeElement));await page.keyboard.press('Home');assert(await box(4).evaluate(el=>el===document.activeElement));await page.keyboard.press('End');assert(await box(7).evaluate(el=>el===document.activeElement));
@@ -133,6 +146,12 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
  if(sample.name==='question-expired'){assert.equal(await page.locator('#question-screen').getAttribute('data-interaction'),'closed');assert.equal(await page.locator('#answers button:enabled').count(),0);}
  if(sample.name==='question-open')assert((await page.locator('#answers .fa-label').first().evaluate(node=>getComputedStyle(node).fontFamily)).includes('Body'),'Answer text must use the reading face');
  if(sample.name==='question-open'){await page.locator('#answers button').first().focus();await page.evaluate(()=>render());assert(await page.locator('#answers button').first().evaluate(el=>el===document.activeElement),'Network refresh preserves keyboard focus');}
+ if(await page.locator('#leave .fa-label').isVisible()){
+   assert(await page.locator('#leave .fa-label').evaluate(label=>{
+     const text=label.getBoundingClientRect(),button=label.closest('button').getBoundingClientRect();
+     return text.top>=button.top-1&&text.bottom<=button.bottom+1&&text.left>=button.left-1&&text.right<=button.right+1&&label.scrollWidth<=button.width;
+   }),sample.name+' leave label outside button at '+size.width);
+ }
  const geometry=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth,steps:document.querySelectorAll('.director-step[aria-current=step]').length,directorVisible:!document.getElementById('controller-director').hidden,buttons:[...document.querySelectorAll('#cursed-screen:not([hidden]) .cursed-box')].map(b=>({width:b.getBoundingClientRect().width,height:b.getBoundingClientRect().height}))}));
  assert(geometry.scroll<=geometry.width,`${sample.name}: horizontal overflow at ${size.width}`);if(!['question','result','waiting','ghost','finished','join','blackout'].includes(sample.screen)){assert.equal(geometry.steps,1);assert(geometry.directorVisible);}else assert(!geometry.directorVisible);
  for(const b of geometry.buttons){assert(b.width>=44&&b.height>=38,'Crate target too small');}
@@ -141,6 +160,6 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
  }
  await page.evaluate(()=>{renderControllerPresentation({impostor:{phase:'ROLE_REVEAL'}});show('disconnected');if(!document.getElementById('controller-director').hidden||document.body.dataset.mode)throw Error('Game header survived disconnect');show('join');if(document.body.dataset.view!=='join')throw Error('Join view was not restored');});
  assert.deepEqual(errors,[]);fs.writeFileSync(output+'/report.json',JSON.stringify({passed:true,reports,errors,physicalDevices:false},null,2));
- console.log(`PASS: ${reports.length} mobile/landscape captures, no horizontal overflow, one current step, bounded controls, no browser errors`);
+ console.log(`PASS: ${reports.length} phone/desktop captures, no horizontal overflow, one current step, bounded controls, no browser errors`);
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

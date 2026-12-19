@@ -387,3 +387,186 @@ body[data-mode=impostor] #leave.fa-button{width:auto;min-width:80px;min-height:3
 body[data-mode=impostor] #leave .fa-art{display:none}
 body[data-mode=impostor] #leave .fa-label{text-shadow:none}
 #impostor-screen .writing-hint{top:43%;font-size:12px;line-height:1.5}
+
+/* Warm brass edges and indirect light on the controller's dark surfaces. */
+body:not([data-mode]) main, body[data-mode="quiz"] main {
+  background:
+    radial-gradient(ellipse at 12% 0%, #72303942, transparent 52%),
+    radial-gradient(ellipse at 100% 90%, #30274933, transparent 60%),
+    linear-gradient(145deg,#191115f5,#0b090df5);
+  border-image:linear-gradient(145deg,#c59b67,#573739 38%,#342431 70%,#926943) 1;
+  box-shadow:inset 0 1px #ffe2af20,inset 0 -12px 36px #0004,0 18px 54px #0009;
+}
+#join-screen .join-steps li::before {
+  color:#efd3a1;
+  font-variant-numeric:tabular-nums;
+  text-shadow:0 1px 5px #000;
+}
+#join-screen .join-steps li {border-image:linear-gradient(90deg,#c79a65,#68464a40) 1}
+#join-form input:focus {
+  outline:2px solid #e6be87;
+  box-shadow:inset 0 0 17px #0009,0 0 16px #f4af5024;
+}
+#join-form #room-code:valid {color:#ebf3cf;border-color:#aec592}
+#join-form #room-code::placeholder {color:#ae9886}
+#join-form #room-code {font-size:clamp(20px,7vw,28px);font-variant-numeric:tabular-nums}
+.players li {box-shadow:inset 0 1px #ffdead12,0 3px 8px #0003}
+.players li:nth-child(even) {background-color:#39252a66}
+.controller-director {box-shadow:inset 0 1px #ffdfa52e,0 5px 16px #0004}
+.director-step[data-state=current] {text-shadow:0 0 10px #efbb6c44}
+#question-text {text-shadow:0 2px 6px #000;overflow-wrap:anywhere}
+#timer:not(:empty) {
+  background:radial-gradient(ellipse at top,#482b2c,#190f15 85%);
+  box-shadow:inset 0 1px #ffe5ad29,0 3px 9px #0005;
+  border-color:#a17b54;
+}
+#final-results li:first-child {
+  border-left-color:#e1b976;
+  background:linear-gradient(105deg,#603d2366,#24151c88);
+}
+@media (prefers-reduced-motion: reduce) {
+  button.fa-button, #join-form input {transition:none}
+}
+.race-link{display:block;text-align:center;padding:14px;color:#edc98e;text-decoration:none;border-top:1px solid #ae87574a}
+html:lang(ru) .race-link [lang=en],html:not(:lang(ru)) .race-link [lang=ru]{display:none}
+
+/* The armoury. Keep crate labels above the wood and the state below the number. */
+body[data-controller=cursed] main {
+  background:radial-gradient(ellipse at 18% 0%,#613a244f,transparent 58%),linear-gradient(165deg,#201615fa,#0e0b0af5 65%,#21130ff5);
+}
+body[data-controller=cursed] .controller-director {
+  padding:7px 0;margin-bottom:10px;border:0;border-bottom:1px solid #ac85585c;background:none;box-shadow:none;
+}
+body[data-controller=cursed] .director-top {display:none}
+body[data-controller=cursed] .director-steps {margin:0 0 6px}
+#cursed-screen .cursed-grid {
+  background:repeating-linear-gradient(0deg,#080606 0,#211713 24%,#604231 24.7%,#17100e 25%);
+  border:3px ridge #78583e;box-shadow:0 6px 12px #0009,inset 0 3px 9px #000;
+  padding:8px;gap:8px;
+}
+#cursed-grid .cursed-box {
+  border-color:#96704d #473227 #33231b #775539;
+  box-shadow:inset 0 1px #ffdfa443,0 3px 2px #000c;
+}
+#cursed-grid .cursed-box-plate {
+  inset:auto 50% 4px auto;transform:translateX(50%);white-space:nowrap;
+  font:700 clamp(10px,2.9vw,13px)/1.2 Body,sans-serif;
+  padding:2px 4px;color:#ffe4b2;background:#160e0aeb;border:1px solid #aa8253;
+  box-shadow:0 2px 3px #000a,inset 0 1px #e4ba812f;
+}
+#cursed-grid .cursed-box:is(.destroyed,.locked) .cursed-box-plate {display:none}
+#cursed-grid .cursed-box-state {
+  background:linear-gradient(transparent,#100a09eb 40% 60%,transparent);
+  color:#ffe2c3;font:700 clamp(7px,2vw,10px)/1.3 Body,sans-serif;
+}
+#cursed-grid .selected .cursed-box-plate {background:#ffe0a2;color:#2e160b;border-color:#fff1c8}
+#cursed-grid .selected::before {
+  content:"";position:absolute;top:5px;left:50%;transform:translateX(-50%);
+  width:14px;height:14px;border:1px solid #ffdc98;border-radius:50%;
+  background:radial-gradient(circle,#fff6cb 1px,#a5151e 2px 4px,#380805 5px);
+  box-shadow:0 1px 3px black;pointer-events:none;
+}
+#cursed-screen[data-role=HIDING] .selected::before {
+  width:10px;height:5px;border:solid #fff0ba;border-width:0 0 3px 3px;
+  transform:translateX(-50%) rotate(-45deg);border-radius:0;background:none;
+}
+#cursed-screen .cursed-controls {padding:8px;background:linear-gradient(#2c1e19,#100c0b)}
+#cursed-screen .cursed-fire:not(:disabled) {
+  box-shadow:inset 0 2px #ffdda238,inset 0 -5px 10px #0006,0 4px 5px #000a;
+  background-image:radial-gradient(ellipse at top,#ab4130aa,transparent 85%),linear-gradient(#70211d,#370d10);
+}
+#cursed-screen #cursed-selected {font-size:11px;color:#f5d6a5}
+#cursed-screen #cursed-current-player {overflow-wrap:anywhere}
+
+/* The study. Cast a pool of lamplight behind the physical paper and watch. */
+body[data-mode=impostor]:is([data-view=impostor],[data-view=final],[data-view=suspicion]) main {
+  background:radial-gradient(ellipse at 46% 28%,#713e2444,transparent 65%),
+    linear-gradient(155deg,#21120eb8,#0b0709e6 79%);
+  border-color:#946a48 #45291c #684733;
+  box-shadow:inset 0 0 0 4px #180f0c,inset 0 0 0 5px #bc8e4c40,inset 0 0 55px #000b,0 15px 32px #0009;
+}
+#impostor-screen #role-countdown-clock {
+  background:radial-gradient(ellipse at center,#dca85242,#13080670 52%,transparent 68%);
+}
+#impostor-screen[data-phase=ROLE_REVEAL] #impostor-role-note {color:#ebcfa3;font-size:13px}
+#impostor-screen[data-phase=ROUND_CLUE_INPUT] .role-panel,
+#impostor-screen .confirmation-panel,#final-screen .vote-draft {
+  border:1px solid #a4774d;border-left:4px solid #bd9056;
+  background:linear-gradient(110deg,#49271d,#1b100d 85%);
+  box-shadow:inset 0 1px #ffebc42b,0 4px 10px #0006;
+}
+#impostor-screen #parchment-surface:focus-within {background:radial-gradient(ellipse,#ecb35a45,transparent 71%)}
+#final-screen #final-cards,#suspicion-screen #suspect-cards {
+  grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0;
+}
+:is(#final-screen #final-cards,#suspicion-screen #suspect-cards) .suspect-card {
+  position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;
+  width:100%;max-width:none;min-height:84px;aspect-ratio:auto;height:auto;
+  padding:14px 16px;background:#d6b581 url('/art/impostor/papers/suspect_papper.png') center/100% 100% no-repeat;
+  border:1px solid #855631;box-shadow:inset 0 0 12px #44170aba,0 4px 7px #0009;
+}
+:is(#final-cards,#suspect-cards) .suspect-card .fa-art {display:none}
+:is(#final-screen #final-cards,#suspicion-screen #suspect-cards) .suspect-card .fa-label {
+  display:block;max-width:100%;color:#281409;font:700 16px/1.35 Body,sans-serif;
+  overflow-wrap:anywhere;text-wrap:balance;text-shadow:0 1px #ffe4a983;
+}
+:is(#final-screen #final-cards,#suspicion-screen #suspect-cards) .suspect-card .fa-selection {
+  display:block;position:static;font:700 11px/1.4 Body,sans-serif;color:#710e0b;
+  margin-top:5px;border-block:1px solid currentColor;letter-spacing:.08em;
+}
+@media(min-width:720px) and (orientation:landscape) {
+  #final-screen #final-cards,#suspicion-screen #suspect-cards {grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}
+}
+:is(#final-cards,#suspect-cards) .suspect-card[aria-pressed=true]::before {
+  content:"";position:absolute;right:5px;bottom:2px;width:42px;height:36px;
+  background:url('/art/impostor/voting/suspect_print.png') center/contain no-repeat;opacity:.5;pointer-events:none;
+}
+
+/* Quiz. Keep the four response targets close to the question on narrow screens. */
+#question-screen #question-text {
+  font-size:clamp(23px,6.6vw,36px);line-height:1.16;margin:14px 0 10px;color:#ffe9be;
+}
+#question-screen #answer-status {margin:6px 0;padding:6px 10px;background:linear-gradient(90deg,#88512830,transparent)}
+#question-screen .answer-clock-track {margin:0 0 10px;height:4px;background:#080706}
+#question-screen #answer-clock-fill {box-shadow:inset 0 1px #fff7}
+#question-screen #answers {gap:9px;margin:10px 0}
+#answers button.answer {
+  padding:10px 12px;min-height:58px;border:1px solid #79563d;border-radius:4px;
+  background:linear-gradient(115deg,#44281e,#251716 64%,#1a1111);
+  box-shadow:inset 0 1px #ffdf9a36,inset 0 -4px 8px #0005,0 3px 5px #0007;
+}
+#answers button.answer .number {
+  background:linear-gradient(145deg,#ffe4a7,#b3824e 65%,#d1a878);
+  color:#31190e;border:1px solid #ffe2a8;border-radius:50%;
+  box-shadow:0 2px 3px #000b,inset 0 0 0 2px #503117,inset 0 0 0 3px #ffdea0;
+}
+#answers button.answer.selected,#answers button.answer:enabled:active {
+  border-color:#ffdb97;background:linear-gradient(115deg,#723e23,#362016);box-shadow:inset 0 0 10px #0009;
+}
+#answer-receipt,#result-screen .answer-reveal {
+  background:radial-gradient(ellipse at top,#63392380,transparent 80%),#150f0e;
+  border-block:1px solid #b78a54;box-shadow:inset 0 0 0 4px #0e09087a;
+}
+@media(min-width:720px) and (orientation:landscape) {
+  #question-screen #answers {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #question-screen #answers .answer {width:100%;max-width:none;min-width:0}
+}
+@media(max-height:700px) {
+  #question-screen .personal-life {padding:6px 10px;margin:6px 0}
+  #question-screen #answers button.answer {min-height:48px;padding-block:6px}
+  #cursed-screen .mode-briefing {padding:5px 8px;margin:4px 0}
+  #cursed-screen .cursed-heading,#cursed-screen .cursed-turn {margin-bottom:4px;padding-bottom:3px}
+  #cursed-screen #cursed-grid {gap:5px;padding:5px;margin-bottom:6px}
+}
+
+/* The global artwork buttons use percentage padding relative to the parent. */
+#session-footer #leave.fa-button {padding-inline:10px}
+#session-footer #leave .fa-label {white-space:nowrap;line-height:1.15;font-size:clamp(14px,4vw,18px)}
+body[data-mode=impostor] #session-footer #leave .fa-label {font-size:11px}
+@media(max-height:680px) and (orientation:portrait) {
+  body[data-controller=cursed] .controller-director {margin:0 0 4px;padding-block:4px}
+  #cursed-screen .cursed-box {min-height:44px;aspect-ratio:1.65}
+  #cursed-screen .cursed-controls {padding:4px}
+  #cursed-screen #cursed-fire {height:48px;min-height:48px}
+  #cursed-screen #cursed-status {margin:6px 0;min-height:14px}
+}
