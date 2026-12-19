@@ -83,6 +83,7 @@ public final class CursedBoxesBackgroundCheck {
                 for(int i=0;i<3;i++){gun.gun.model(i).calculateBoundingBox(box);box.mul(gun.gun.model(i).transform);min=Math.min(min,box.min.y);}
                 if(Math.abs(min-layout.tableAnchor.y)>.002f)throw new AssertionError("Gun floats/intersects tabletop: "+min+" vs "+layout.tableAnchor.y);
             }
+            int firstImpact=-1;
             void verifyFragmentThrow()throws ReflectiveOperationException{
                 var debris=field(demo,"debris");Object[] fragments=(Object[])field(debris,"fragments");int active=0;
                 for(Object fragment:fragments)if((float)field(fragment,"age")<.95f){
@@ -127,13 +128,18 @@ public final class CursedBoxesBackgroundCheck {
                 if(frames==60){demo.select(5);if(!demo.fire())throw new AssertionError("First shot");first=true;}
                 if(frames==80)capture("counter-pickup");
                 if(frames==130){if(((ShotgunController)field(demo,"shotgun")).contactOpacity()!=0)throw new AssertionError("Shadow remained under lifted gun");capture("gallery-aim");}
-                if(frames==160){verifyFragmentThrow();capture("impact-fragment-throw");}
-                if(frames==240){demo.select(0);if(!demo.fire())throw new AssertionError("Second shot");second=true;}
-                if(frames==390){if(demo.weaponState()!=ShotgunController.State.RESTING)throw new AssertionError("Weapon did not return to table");capture("counter-return");if(!demo.turn.ended()||!demo.ghostWounded())throw new AssertionError("Gameplay changed");}
-                if(frames==400){double time=background.timeline.elapsed();demo.reset();if(background.timeline.elapsed()!=time)throw new AssertionError("Reset interrupted the background");}
+                // Measure 600 ms after the actual impact. Pickup and aim precede the shot.
+                if(first && firstImpact<0 && ((com.erni.finalanswer.cursedboxes.DebrisSystem)field(demo,"debris")).activeDebris()>0)
+                    firstImpact=frames;
+                if(firstImpact>=0 && frames==firstImpact+36){verifyFragmentThrow();capture("impact-fragment-throw");}
+                if(frames>=780 && firstImpact<0)
+                    throw new AssertionError("Missing or late first impact");
+                if(firstImpact>=0 && frames==firstImpact+110){demo.select(0);if(!demo.fire())throw new AssertionError("Second shot");second=true;}
+                if(firstImpact>=0 && frames==firstImpact+300){if(demo.weaponState()!=ShotgunController.State.RESTING)throw new AssertionError("Weapon did not return to table");capture("counter-return");if(!demo.turn.ended()||!demo.ghostWounded())throw new AssertionError("Gameplay changed");}
+                if(firstImpact>=0 && frames==firstImpact+310){double time=background.timeline.elapsed();demo.reset();if(background.timeline.elapsed()!=time)throw new AssertionError("Reset interrupted the background");}
                 if(before==background.timeline.elapsed())throw new AssertionError("Background clock froze");
                 if(Gdx.gl.glGetError()!=GL20.GL_NO_ERROR)throw new AssertionError("OpenGL error");
-                if(frames>=510){if(seen!=7||fades!=7||loops<1||!first||!second)throw new AssertionError("Incomplete 1/2/3/2/1 loop");finished=true;Gdx.app.log("Theater","PASS: source gallery 1/2/3, ping-pong lighting transitions with locked geometry, clean shelf silhouette/rear-wall floor placement, 1920x1080/2560x1440 cover + pixel blend, fixed cabinet/camera/crate transforms, stronger four-fragment throw, fullscreen, firing/turn/reset continuity and GL");Gdx.app.exit();}
+                if(firstImpact>=0 && frames>=Math.max(510,firstImpact+320)){if(seen!=7||fades!=7||loops<1||!first||!second)throw new AssertionError("Incomplete 1/2/3/2/1 loop");finished=true;Gdx.app.log("Theater","PASS: source gallery 1/2/3, ping-pong lighting transitions with locked geometry, clean shelf silhouette/rear-wall floor placement, 1920x1080/2560x1440 cover + pixel blend, fixed cabinet/camera/crate transforms, stronger four-fragment throw, fullscreen, firing/turn/reset continuity and GL");Gdx.app.exit();}
             }catch(Throwable e){failure=e;Gdx.app.exit();}}
             @Override public void resize(int w,int h){if(demo!=null)demo.resize(w,h);}
             @Override public void dispose(){if(!finished&&failure==null)failure=new AssertionError("Gallery check interrupted");if(demo!=null){demo.dispose();if(Texture.getNumManagedTextures()!=0)failure=new AssertionError("Texture leak");}}
