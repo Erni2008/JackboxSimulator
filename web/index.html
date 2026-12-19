@@ -33,7 +33,7 @@
   <script src="/last-command.js?v=1" defer></script>
   <link rel="stylesheet" href="/cursed-cards.css?v=4">
   <link rel="stylesheet" href="/final-second.css?v=7">
-  <link rel="stylesheet" href="/forgotten-room.css?v=7">
+  <link rel="stylesheet" href="/forgotten-room.css?v=8">
   <link rel="stylesheet" href="/impostor-pro.css?v=1">
   <script src="/cursed-cards.js?v=4" defer></script>
   <script src="/final-second.js?v=7" defer></script>
@@ -43,7 +43,7 @@
   <link rel="stylesheet" href="/tod-gothic.css?v=7">
   <script src="/think-or-die.js?v=17" defer></script>
   <script src="/final-second-scene.js?v=3" defer></script>
-  <script src="/forgotten-room.js?v=9" defer></script>
+  <script src="/forgotten-room.js?v=10" defer></script>
   <link rel="stylesheet" href="/arena-pro.css?v=23">
   <link rel="stylesheet" href="/system-breach.css?v=28">
   <script src="/sfx.js?v=5" defer></script>
@@ -139,11 +139,11 @@
     <section id="room-screen" class="screen fr" hidden aria-label="The Forgotten Room phone controller">
       <div id="room-watch"><p class="fr-crest"></p><h1 id="room-watch-title">Забытая комната</h1><p id="room-watch-note">Смотри на общий экран</p></div>
       <div id="room-play" hidden>
-        <div id="room-view" class="fr-view"><div id="room-stage" class="fr-stage" role="group" aria-label="Комната: нажимай на места, где что-то изменилось"></div></div>
+        <div id="room-view" class="fr-view" tabindex="0"><div id="room-stage" class="fr-stage" role="group" aria-label="Комната: нажимай на места, где что-то изменилось"></div></div>
         <header class="fr-hud"><div class="fr-hud-title"><p class="fr-eyebrow">THE FORGOTTEN ROOM</p><h1 id="room-title">Что изменилось?</h1></div>
           <div class="fr-hud-right"><div class="fr-counter"><span>МЕТКИ</span><b id="room-count"></b></div><div id="room-ring" class="fr-ring" aria-label="Осталось секунд"><b id="room-sec"></b></div></div></header>
         <p id="room-toast" class="fr-toast" role="status" hidden></p>
-        <footer class="fr-dock"><p class="fr-hint">ЛИСТАЙ · НАЖМИ НА МЕСТО, ГДЕ ЧТО-ТО ИЗМЕНИЛОСЬ · ЕЩЁ РАЗ — СНЯТЬ</p>
+        <footer class="fr-dock"><div id="room-track" aria-hidden="true" hidden><i></i></div><p class="fr-hint">ЛИСТАЙ · НАЖМИ НА МЕСТО, ГДЕ ЧТО-ТО ИЗМЕНИЛОСЬ · ЕЩЁ РАЗ — СНЯТЬ</p>
           <p id="room-error" hidden></p><button id="room-send" class="fr-send" type="button" data-native-button>Отправить метки</button></footer>
         <div id="room-sheet" hidden><h2 id="room-sheet-title"></h2><p id="room-sheet-place"></p><div id="room-sheet-options"></div><p id="room-sheet-full"></p><button id="room-sheet-remove" type="button" data-native-button></button><button id="room-sheet-close" type="button" data-native-button></button></div>
         <div class="fr-answers" hidden><div id="room-list"></div></div>

@@ -19,7 +19,27 @@ function createForgottenRoomController({getState,isAuthenticated,send,makeId,now
   const OBJECT_PAD=.22,PLACE_REACH=150;
 
   let session='',answers=[],selected=null,sending=null,error='',stageKey='',raf=0,lastSecond=-1;
-  const imgs=new Map(),ratio=new Map();
+  const ratio=new Map();
+  const view=el('room-view'),track=el('room-track');
+  let centre=.45;
+  function showPosition(){
+    const width=view.scrollWidth;
+    if(!width)return;
+    const visible=view.clientWidth/width;
+    track.hidden=visible>=1;
+    if(track.hidden)return;
+    const offset=Math.max(0,Math.min(1-visible,view.scrollLeft/width));
+    centre=offset+visible/2;
+    track.firstElementChild.style.transform='translateX('+(100*offset)+'%) scaleX('+visible+')';
+  }
+  function frameRoom(){
+    if(!view.clientWidth)return;
+    view.scrollLeft=centre*view.scrollWidth-view.clientWidth/2;
+    showPosition();
+  }
+  view.addEventListener('scroll',showPosition,{passive:true});
+  if(window.ResizeObserver)new ResizeObserver(frameRoom).observe(view);
+  else window.addEventListener('resize',frameRoom);
 
   function reset(){document.body.classList.remove('fr-full');session='';answers=[];selected=null;sending=null;error='';stageKey='';cancelAnimationFrame(raf);raf=0;}
   function suspend(){cancelAnimationFrame(raf);raf=0;}
@@ -93,7 +113,7 @@ function createForgottenRoomController({getState,isAuthenticated,send,makeId,now
     el('room-watch-title').textContent=t[0];el('room-watch-note').textContent=t[1];
   }
   function buildStage(m){
-    const key=m.sessionId+':'+(m.objects||[]).map(o=>o.id+o.slot+o.rotated+o.variant+o.lit).join(',');if(key===stageKey)return;stageKey=key;
+    const key=m.sessionId+':'+m.background+':'+(m.objects||[]).map(o=>o.id+o.slot+o.rotated+o.variant+o.lit).join(',');if(key===stageKey)return;stageKey=key;
     const stage=el('room-stage');stage.replaceChildren();
     const back=document.createElement('img');back.className='room-bg';back.alt='';back.decoding='async';back.src=bg(m);stage.append(back);
     for(const p of m.places){const d=document.createElement('span');d.className='room-place';d.dataset.slot=p.id;
@@ -102,9 +122,9 @@ function createForgottenRoomController({getState,isAuthenticated,send,makeId,now
     for(const o of m.objects||[]){const p=places.get(o.slot);if(!p)continue;
       const i=document.createElement('img');i.className='room-obj';i.alt=o.name;i.decoding='async';i.draggable=false;i.dataset.slot=o.slot;
       if(o.light&&o.lit)i.classList.add('lit');
-      i.onload=()=>{ratio.set(i.getAttribute('src'),i.naturalWidth/i.naturalHeight);place(i,o,p);};i.src=art(o);place(i,o,p);stage.append(i);imgs.set(o.slot,i);}
+      i.onload=()=>{ratio.set(i.getAttribute('src'),i.naturalWidth/i.naturalHeight);place(i,o,p);};i.src=art(o);place(i,o,p);stage.append(i);}
     // start centred on the room's busiest middle
-    requestAnimationFrame(()=>{const v=el('room-view');v.scrollLeft=(v.scrollWidth-v.clientWidth)*.45;});
+    centre=.45;requestAnimationFrame(frameRoom);
   }
   /** Same pose as the host: FLIP faces the other way, TOPPLE lies on its side (the image keeps its upright size, turned 90°). */
   function place(i,o,p){const b=box(o,p);
@@ -131,8 +151,10 @@ function createForgottenRoomController({getState,isAuthenticated,send,makeId,now
   function tick(){
     const m=mini();if(!m||!['ANSWER_PHASE','OBSERVATION','CHANGED_ROOM'].includes(m.phase)){raf=0;return;}
     const left=Math.max(0,(m.phaseEndsAt-now())/1000),total=Math.max(1,(m.phaseEndsAt-m.phaseStartedAt)/1000),sec=Math.ceil(left);
-    const ring=el('room-ring');ring.style.setProperty('--f',(left/total).toFixed(3));ring.dataset.urgent=String(sec<=5);el('room-sec').textContent=String(sec);
-    if(sec!==lastSecond){lastSecond=sec;if(sec<=5&&sec>0)try{navigator.vibrate?.(18);}catch{}}
+    const ring=el('room-ring'),fraction=Math.min(1,left/total).toFixed(2);
+    if(ring.style.getPropertyValue('--f')!==fraction)ring.style.setProperty('--f',fraction);
+    if(sec!==lastSecond){
+      ring.dataset.urgent=String(sec<=5);el('room-sec').textContent=String(sec);lastSecond=sec;if(sec<=5&&sec>0)try{navigator.vibrate?.(18);}catch{}}
     raf=requestAnimationFrame(tick);
   }
 
