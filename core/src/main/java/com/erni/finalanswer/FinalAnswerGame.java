@@ -382,7 +382,7 @@ public class FinalAnswerGame extends Game {
             setScreen(scoreScreen);return;
         }
         if(balanceScreen!=null){balanceScreen.dispose();balanceScreen=null;}
-        var board=new com.erni.finalanswer.screens.BalanceScreen(realtime.snapshot(),"ru".equals(getSettings().language()),()->{
+        var board=new com.erni.finalanswer.screens.BalanceScreen(realtime.snapshot(),"ru".equals(getSettings().language()),getSettings().reducedMotion(),()->{
             if(balanceScreen==null)return;var b=balanceScreen;balanceScreen=null;if(getScreen()==b)showRoomLobby();b.dispose();});
         balanceScreen=board;setScreen(board);
     }

@@ -18,12 +18,25 @@ public final class BalancePreview {
         String json="{\"players\":[{\"name\":\"Тыква\",\"characterId\":\"pumpkin\",\"souls\":40},{\"name\":\"Skelly\",\"characterId\":\"skeleton\",\"souls\":120},"
             +"{\"name\":\"Призрак\",\"characterId\":\"ghost\",\"souls\":0},{\"name\":\"Доктор\",\"characterId\":\"plague_doctor\",\"souls\":75},"
             +"{\"name\":\"Граф\",\"characterId\":\"dracula\",\"souls\":40},{\"name\":\"Вуду\",\"characterId\":\"voodoo\",\"souls\":10}]}";
+        var sample=JsonParser.parseString(json).getAsJsonObject();
+        boolean stress="1".equals(System.getenv("FA_BAL_STRESS"));
+        if(stress){
+            var players=sample.getAsJsonArray("players");
+            players.add(JsonParser.parseString("{\"name\":\"Очень длинное имя участника комнаты\",\"characterId\":\"puppeteer\",\"souls\":121}"));
+            players.add(JsonParser.parseString("{\"name\":\"Zombie\",\"characterId\":\"zombie\",\"souls\":12345678901}"));
+        }
         new Lwjgl3Application(new Game(){
             float t;
-            void open(){setScreen(new BalanceScreen(JsonParser.parseString(json).getAsJsonObject(),true,this::open));}
+            void open(){
+                var previous=getScreen();
+                setScreen(new BalanceScreen(sample,true,"1".equals(System.getenv("FA_BAL_REDUCED")),this::open));
+                if(previous!=null)previous.dispose();
+            }
+            @Override public void dispose(){getScreen().dispose();}
             @Override public void create(){open();}
-            @Override public void render(){super.render();t+=Gdx.graphics.getDeltaTime();
-                if(!capture.isEmpty()&&t>4.5f){Pixmap p=ScreenUtils.getFrameBufferPixmap(0,0,Gdx.graphics.getBackBufferWidth(),Gdx.graphics.getBackBufferHeight());
+            @Override public void render(){if(capture.isEmpty()){super.render();return;}
+                getScreen().render(1f/60);t+=1f/60;
+                if(!capture.isEmpty()&&t>5f){Pixmap p=ScreenUtils.getFrameBufferPixmap(0,0,Gdx.graphics.getBackBufferWidth(),Gdx.graphics.getBackBufferHeight());
                     var px=p.getPixels();for(int i=3;i<px.limit();i+=4)px.put(i,(byte)255);PixmapIO.writePNG(Gdx.files.absolute(capture),p,-1,true);p.dispose();Gdx.app.exit();}}
         },c);
     }
