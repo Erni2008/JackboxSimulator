@@ -110,7 +110,7 @@ public final class PlayCheck extends FinalAnswerGame {
             case 9 -> {
                 advance(.22);capture("clock-closed");
                 for(int i=0;i<4;i++)check(answer(i).getColor().a==1,"No reveal during clock closure");
-                advance(.49);check(clock().state()==ClockTimeline.State.FINISHED,"Clock falls offscreen");
+                advance(RoundTiming.CLOCK_EXIT_SECONDS-.22+.001);check(clock().state()==ClockTimeline.State.FINISHED,"Clock falls offscreen");
                 advance(.15);check(answer(0).getColor().a>0&&answer(0).getColor().a<1,"Wrong options fade");
                 check(answer(1).getScaleX()>1&&answer(1).getScaleX()<1.4,"Correct group grows smoothly");capture("reveal-mid");
                 key(Input.Keys.P);float alpha=answer(0).getColor().a;advance(2);
@@ -129,7 +129,13 @@ public final class PlayCheck extends FinalAnswerGame {
                 check(clock().state()==ClockTimeline.State.WAITING&&clock().angleDegrees()==120,"Clock reset");
                 for(int i=0;i<4;i++)check(!answer(i).isVisible() && answer(i).getScaleX()<=1,"Next round clears result transforms");
                 check(background().isActiveForQuestion(),"Room background retained for question two");
-                advance(15);key(Input.Keys.SPACE);advance(1);check(!background().isActiveForQuestion()&&background().visibility()==0,"Later room fades to black");
+                advance(15);key(Input.Keys.SPACE);advance(1);
+                check(round().number()==3,"Third question starts the second floor");
+                for(int step=0;step<600 && (boolean)field(play,"roundDeferred");step++)advance(1.0/30);
+                check(!(boolean)field(play,"roundDeferred"),"Elevator completes before question playback");
+                boolean loaded=background().floorTexture(2)!=null;
+                check(background().isActiveForQuestion()==loaded&&background().visibility()==(loaded?1:0),
+                    "Show the second floor when installed, otherwise fade to black");
             }
             case 11 -> {
                 question().prepare(new Question("stress","W".repeat(240),List.of("A","B","C","D"),0),1600,900,false);

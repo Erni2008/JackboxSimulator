@@ -21,6 +21,12 @@ public final class AnswerView extends Group {
     private BitmapFontCache textCache;
     private final Rectangle numberBounds = new Rectangle(), textBounds = new Rectangle();
     private final int index;
+    private float reveal,glint;
+    private final Color numberInk=Color.valueOf(NUMBER_COLOR),textInk=Color.valueOf(TEXT_COLOR);
+    private final Color ink=new Color();
+    private static final Color GILT=new Color(1f,.77f,.32f,1);
+    private static final Color IVORY=new Color(1f,.95f,.8f,1);
+    private static final Color RUST=new Color(.73f,.37f,.29f,1);
     private float centerX, centerY, viewportWidth, viewportHeight, tilt;
 
     public AnswerView(int index, BitmapFont numberFont, BitmapFont displayFont, BitmapFont fallbackFont) {
@@ -75,6 +81,9 @@ public final class AnswerView extends Group {
             (float) Math.min(1, resultSeconds / RoundTiming.CORRECT_GROW_SECONDS));
         float fade = resultSeconds < 0 ? 0 : Interpolation.smoother.apply(
             (float) Math.min(1, resultSeconds / RoundTiming.WRONG_FADE_SECONDS));
+        // Use the authoritative reveal clock. No hint of correctness during the countdown.
+        reveal=correct?grow:-fade;
+        glint=correct&&!reducedMotion?4*grow*(1-grow):0;
         float alpha = intro * (correct ? 1 : 1 - fade);
         getColor().a = alpha;
         setVisible(alpha > 0);
@@ -88,7 +97,11 @@ public final class AnswerView extends Group {
             x += (MathUtils.clamp(centerX, viewportWidth * .035f + halfW, viewportWidth * .965f - halfW) - centerX) * grow;
             y += (MathUtils.clamp(centerY, viewportHeight * .09f + halfH, viewportHeight * .655f - halfH) - centerY) * grow;
         }
-        if (!reducedMotion) y -= 10 * (1 - intro) + (correct ? 0 : 9 * fade);
+        if (!reducedMotion) {
+            float direction=(index&1)==0?1:-1;
+            x+=direction*(18*(1-intro)+(correct?0:26*fade));
+            y-=10*(1-intro)+(correct?0:16*fade);
+        }
         setPosition(x - getWidth() / 2, y - getHeight() / 2);
     }
 
@@ -120,7 +133,23 @@ public final class AnswerView extends Group {
         float saved = batch.getPackedColor();
         applyTransform(batch, computeTransform());
         float alpha = parentAlpha * getColor().a;
-        numberCache.setAlphas(alpha); textCache.setAlphas(alpha);
+        if(glint>0){
+            // Short amber rim behind the original glyphs; no extra font textures.
+            float offset=2+3*glint;
+            ink.set(GILT).a=.34f*alpha*glint;
+            numberCache.setColors(ink);
+            numberCache.translate(-offset,0);
+            numberCache.draw(batch);
+            numberCache.translate(2*offset,0);
+            numberCache.draw(batch);
+            numberCache.translate(-offset,0);
+        }
+        ink.set(numberInk).lerp(reveal<0?RUST:GILT,Math.abs(reveal)).lerp(IVORY,glint);
+        ink.a=alpha;
+        numberCache.setColors(ink);
+        ink.set(textInk).lerp(reveal<0?RUST:IVORY,Math.abs(reveal));
+        ink.a=alpha;
+        textCache.setColors(ink);
         numberCache.draw(batch); textCache.draw(batch);
         resetTransform(batch);
         batch.setPackedColor(saved);
