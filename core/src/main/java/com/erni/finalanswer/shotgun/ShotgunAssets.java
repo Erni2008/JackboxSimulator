@@ -28,7 +28,9 @@ public final class ShotgunAssets implements Disposable {
         try{
             byte[] source=Gdx.files.internal(config.body.asset).readBytes();
             String hash=java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(source));
-            if(!hash.equals(config.preparation.sourceSha256))throw new IllegalArgumentException("BODY checksum differs; authored preparation refused");
+            // Both approved exports share byte-identical vertex and index buffers.
+            if(!hash.equals(config.preparation.sourceSha256) && !hash.equals(config.preparation.optimizedSourceSha256))
+                throw new IllegalArgumentException("BODY checksum differs; authored preparation refused");
             SceneAsset body=load(config.body.asset),bolt=load(config.bolt.asset);
             if(body==null||bolt==null)throw new IllegalArgumentException("BODY/BOLT source unavailable");
             var model=ShotgunBodyPreparation.prepare(new com.badlogic.gdx.graphics.g3d.ModelInstance(body.scene.model),bolt.scene.model.materials.first(),config.preparation);

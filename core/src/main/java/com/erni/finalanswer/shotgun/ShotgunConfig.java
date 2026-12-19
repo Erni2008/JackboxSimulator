@@ -20,6 +20,7 @@ public final class ShotgunConfig {
     public static final class Preparation {
         public boolean enabled;
         public String sourceSha256="";
+        public String optimizedSourceSha256="";
         public float[] portMin={-.01f,.164f,.001f},portMax={.145f,.213f,.06f};
         public float[] guideMin={.158f,.132f,-.028f},guideMax={.583f,.185f,.028f};
         public float maxPortAreaFraction=.12f;
