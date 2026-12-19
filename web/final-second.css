@@ -77,3 +77,33 @@ body[data-view=fsec] main{max-width:none}
 @keyframes fsec-speed-in{0%{opacity:0;transform:translate(-50%,5px) scale(.97)}14%,80%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(-50%,-3px) scale(1)}}
 @media(max-aspect-ratio:1/1){.fsec[data-task=SPEED_SHIFT] .fsec-title{font-size:11px}.fsec[data-task=SPEED_SHIFT] .fsec-task{font-size:10px}.fsec[data-task=SPEED_SHIFT] .fsec-target{font-size:1.55cqw}.fsec[data-task=SPEED_SHIFT] .fsec-target b{font-size:3.8cqw}.fsec[data-task=SPEED_SHIFT] .fsec-stop::after{font-size:1.65cqw}.fsec[data-task=SPEED_SHIFT] .fsec-note{font-size:11px;min-height:40px}.fsec-speed-cue{font-size:11px;padding:4px 10px;top:52.5%}}
 @media(prefers-reduced-motion:reduce){.fsec-speed-cue{animation:none}}
+
+/* Smoked glass and warm reflections from the armed switch. */
+.fsec-display::after {
+  inset:7% 3%;opacity:.8;border-radius:12% / 28%;
+  background:linear-gradient(165deg,#fff1ce1f,transparent 25% 60%,#ff71450a 61%,transparent 85%),
+    repeating-linear-gradient(0deg,#0002 0 1px,transparent 1px 4px);
+  box-shadow:inset 0 3px 8px #000b,inset 0 -1px #ffae6e33;
+}
+.fsec[data-mode=run] .fsec-display::before {
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse,#ff310912,transparent 72%);
+}
+.fsec-brand::after {
+  content:"";display:block;width:min(48%,240px);height:1px;margin:8px auto 0;
+  background:linear-gradient(90deg,transparent,#ae7643,#ffdfa5,#ae7643,transparent);
+}
+.fsec-note {overflow-wrap:anywhere;min-width:0}
+.fsec-stop:focus-visible {outline:3px solid #ffe6af;outline-offset:3px}
+@media(max-aspect-ratio:1/1){
+  .fsec-machine {width:min(190vw,134svh)}
+  .fsec-brand {top:max(4svh,env(safe-area-inset-top))}
+  .fsec-guidance {gap:10px;bottom:max(3svh,env(safe-area-inset-bottom))}
+  .fsec-note {min-height:44px;padding:8px 10px}
+}
+@media(max-height:700px) and (min-aspect-ratio:1/1){
+  .fsec-brand {top:max(6px,env(safe-area-inset-top))}
+  .fsec-brand::after {display:none}
+  .fsec-machine {width:min(100vw,158svh)}
+  .fsec-guidance {bottom:max(6px,env(safe-area-inset-bottom));gap:4px}
+}
