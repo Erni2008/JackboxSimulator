@@ -49,13 +49,13 @@ final class RaceSession {
 
     RaceSession(Format format, int map, long startAt, Collection<Map.Entry<String, Boolean>> roster, Random rnd) {
         this.format = format; this.map = map; this.startAt = startAt; this.rnd = rnd;
-        this.limitMs = map == 4 ? CFG.cryptLimitMs : CFG.limitMs;
+        this.limitMs = map == 5 ? 90_000 : map == 4 ? CFG.cryptLimitMs : CFG.limitMs;
         for (var e : roster) players.put(e.getKey(), new P(e.getKey(), !e.getValue()));
         int alive = aliveCount();
         seats = Math.max(1, (int) Math.ceil(alive * CFG.seatsRatio)); if (alive <= 1) seats = Math.max(1, alive);
         quotas[0] = Math.max(1, (int) Math.ceil(alive * .75)); quotas[1] = Math.max(1, Math.min(quotas[0] - 1, (int) Math.ceil(alive * .5))); quotas[2] = Math.max(1, Math.min(quotas[1] - 1, (int) Math.ceil(alive * .25)));
         if (format == Format.LAST_CHANCE) for (P p : players.values()) p.deadline = startAt + CFG.chanceBaseMs;
-        sparkPlanned = players.values().stream().anyMatch(p -> p.ghostAtStart) && rnd.nextDouble() < CFG.sparkChance;
+        sparkPlanned = map != 5 && players.values().stream().anyMatch(p -> p.ghostAtStart) && rnd.nextDouble() < CFG.sparkChance;
         if (sparkPlanned) sparkAt = startAt + 15_000 + (long) (rnd.nextDouble() * limitMs * (CFG.sparkLatestFraction - .1));
         event("START", "", Map.of("format", format.name()));
     }

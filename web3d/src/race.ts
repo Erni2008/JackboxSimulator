@@ -1,9 +1,10 @@
+import {Dropper} from './games/race/dropper';
 import {RaceApp, CHARACTERS, NAMES, SKIN} from './games/race/race';
 import {TRIALS} from './games/race/course';
-import {t as lx} from './games/race/i18n';
+import {LANG,t as lx} from './games/race/i18n';
 const q = new URLSearchParams(location.search);
 const pick = document.getElementById('pick')!, load = document.getElementById('loading')!, fill = document.getElementById('load-fill')!;
-let map = [1, 2, 3, 4].includes(Number(q.get('map'))) ? Number(q.get('map')) : 1;
+let map = [1, 2, 3, 4, 5].includes(Number(q.get('map'))) ? Number(q.get('map')) : 1;
 
 /** Online: the phone (or the host's big screen with ?host=1) joins the room race over the existing /ws envelope. */
 function online() {
@@ -13,7 +14,7 @@ function online() {
     else try {cred = JSON.parse(sessionStorage.getItem('finalanswer-session') || 'null');} catch {}}
   if (!cred?.code || !cred?.token) {document.querySelector('#loading h2')!.textContent = 'Нет сессии комнаты — вернитесь в игру'; return;}
   pick.hidden = true; load.hidden = false; document.body.classList.add('playing');
-  let app: RaceApp | null = null, offset = 0, raceId = '', ws: WebSocket, building = false;
+  let app: RaceApp | Dropper | null = null, offset = 0, raceId = '', ws: WebSocket, building = false;
   const serverNow = () => Date.now() + offset;
   const send = (type: string, payload: any) => {if (ws?.readyState === 1) ws.send(JSON.stringify({type, requestId: 'race_' + Math.random().toString(36).slice(2), payload}));};
   const onState = async (st: any) => {
@@ -22,11 +23,16 @@ function online() {
     if (building || raceId === st.race.id) return; building = true; raceId = st.race.id;
     const roster = (st.players || []).filter((p: any) => p.connectionStatus !== 'OFFLINE' || true).map((p: any) => ({id: p.id, name: p.nickname || p.name, char: p.characterId}));
     const me = roster.find((p: any) => p.id === st.selfId);
-    app = new RaceApp(document.getElementById('stage')!, me?.char || 'pumpkin', st.race.map, {roster, selfId: st.selfId, seed: st.race.seed, startAt: st.race.startAt, serverNow, send: (s, extra) => send('RACE_STATE', {roomCode: cred.code, s, ...(extra || {})}), spark: () => send('RACE_SPARK', {roomCode: cred.code}), spectator: !!st.host});
+    const net:NonNullable<RaceApp['net']> = {roster, selfId: st.selfId, seed: st.race.seed, startAt: st.race.startAt, serverNow, send: (s, extra) => send('RACE_STATE', {roomCode: cred.code, s, ...(extra || {})}), spark: () => send('RACE_SPARK', {roomCode: cred.code}), spectator: !!st.host};
+    const character=me?.char || 'pumpkin';
+    app = st.race.map===5 ? new Dropper(document.getElementById('stage')!,character,SKIN,net)
+      : new RaceApp(document.getElementById('stage')!, character, st.race.map,net);
     if (st.run) app.surv?.apply(st.run);
     await app.load(f => fill.style.width = `${Math.round(f * 100)}%`); if (st.run) {app.surv?.apply(st.run); if (app.surv) app.surv.pending = null;} load.hidden = true; app.start(); (window as any).__race = app;
-    const tap = document.getElementById('tap')!; tap.hidden = false; tap.onclick = () => {tap.hidden = true; app!.snd.unlock(); app!.snd.ambience(app!.course.theme);};
-    document.getElementById('intro-skip')!.onclick = () => {app!.introSkipped = true; document.getElementById('intro')!.hidden = true; app!.snd.voice('');};
+    if(app instanceof Dropper){if(st.runners)app.remote(st.runners);return;}
+    const race=app;
+    const tap = document.getElementById('tap')!; tap.hidden = false; tap.onclick = () => {tap.hidden = true; race.snd.unlock(); race.snd.ambience(race.course.theme);};
+    document.getElementById('intro-skip')!.onclick = () => {race.introSkipped = true; document.getElementById('intro')!.hidden = true; race.snd.voice('');};
     const again = document.getElementById('again')!; again.textContent = st.host ? 'В ЛОББИ' : 'ЖДЁМ ВЕДУЩЕГО'; if (!st.host) again.onclick = () => {};
   };
   if (q.get('host')) { // spectator: poll the race over HTTP (keeps the desktop host's socket untouched)
@@ -47,6 +53,13 @@ function online() {
 
 const go = async (ch: string) => {
   pick.hidden = true; load.hidden = false; document.body.classList.add('playing');
+  if(map===5){
+    const app=new Dropper(document.getElementById('stage')!,ch,SKIN);
+    await app.load(f=>fill.style.width=Math.round(f*100)+'%');
+    load.hidden=true;app.start();(window as any).__race=app;
+    document.getElementById('again')!.onclick=()=>location.assign('?map=5&char='+ch+'&lang='+LANG);
+    return;
+  }
   const app = new RaceApp(document.getElementById('stage')!, ch, map);
   await app.load(f => fill.style.width = `${Math.round(f * 100)}%`);
   {const ln = (window as any).__laneName?.(); if (ln) {const tag = document.createElement('div'); tag.id = 'lane-tag'; tag.textContent = ln; document.body.appendChild(tag);}}
@@ -57,7 +70,7 @@ const go = async (ch: string) => {
 if (q.get('net') || q.get('host')) online();
 else if (q.get('char') && CHARACTERS.includes(q.get('char')!)) go(q.get('char')!);
 else for (const c of CHARACTERS) {const b = document.createElement('button'); b.innerHTML = `<img src="portraits/${c}.png" alt=""><span>${NAMES[c]}</span>`; b.onclick = () => go(c); document.getElementById('roster')!.appendChild(b);}
-for (const b of document.querySelectorAll<HTMLButtonElement>('#maps button')) {b.classList.toggle('on', Number(b.dataset.map) === map); b.onclick = () => {map = Number(b.dataset.map); document.querySelectorAll('#maps button').forEach(x => x.classList.toggle('on', x === b));};}
+for (const b of document.querySelectorAll<HTMLButtonElement>('#maps button')) {b.classList.toggle('on', Number(b.dataset.map) === map); b.onclick = () => {map = Number(b.dataset.map);document.body.classList.toggle('drop-picked',map===5); document.querySelectorAll('#maps button').forEach(x => x.classList.toggle('on', x === b));};}
 // test a single lane: pick it like the map (or ?t=N in the address); the choice goes into the URL the race reads
 const LANES: [string, string][] = [['Мельница','Windmill'],['Мясорубка','Meat grinder'],['Верх-низ','High-low'],['Провалы','Gaps'],['Узкие балки','Narrow beams'],['Маятники','Pendulums'],['Плоты','Rafts'],['Обвал пола','Crumbling floor'],['Трясина','Quagmire'],['Тараны','Rams'],['Батуты','Trampolines'],['Люки','Trapdoors'],['Транспортёр','Conveyor'],['Огненный пол','Fire floor'],['Молоты','Hammers'],['Змейка','Zigzag'],['Скат с бочками','Barrel ramp'],['Дождь с неба','Sky rain'],['Лабиринт','Maze'],['Ложные стены','Fake walls'],['Порталы','Portals'],['Гигантские шестерни','Giant gears'],['Смертельные ворота','Deadly gates'],['Ветряной коридор','Wind corridor'],['Катящийся валун','Rolling boulder'],['Переворачивающаяся комната','Tilting room'],['Крюки','Hooks'],['Ложный мост','False bridge'],['Безумные вагонетки','Mad minecarts']];
 {
@@ -72,3 +85,5 @@ const LANES: [string, string][] = [['Мельница','Windmill'],['Мясор�
   (window as any).__laneName = () => lane ? `${lane} · ${lx(LANES[lane - 1][0], LANES[lane - 1][1])}` : '';
 }
 for (const b of document.querySelectorAll<HTMLButtonElement>('#skins button')) {b.classList.toggle('on', b.dataset.skin === SKIN); b.onclick = () => {try {localStorage.setItem('race-skin', b.dataset.skin!);} catch {} location.reload();};}
+
+document.body.classList.toggle('drop-picked',map===5);

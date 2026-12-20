@@ -149,6 +149,15 @@ public final class CageLobbyScreen extends ScreenAdapter {
         // CURSED RACE: 3D obstacle race on every phone; the host's big screen follows the leader in the browser
         // one entry like every other mode: the server picks the map (4 worlds) and the survival format at random
         modes.add(new Mode(Localization.tr("ПРОКЛЯТЫЙ ЗАБЕГ", "CURSED RUN"),Localization.tr("2–8 игроков · случайная карта и формат выживания · призраки ищут Искру жизни", "2–8 players · random map and survival format · ghosts hunt the Life Spark"),null,()->{var rt=game.getRealtime();if(rt!=null&&rt.connected())rt.send("OPEN_WEB_GAME",java.util.Map.of("game","race"));var room=game.getActiveRoom();String base=game.getHosting().apiUrl().replaceAll("/+$","");if(room!=null)game.getWebView().open(base+"/race/?host=1&lang="+game.getTexts().getLanguage()+"&room="+room.code()+"#token="+room.token());}));
+        modes.add(new Mode(Localization.tr("ДРОППЕР · БЕЗДНА","DROPPER · THE ABYSS"),
+            Localization.tr("1–8 игроков · пролетите через 12 ворот за 90 секунд","1–8 players · dive through 12 gates in 90 seconds"),null,()->{
+                var rt=game.getRealtime();
+                var room=game.getActiveRoom();
+                if(room==null||!room.host()||room.players().isEmpty()||rt==null||!rt.connected())return;
+                rt.send("OPEN_WEB_GAME",java.util.Map.of("game","race","map",5));
+                String base=game.getHosting().apiUrl().replaceAll("/+$","");
+                game.getWebView().open(base+"/race/?host=1&lang="+game.getTexts().getLanguage()+"&room="+room.code()+"#token="+room.token());
+            }));
         for(String[] d:new String[][]{{"EASY",Localization.tr("ЛЁГКИЙ", "EASY"),Localization.tr("90 / 60 / 60 с · одна поломка · без помех", "90 / 60 / 60 s · one breakdown · no interference")},{"NORMAL",Localization.tr("СРЕДНИЙ", "MEDIUM"),Localization.tr("60 / 45 / 45 с · стандартные правила", "60 / 45 / 45 s · standard rules")},{"HARD",Localization.tr("СЛОЖНЫЙ", "HARD"),Localization.tr("45 / 35 / 35 с · двойные поломки · всегда скачок", "45 / 35 / 35 s · double breakdowns · always a jolt")}})
             modes.add(new Mode(Localization.tr("АДСКАЯ КЛЕТКА · ", "HELL CAGE · ")+d[1],d[2]+Localization.tr(" · телефоны переключатся в клетку", " · phones switch to the cage"),null,()->{var rt=game.getRealtime();if(rt!=null&&rt.connected())rt.send("OPEN_WEB_GAME",java.util.Map.of("game","broken-elevator","difficulty",d[0]));var room=game.getActiveRoom();String base=game.getHosting().apiUrl().replaceAll("/+$","");game.getWebView().open(room!=null?base+"/hell-cage-host/?lang="+game.getTexts().getLanguage()+"&room="+room.code()+"#token="+room.token():base+"/broken-elevator-manual/?lang="+game.getTexts().getLanguage()+"&diff="+d[0].toLowerCase());}));
         Image modePlaque = new Image(com.erni.finalanswer.ui.lobby.LobbyPlaque.drawable()); modePlaque.setBounds(630, 166, 1140, 104); stage.addActor(modePlaque);

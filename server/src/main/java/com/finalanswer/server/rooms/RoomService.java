@@ -193,12 +193,13 @@ public final class RoomService {
             requireHost(member);String id=Protocol.string(data,"game");
             if(!Set.of("broken-elevator","race").contains(id))throw new Failure(400,"INVALID_WEB_GAME");
             if(id.equals("race")){
-                int map=data.has("map")?data.get("map").getAsInt():1+random.nextInt(4);if(map<1||map>4)throw new Failure(400,"INVALID_RACE_MAP");
+                int map=data.has("map")?data.get("map").getAsInt():1+random.nextInt(4);if(map<1||map>5)throw new Failure(400,"INVALID_RACE_MAP");
                 room.raceMap=map;room.raceSeed=1+random.nextInt(999_999_999);
                 room.race.clear();room.raceScored=false;room.raceEndedAt=0;room.webGameAt=now();
                 var formats=new ArrayList<>(List.of(RaceSession.Format.values()));if(map==4)formats.retainAll(RaceSession.CRYPT_OK);
+                if(map==5)formats.retainAll(List.of(RaceSession.Format.DEATH_RUN));
                 RaceSession.Format fmt;try{fmt=data.has("format")?RaceSession.Format.valueOf(Protocol.string(data,"format")):formats.get(random.nextInt(formats.size()));}catch(RuntimeException e){throw new Failure(400,"INVALID_RACE_FORMAT");}
-                room.raceStart=now()+12_000+RaceSession.introDuration(fmt); // load allowance + measured speech + countdown
+                room.raceStart=now()+(map==5?10_000:12_000+RaceSession.introDuration(fmt)); // load allowance + measured speech + countdown
                 if(!formats.contains(fmt))throw new Failure(400,"RACE_FORMAT_NOT_SUPPORTED_ON_MAP");
                 List<Map.Entry<String,Boolean>> roster=new ArrayList<>();for(Member m:room.members.values())if(!m.left)roster.add(Map.entry(m.id,m.alive));
                 if(Boolean.getBoolean("race.qa")&&data.has("startInMs"))room.raceStart=now()+data.get("startInMs").getAsLong();
@@ -1264,7 +1265,14 @@ public final class RoomService {
         double[] v=new double[10];
         try{var a=data.getAsJsonArray("s");if(a==null||a.size()!=10)throw new IllegalArgumentException();for(int i=0;i<10;i++){double d=a.get(i).getAsDouble();if(!Double.isFinite(d)||Math.abs(d)>100_000)throw new IllegalArgumentException();v[i]=d;}}
         catch(RuntimeException bad){throw new Failure(400,"INVALID_RACE_STATE");}
-        room.race.put(member.id,v);long t=now();boolean changed=false;
+        long t=now();
+        if(room.raceMap==5){
+            if(room.raceSession==null||room.raceSession.ended||t<room.raceStart)return;
+            // Dropper depth is carried in the existing race Z channel.
+            if(Math.abs(v[0])>6||Math.abs(v[1])>6||v[2]<0||v[2]>208||v[5]<0||v[5]>2
+                ||v[2]>(t-room.raceStart)*.015+1||v[5]*64>v[2]||v[7]>0&&(v[2]<208||v[5]!=2))return;
+        }
+        room.race.put(member.id,v);boolean changed=false;
         var rs=room.raceSession;
         if(rs!=null){
             if(rs.checkpoints==null&&data.has("c")&&data.has("f")){try{var c=data.getAsJsonArray("c");double[] cps=new double[c.size()];for(int i=0;i<cps.length;i++)cps[i]=c.get(i).getAsDouble();rs.course(cps,data.get("f").getAsDouble());}catch(RuntimeException ignored){}}
