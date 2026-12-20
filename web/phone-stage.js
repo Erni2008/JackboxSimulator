@@ -50,21 +50,22 @@
   hero.addEventListener('pointerleave',()=>setTarget(0,0));
   // one light loop: only while the lobby is on screen and the tab is visible; it touches the DOM only when the cage's
   // yaw frame changes (no per-frame style writes)
+  const quiet=()=>calm||body.dataset.reducedMotion==='true'||body.dataset.effects==='false';
   let running=false;
-  const loop=()=>{if(body.dataset.view!=='waiting'||document.hidden){running=false;return;}
+  const loop=()=>{if(quiet()){turn(0);running=false;return;}if(body.dataset.view!=='waiting'||document.hidden){running=false;return;}
     gx+=(tx-gx)*.08;gy+=(ty-gy)*.08;turn(performance.now());requestAnimationFrame(loop);};
-  const wake=()=>{if(calm||running||body.dataset.view!=='waiting'||document.hidden)return;running=true;requestAnimationFrame(loop);};
+  const wake=()=>{if(quiet()||running||body.dataset.view!=='waiting'||document.hidden)return;running=true;requestAnimationFrame(loop);};
   document.addEventListener('visibilitychange',wake);
 
   // ---------- tap: the character jumps, sparks fly ----------
   const poke=()=>{stage.classList.add('poked');hero.classList.remove('jump');void hero.offsetWidth;hero.classList.add('jump');
     try{navigator.vibrate?.(18);}catch{} try{FA_SFX.tap();}catch{}
-    if(calm)return;burst.replaceChildren();for(let k=0;k<14;k++){const s=document.createElement('i');const a=Math.random()*Math.PI*2,v=50+Math.random()*90;
+    if(quiet())return;burst.replaceChildren();for(let k=0;k<14;k++){const s=document.createElement('i');const a=Math.random()*Math.PI*2,v=50+Math.random()*90;
       s.style.setProperty('--dx',(Math.cos(a)*v).toFixed(0)+'px');s.style.setProperty('--dy',(Math.sin(a)*v-60).toFixed(0)+'px');burst.append(s);}};
-  hero.addEventListener('click',poke);hero.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')poke();});
+  hero.addEventListener('click',poke);hero.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)poke();}});
 
   // ---------- paint from the controller state ----------
-  let last='',lastChar='';const seen=new Set();
+  let last='',lastChar='',lastRoster='';const seen=new Set();
   function paint(){
     if(typeof state==='undefined'||!state||body.dataset.view!=='waiting')return;
     const guests=(state.players||[]).filter(p=>!p.host),self=guests.find(p=>p.id===state.selfId);
@@ -74,6 +75,7 @@
     if(key===last)return;last=key;
     stage.querySelector('.ps-room small').textContent=T('КОМНАТА','ROOM');stage.querySelector('.ps-room b').textContent=state.code||'';
     stage.querySelector('.ps-count b').textContent=guests.length;stage.querySelector('.ps-count small').textContent='/ '+(state.maxPlayers||8);
+    hero.setAttribute('aria-label',T('Встряхнуть клетку','Shake the cage'));
     const nm=self?.name||'';const pb=stage.querySelector('.ps-plate b');pb.textContent=nm;pb.style.fontSize=nm.length>12?'clamp(12px,3.2vw,15px)':nm.length>8?'clamp(13px,3.8vw,17px)':'';
     stage.querySelector('.ps-role').textContent=ch&&NAMES[ch]?T(NAMES[ch][0],NAMES[ch][1]):'';
     stage.querySelector('.ps-rostertitle span').textContent=T('ИГРОКИ В КОМНАТЕ','PLAYERS IN THE ROOM');
@@ -82,6 +84,9 @@
     stage.querySelector('.ps-hint').textContent=state.intro?T('Смотри на главный экран','Watch the main screen'):T('Нажми на клетку, чтобы встряхнуть её','Tap the cage to rattle it');
     // roster: everyone, you first; new arrivals pop in
     const order=[...guests].sort((a,b)=>(b.id===state.selfId)-(a.id===state.selfId));
+    const rosterKey=JSON.stringify([state.code,state.maxPlayers,state.selfId,order.map(p=>[p.id,p.name,p.connectionStatus,p.characterId])]);
+    if(rosterKey===lastRoster)return;
+    lastRoster=rosterKey;
     roster.replaceChildren();
     for(const p of order){const li=document.createElement('li');li.className='ps-guest';
       if(p.id===state.selfId)li.classList.add('me');if(p.connectionStatus!=='ONLINE')li.classList.add('away');

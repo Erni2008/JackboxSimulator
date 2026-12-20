@@ -120,3 +120,63 @@ body.ps-on[data-view="waiting"] #waiting-screen::before{content:"";position:fixe
 @keyframes ps-ring{0%{transform:scale(.9);opacity:.9}100%{transform:scale(1.25);opacity:0}}
 @keyframes ps-pop{from{opacity:0;transform:scale(.3) translateY(14px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.ps-lobby *{animation:none!important}}
+
+/* Roster and cage share the screen even with all eight seats occupied. */
+html body.ps-on[data-view=waiting] main{max-width:1060px!important;width:100%!important;padding:0!important;margin:auto!important}
+.ps-plate b{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.ps-lobby .ps-status{white-space:normal;line-height:1.35;text-align:center;text-wrap:balance}
+.ps-lobby .ps-hint{max-height:none;line-height:1.35}
+.ps-lobby .ps-role{text-align:center;letter-spacing:.23em}
+.ps-lobby .ps-hero{width:min(64vw,270px,max(174px,calc((100dvh - 380px)*.76)));min-height:0;max-height:none}
+.ps-hero:focus-visible{outline:2px solid #d6aa73;outline-offset:3px}
+.ps-lobby .ps-guest.away{opacity:.7}
+.ps-lobby .ps-guest.away span{text-decoration:line-through}
+.ps-lobby .ps-guest.away img{border:2px dashed #ceac82}
+@media(max-height:700px){
+  .ps-lobby .ps-guest img,.ps-lobby .ps-guest i{width:36px;height:36px}
+  .ps-lobby .ps-guest.me::after{width:44px;height:44px;margin-left:-22px}
+  .ps-lobby .ps-statusbox{margin-top:7px;padding:7px 8px;gap:3px}
+  .ps-lobby .ps-rostertitle{margin:8px 0;letter-spacing:.13em;font-size:10px}
+  .ps-lobby .ps-hero{margin-top:18px}
+  .ps-lobby .ps-top{padding:5px 12px}
+  .ps-lobby .ps-roster{row-gap:8px}
+}
+@media(min-width:540px) and (orientation:landscape){
+  body.ps-on[data-view=waiting]{background-image:linear-gradient(#0b070876,#0b0708db),url('/ui/join/bg_wide.jpg')!important}
+  html body.ps-on[data-view=waiting] #waiting-screen>#ps-lobby.ps-lobby.ps-lobby{
+    display:grid!important;grid-template-columns:42% minmax(0,1fr);grid-template-rows:auto auto auto auto;
+    align-content:center;justify-items:center;gap:0 4%;max-width:980px;padding:4px 8px 10px;
+  }
+  .ps-lobby .ps-hero{grid-area:1/1/4/2;width:min(34vw,52dvh,310px);margin:0;align-self:end}
+  .ps-lobby .ps-role{grid-area:4/1;align-self:start;margin:0;font-size:11px}
+  .ps-lobby .ps-top{grid-area:1/2}
+  .ps-lobby .ps-statusbox{grid-area:2/2}
+  .ps-lobby .ps-rostertitle{grid-area:3/2}
+  .ps-lobby .ps-roster{grid-area:4/2}
+}
+body:is([data-reduced-motion=true],[data-effects=false]) .ps-lobby *{animation:none!important;transition:none!important}
+.ps-lobby .ps-top{white-space:nowrap;gap:8px}
+.ps-lobby .ps-room b{letter-spacing:.14em;font-size:19px}
+.ps-lobby .ps-room small,.ps-lobby .ps-count small{letter-spacing:.12em;font-size:10px}
+@media(max-height:700px){
+  .ps-lobby .ps-logo{width:125px;margin:0 auto 3px}
+  .ps-lobby .ps-status{letter-spacing:.04em}
+}
+@media(max-height:600px),(orientation:landscape) and (min-width:540px){
+  .ps-lobby .ps-logo{display:none}
+}
+@media(orientation:landscape) and (min-width:540px){
+  .ps-lobby .ps-hero{width:min(34vw,42dvh,310px)}
+}
+.ps-lobby .ps-roster{
+  box-sizing:border-box;padding:10px 4px 6px;border-radius:6px;
+  background:linear-gradient(90deg,transparent,#10090ae0 12% 88%,transparent);
+  border-block:1px solid #c894582e;
+}
+.ps-lobby .ps-guest span{letter-spacing:.03em;text-shadow:0 1px 3px #000}
+@media(max-height:600px){
+  .ps-lobby .ps-hint{font-size:11px}
+  .ps-lobby .ps-statusbox{margin-top:4px;padding-block:5px}
+  .ps-lobby .ps-plate{padding-inline:13px}
+  .ps-lobby .ps-plate b{font-size:13px!important}
+}
