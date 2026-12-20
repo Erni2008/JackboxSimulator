@@ -1,3 +1,6 @@
+import {resumeCup} from './games/race/cup';
+import {specials} from './games/race/trials';
+import {modePicker} from './games/race/challenges';
 import {showroom} from './games/race/showroom';
 import {Dropper} from './games/race/dropper';
 import {RaceApp, CHARACTERS, NAMES, SKIN} from './games/race/race';
@@ -52,7 +55,11 @@ function online() {
   connect(); setInterval(() => send('PING', {roomCode: cred.code}), 8000);
 }
 
+let launching=false;
 const go = async (ch: string) => {
+  if(launching)return;
+  launching=true;
+  try {
   pick.hidden = true; load.hidden = false; document.body.classList.add('playing');
   if(map===5){
     const app=new Dropper(document.getElementById('stage')!,ch,SKIN);
@@ -66,28 +73,73 @@ const go = async (ch: string) => {
   {const ln = (window as any).__laneName?.(); if (ln) {const tag = document.createElement('div'); tag.id = 'lane-tag'; tag.textContent = ln; document.body.appendChild(tag);}}
   load.hidden = true; app.snd.unlock(); app.snd.ambience(app.course.theme); app.start(); (window as any).__race = app;
   document.getElementById('intro-skip')!.onclick = () => {app.introSkipped = true; app.snd.voice('');};
-  document.getElementById('again')!.onclick = () => location.reload();
+  const again=document.getElementById('again')!;
+  const choose=document.createElement('button');
+  choose.id='choose-race';choose.textContent=lx('Выбор героя','Choose runner');
+  const controls=document.createElement('footer');
+  again.replaceWith(controls);controls.append(choose,again);
+  function restart(replay:boolean) {
+    const url=new URL(location.href);
+    if(replay) url.searchParams.set('char',ch); else url.searchParams.delete('char');
+    if(!replay)for(const key of ['series','round','scores'])url.searchParams.delete(key);
+    if(app.course.only){
+      if(replay)url.searchParams.set('seed',String(app.course.courseSeed));
+      else url.searchParams.delete('seed');
+    }
+    url.searchParams.set('map',String(map));
+    url.searchParams.delete('z');url.searchParams.delete('introAt');
+    location.replace(url.href);
+  }
+  if(app.course.only)again.textContent=lx('ПОВТОР ПОЛОСЫ','RETRY LANE');
+  again.onclick=()=>restart(true);
+  choose.onclick=()=>restart(false);
+  }catch(error){
+    console.error('Race start failed',error);
+    load.hidden=false;
+    const message=document.createElement('h2');
+    message.textContent=lx('Не удалось загрузить трассу','Could not load the course');
+    const retry=document.createElement('button');
+    retry.textContent=lx('Повторить загрузку','Retry');
+    retry.onclick=()=>{
+      const u=new URL(location.href);
+      u.searchParams.set('char',ch);u.searchParams.set('map',String(map));
+      location.replace(u);
+    };
+    const back=document.createElement('button');
+    back.textContent=lx('В меню','Back to menu');
+    back.onclick=()=>location.replace(location.pathname+'?lang='+lx('ru','en'));
+    load.replaceChildren(message,retry,back);
+  }
 };
 if (q.get('net') || q.get('host')) online();
 else if (q.get('char') && CHARACTERS.includes(q.get('char')!)) go(q.get('char')!);
 else for (const c of CHARACTERS) {const b = document.createElement('button'); b.innerHTML = `<img src="gallery/${SKIN}-${c}.webp" alt=""><span>${NAMES[c]}</span>`; const portrait=b.querySelector('img')!;
   portrait.onerror=()=>{portrait.onerror=null;portrait.src='portraits/'+c+'.png';};
   b.onclick = () => go(c); document.getElementById('roster')!.appendChild(b);}
-for (const b of document.querySelectorAll<HTMLButtonElement>('#maps button')) {b.classList.toggle('on', Number(b.dataset.map) === map); b.onclick = () => {map = Number(b.dataset.map);document.body.classList.toggle('drop-picked',map===5); document.querySelectorAll('#maps button').forEach(x => x.classList.toggle('on', x === b));};}
+for (const b of document.querySelectorAll<HTMLButtonElement>('#maps button')) {b.classList.toggle('on', Number(b.dataset.map) === map); b.setAttribute('aria-pressed',String(Number(b.dataset.map)===map)); b.onclick = () => {map = Number(b.dataset.map); document.body.classList.toggle("drop-picked",map===5); document.querySelectorAll('#maps button').forEach(x => {x.classList.toggle('on', x === b);x.setAttribute('aria-pressed',String(x===b));});};}
 // test a single lane: pick it like the map (or ?t=N in the address); the choice goes into the URL the race reads
 const LANES: [string, string][] = [['Мельница','Windmill'],['Мясорубка','Meat grinder'],['Верх-низ','High-low'],['Провалы','Gaps'],['Узкие балки','Narrow beams'],['Маятники','Pendulums'],['Плоты','Rafts'],['Обвал пола','Crumbling floor'],['Трясина','Quagmire'],['Тараны','Rams'],['Батуты','Trampolines'],['Люки','Trapdoors'],['Транспортёр','Conveyor'],['Огненный пол','Fire floor'],['Молоты','Hammers'],['Змейка','Zigzag'],['Скат с бочками','Barrel ramp'],['Дождь с неба','Sky rain'],['Лабиринт','Maze'],['Ложные стены','Fake walls'],['Порталы','Portals'],['Гигантские шестерни','Giant gears'],['Смертельные ворота','Deadly gates'],['Ветряной коридор','Wind corridor'],['Катящийся валун','Rolling boulder'],['Переворачивающаяся комната','Tilting room'],['Крюки','Hooks'],['Ложный мост','False bridge'],['Безумные вагонетки','Mad minecarts']];
 {
   const tq = q.get('t'); let lane = tq ? (Number(tq) || TRIALS.indexOf(tq) + 1) : 0; if (!(lane >= 1 && lane <= TRIALS.length)) lane = 0;
   const box = document.createElement('div'); box.id = 'lanes';
-  const all = [`<button data-lane="0" class="all"><b>${lx('Вся трасса','Full course')}</b></button>`].concat(LANES.slice(0, TRIALS.length).map((n, i) => `<button data-lane="${i + 1}"><i>${i + 1}</i><b>${lx(n[0], n[1])}</b></button>`));
-  box.innerHTML = `<span>${lx('Полоса','Lane')}</span><div>${all.join('')}</div>`;
+  const select = document.createElement('select');
+  select.setAttribute('aria-label',lx('Полоса','Lane'));
+  select.add(new Option(lx('Вся трасса','Full course'),'0'));
+  LANES.slice(0, TRIALS.length).forEach(([ru,en],i) =>
+    select.add(new Option(`${i+1} · ${lx(ru,en)}`,String(i+1))));
+  Object.values(specials).forEach(([name],i)=>select.add(new Option((LANES.length+i+1)+' · '+name,String(LANES.length+i+1))));
+  select.value = String(lane);
+  select.onchange = () => {
+    lane = Number(select.value);
+    const url = new URL(location.href);
+    if (lane) url.searchParams.set('t', String(lane)); else url.searchParams.delete('t');
+    history.replaceState(null, '', url);
+  };
+  box.append(select);modePicker(box,select);resumeCup(box,CHARACTERS);
   document.getElementById('maps')!.after(box);
-  const mark = () => box.querySelectorAll<HTMLButtonElement>('button').forEach(x => x.classList.toggle('on', Number(x.dataset.lane) === lane));
-  box.querySelectorAll<HTMLButtonElement>('button').forEach(x => x.onclick = () => {lane = Number(x.dataset.lane); const u = new URL(location.href); if (lane) u.searchParams.set('t', String(lane)); else u.searchParams.delete('t'); history.replaceState(null, '', u); mark();});
-  mark();
-  (window as any).__laneName = () => lane ? `${lane} · ${lx(LANES[lane - 1][0], LANES[lane - 1][1])}` : '';
+  (window as any).__laneName = () => lane ? `${lane} · ${(LANES[lane-1]?lx(LANES[lane - 1][0], LANES[lane - 1][1]):Object.values(specials)[lane-LANES.length-1][0])}` : '';
 }
 for (const b of document.querySelectorAll<HTMLButtonElement>('#skins button')) {b.classList.toggle('on', b.dataset.skin === SKIN); b.onclick = () => {try {localStorage.setItem('race-skin', b.dataset.skin!);} catch {} location.reload();};}
 
 document.body.classList.toggle('drop-picked',map===5);
-if(!pick.hidden)showroom(CHARACTERS,NAMES,SKIN,go);
+if (!pick.hidden) showroom(CHARACTERS,NAMES,SKIN,go);

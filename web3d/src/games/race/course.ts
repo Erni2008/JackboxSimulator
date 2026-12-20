@@ -1,3 +1,4 @@
+import {Circuit,cupRoutes,specials,type Trial} from './trials';
 import {t as lx} from './i18n';
 import {stoneAt, STONE_INTERVAL, type StoneTrack, type StoneBody} from './rolling-stone';
 // Obstacle race course + physics. The course is assembled from a library of sections, shuffled by a seed, so every
@@ -63,12 +64,12 @@ const LOOK: Record<Theme, Look> = {
   manor: {main: 'floor', alt: 'flag', thin: 'floor', land: 'flag', crumble: 'floor'},
   crypt: {main: 'flag', alt: 'flag', thin: 'floor', land: 'flag', crumble: 'flag'},
 };
-export const SECTION_NAMES: Record<string, string> = {gears: lx('Гигантские шестерни', 'Giant Gears'), gates: lx('Смертельные ворота', 'Deadly Gates'), wind: lx('Ветряной коридор', 'Wind Tunnel'), chase: lx('Катящийся валун', 'Rolling Boulder'), tilt: lx('Переворачивающаяся комната', 'Tilting Room'), hooks: lx('Крюки', 'Hooks'), falsebridge: lx('Ложный мост', 'False Bridge'), minecarts: lx('Безумные вагонетки', 'Crazy Minecarts'), spinner: lx('Мельница', 'The Mill'), gaps: lx('Провалы', 'Gaps'), pendulums: lx('Маятники', 'Pendulums'), rafts: lx('Плоты', 'Rafts'), crumble: lx('Обвал пола', 'Collapsing Floor'),
+export const SECTION_NAMES: Record<string, string> = {...Object.fromEntries(Object.entries(specials).map(([k,v])=>[k,v[0]])),gears: lx('Гигантские шестерни', 'Giant Gears'), gates: lx('Смертельные ворота', 'Deadly Gates'), wind: lx('Ветряной коридор', 'Wind Tunnel'), chase: lx('Катящийся валун', 'Rolling Boulder'), tilt: lx('Переворачивающаяся комната', 'Tilting Room'), hooks: lx('Крюки', 'Hooks'), falsebridge: lx('Ложный мост', 'False Bridge'), minecarts: lx('Безумные вагонетки', 'Crazy Minecarts'), spinner: lx('Мельница', 'The Mill'), gaps: lx('Провалы', 'Gaps'), pendulums: lx('Маятники', 'Pendulums'), rafts: lx('Плоты', 'Rafts'), crumble: lx('Обвал пола', 'Collapsing Floor'),
   sink: lx('Трясина', 'Quagmire'), pushers: lx('Тараны', 'Battering Rams'), pads: lx('Батуты', 'Jump Pads'), traps: lx('Люки', 'Trapdoors'), conveyor: lx('Транспортёр', 'Conveyor'), flames: lx('Огненный пол', 'Fire Floor'), gauntlet: lx('Мясорубка', 'Meat Grinder'), highlow: lx('Верх-низ', 'High & Low'), hammers: lx('Молоты', 'Hammers'), beams: lx('Узкие балки', 'Narrow Beams'), zigzag: lx('Змейка', 'Zigzag'), maze: lx('Лабиринт', 'Labyrinth'), fakewalls: lx('Ложные стены', 'False Walls'), portals: lx('Порталы', 'Portals'), ramp: lx('Скат', 'The Ramp'), rain: lx('Дождь с неба', 'Sky Rain'),};
 
-/** All 29 trials, numbered for ?t=N test runs. */
+/** All trials, numbered for ?t=N test runs. */
 export const TRIALS = ['spinner', 'gauntlet', 'highlow', 'gaps', 'beams', 'pendulums', 'rafts', 'crumble', 'sink', 'pushers', 'pads', 'traps', 'conveyor', 'flames', 'hammers', 'zigzag', 'ramp', 'rain', 'maze', 'fakewalls', 'portals',
-  'gears', 'gates', 'wind', 'chase', 'tilt', 'hooks', 'falsebridge', 'minecarts'];
+  'gears', 'gates', 'wind', 'chase', 'tilt', 'hooks', 'falsebridge', 'minecarts',...Object.keys(specials)];
 
 function gearGap(g: Gear, dx: number, dz: number) {
   const relative = Math.atan2(dz, dx) - g.angle;
@@ -86,7 +87,8 @@ export class Course {
   private boulderTimer = 1.2; private nextPick = -1; rampWarn = false; private seed = 7; private fallTimer = 0; private fallSeed = 99; private fallId = 0;
   private look: Look; private z = 0; private y = 0; private rs: number;
 
-  constructor(public map = 1, public courseSeed = 1, public only = '') {
+  circuit?:Circuit;
+  constructor(public map = 1, public courseSeed = 1, public only = '', public cup=false) {
     this.theme = map === 4 ? 'crypt' : map === 3 ? 'manor' : map === 2 ? 'graveyard' : 'cliffs';
     this.deathY = this.theme === 'manor' || this.theme === 'crypt' ? -6 : this.theme === 'graveyard' ? -2.4 : DEATH_Y;
     this.look = LOOK[this.theme]; this.rs = (courseSeed >>> 0) || 1;
@@ -118,9 +120,17 @@ export class Course {
     else {order = [pool[0], fresh[0], pool[1], fresh[1], 'ramp', pool[2], fresh[2], pool[3]]; order.push(this.theme === 'manor' ? 'pads' : 'rain');}
     // never the same trial twice in a row
     for (let i = 1; i < order.length; i++) if (order[i] === order[i - 1]) {const j = order.findIndex((o, k) => k > i && o !== order[i]); if (j > 0) [order[i], order[j]] = [order[j], order[i]];}
+    if(this.cup)order=cupRoutes[this.map-1];
     if (this.only) order = [this.only];
     for (const name of order) {
-      const z0 = this.z; (this as any)['s_' + name](); this.sections.push({name, z0, z1: this.z});
+      const z0 = this.z;
+      if(Object.hasOwn(specials,name)){
+        this.circuit=new Circuit(name as Trial,this.z,this.y);
+        this.add(-4.5,4.5,this.z,this.z+36,this.y,this.y,this.look.main);
+        this.room(this.z,this.z+36,5.4,8);
+        this.z+=36;
+      }else (this as any)['s_' + name]();
+      this.sections.push({name, z0, z1: this.z});
       this.add(-6, 6, this.z, this.z + 6, this.y, this.y, L.land).land = true; this.room(this.z, this.z + 6, 6.6, 8, false); this.checkpoints.push(this.z + 2.5); this.z += 6;
     }
     this.separateLogs();
@@ -350,7 +360,7 @@ export class Course {
   sectionAt(z: number) {return this.sections.find(s => z >= s.z0 && z < s.z1);}
 
   step(dt: number) {
-    this.time += dt; const t0 = this.time;
+    this.time += dt; const t0 = this.time;this.circuit?.update(t0);
     for (const b of this.blocks) {
       b.lastOffX = b.offX; b.lastOffY = b.offY;
       if (b.liftAmp) b.offY = b.liftAmp * Math.sin(Math.PI * 2 * t0 / b.liftPeriod + b.liftPhase);
@@ -540,6 +550,10 @@ export class Course {
     for (let i = this.checkpoints.length - 1; i >= 0; i--) if (r.z >= this.checkpoints[i] && r.ground?.land) {r.checkpoint = Math.max(r.checkpoint, i); break;}
     r.safe = Math.max(0, r.safe - dt); r.airT = r.ground ? 0 : r.airT + dt;
     if (r.y < this.deathY || (r.airT > 4.5 && r.hook < 0)) this.respawn(r); // fell, or wedged in the air for 4.5 s
+    if(this.circuit?.impact(r)&&r.safe<=0&&r.stun<=0){
+      this.hit(r,0,5.7,-6.8);
+      r.safe=.95;
+    }
     r.progress = Math.max(r.progress, r.z);
     if (r.z >= this.finishZ && r.ground && !r.finished) {r.finished = true; r.finishTime = this.time;}
   }
@@ -549,6 +563,14 @@ export class Course {
   /** Bot: run the centreline (ride rafts), jump at steps, gaps, logs, barriers and barrels. */
   think(r: Runner, dt: number) {
     r.botCool -= dt; let tx = ((r.slot % 5) - 2) * .9;
+    // Approach each hub off-centre. Vary the approach after a failed pass.
+    for(const beam of this.sweepers){
+      if(beam.z-r.z>12||beam.z-r.z< -3)continue;
+      if(beam.x===0){
+        const lane=(r.slot+r.falls)%4;
+        tx=(lane%2?1:-1)*(1.85+Math.floor(lane/2)*1.25);
+      }else if(Math.abs(tx-beam.x)<1.55)tx=beam.x-Math.sign(beam.x)*1.95;
+    }
     if (r.ground?.driftAmp) tx = (r.ground.x0 + r.ground.x1) / 2 + r.ground.offX;
     for (const b of this.blocks) if (b.driftAmp && b.z0 > r.z && b.z0 - r.z < 2.5) tx = (b.x0 + b.x1) / 2 + b.offX;
     for (const p of this.pads) if (p.z > r.z && p.z - r.z < 6) tx = p.x;
@@ -573,10 +595,30 @@ export class Course {
     for (const m of this.mazePaths) if (r.x > m.box[0] - 1 && r.x < m.box[1] + 1 && r.z > m.box[2] && r.z < m.box[3]) {
       let best = 0, bd = 1e9; m.path.forEach(([px, pz], i) => {const d = Math.hypot(px - r.x, pz - r.z); if (d < bd) {bd = d; best = i;}});
       const [nx, nz] = m.path[Math.min(m.path.length - 1, best + (bd < 1.1 ? 1 : 0))]; const dx = nx - r.x, dz = nz - r.z, l = Math.hypot(dx, dz) || 1; r.inX = dx / l; r.inZ = dz / l;}
-    for (const fw of this.fakeWalls) if (r.z > fw.z - 3.5 && r.z < fw.z + .2) {const st = r as any; if (st.fwZ !== fw.z) {st.fwZ = fw.z; st.try = Math.floor(Math.random() * fw.slots.length); st.stuck = 0;}
+    for (const fw of this.fakeWalls) if (r.z > fw.z - 3.5 && r.z < fw.z + .2) {const st = r as any; if (st.fwZ !== fw.z) {st.fwZ = fw.z; st.probeAt=this.time; st.try = Math.floor(Math.random() * fw.slots.length); st.stuck = 0;}
+      if(this.time-st.probeAt>2.1+r.slot*.08){
+        st.try++;st.probeAt=this.time;st.stuck=0;
+      }
       const sx = fw.slots[st.try % fw.slots.length]; r.inX = clamp((sx - r.x) * 1.2, -1, 1); r.inZ = Math.abs(sx - r.x) < .6 ? 1 : .25;
-      if (r.z > fw.z - .9 && Math.abs(r.vz) < .5) {st.stuck += dt; if (st.stuck > .35) {st.try++; st.stuck = 0;}} break;}
-        {const near = this.portals.filter(p => p.kind !== 'far' || true).filter(p => Math.abs(p.z - (r.z + 4)) < 4.5 && Math.abs(p.z - r.z) < 8 && p.z > r.z); if (near.length >= 3 && !this.mazePaths.some(m => r.z > m.box[2] && r.z < m.box[3])) {const pick = near[(r.slot * 7 + Math.floor(this.time / 9)) % near.length]; r.inX = clamp((pick.x - r.x) * .8, -1, 1);}}
+      // Back away from a blocked seam before trying another door.
+      if(Math.abs(sx-r.x)>.52 && r.z>fw.z-.95)r.inZ=-.6;
+      if(r.z>fw.z-.9 && Math.abs(sx-r.x)<.52 && Math.abs(r.vz)<.5){
+        st.stuck+=dt;
+        if(st.stuck>.28){st.try++;st.probeAt=this.time;st.stuck=0;}
+      }else st.stuck=0;
+      break;}
+    // A bump can push a runner behind the portal line. Return to the
+    // opening rather than trying to run through the solid wall behind it.
+    if(this.portals.length>=3&&!this.mazePaths.some(m=>r.z>m.box[2]&&r.z<m.box[3])){
+      const row=this.portals.filter(p=>r.z>p.z-8&&r.z<p.z+3);
+      if(row.length>=3){
+        const pick=row[(r.slot*7+Math.floor(this.time/9))%row.length];
+        const gap=pick.z-r.z;
+        r.inX=clamp((pick.x-r.x)*.94,-1,1);
+        if(gap<0)r.inZ=-.83;
+        else if(gap<2.8&&Math.abs(pick.x-r.x)>.78)r.inZ=.15;
+      }
+    }
     let want = false, veto = false, support = false; const ahead = r.z + 1.3, here = r.ground ? top(r.ground, r.z) : r.y;
     for (const b of this.blocks) {if (b.gone || b.wall) continue; if (r.x >= b.x0 + b.offX && r.x <= b.x1 + b.offX && ahead >= b.z0 && ahead <= b.z1) {support = true; if (top(b, ahead) > here + .35) want = true;}}
     let edge = false; if (!support && !this.pads.some(p => Math.abs(p.z - r.z) < 2.5)) { // gap ahead: take off at the lip, not 1.3 m early (early jumps chain into short landings)
@@ -585,11 +627,37 @@ export class Course {
       let next = 1e9, nEnd = 0; for (const b of this.blocks) if (!b.wall && !b.gone && !b.cart && r.x >= b.x0 + b.offX - .2 && r.x <= b.x1 + b.offX + .2 && b.z0 > r.z + .3 && b.z0 < next) {next = b.z0; nEnd = b.z1;}
       const land = next < 1e9 ? (next + Math.min(nEnd, next + 4)) / 2 : 1e9;
       if (edge || !r.ground || land - r.z <= 5.4) want = true;}
-    for (const s0 of this.sweepers) for (let arm = 0; arm < (s0.arms || 1); arm++) {const a = s0.angle + arm * Math.PI / (s0.arms || 1), ex = Math.cos(a) * s0.len, ez = Math.sin(a) * s0.len, t = clamp(((r.x - s0.x) * ex + (r.z - s0.z) * ez) / (ex * ex + ez * ez), -1, 1);
-      const lift = s0.y - here; if (Math.hypot(r.x - (s0.x + ex * t), r.z - (s0.z + ez * t)) < 1.7) {if (lift < 1.5) want = true; else if (lift < 3.4) {veto = true; if (r.vy > 0) r.holdJump = false;}}}
+    for(const beam of this.sweepers){
+      if(Math.abs(r.z-beam.z)>beam.len+4)continue;
+      const lift=beam.y-here;
+      if(lift<-.45||lift>3.4)continue;
+      const high=lift>=1.5;
+      const lead=high?.19:lift>.9?.29:.217;
+      const omega=(beam.angle-(beam.lastAngle??beam.angle))/Math.max(.001,dt);
+      const dx=r.x+r.vx*lead-beam.x,dz=r.z+r.vz*lead-beam.z;
+      const arms=beam.arms||1;
+      for(let arm=0;arm<arms;arm++){
+        const angle=beam.angle+omega*lead+arm*Math.PI/arms;
+        const x=Math.cos(angle),z=Math.sin(angle),along=clamp(dx*x+dz*z,-beam.len,beam.len);
+        if((dx-along*x)**2+(dz-along*z)**2>1.18**2)continue;
+        if(!high)want=true;
+        else{veto=true;if(r.vy>0)r.holdJump=false;}
+      }
+    }
     for (const b of this.boulders) {const dz = b.z - r.z, t = Math.abs(dz) / Math.max(1, Math.abs(b.vz)); if ((dz > 0 ? b.vz < 0 : b.vz > 1) && Math.abs(dz) < 3.2 && Math.abs(b.x + b.vx * t - r.x) < b.radius + .6) want = true;}
     for (const j of this.jets) if (j.state >= 1 && j.z > r.z && j.z - r.z < 2.2 && Math.abs(j.x - r.x) < j.r + .5) {r.inZ = .1; r.inX = Math.sign(r.x - j.x || 1);}
     for (const f of this.fallers) if (!f.landed && Math.abs(f.z - r.z - 1.5) < 2 && Math.abs(f.x - r.x) < f.r + .8) r.inX = Math.sign(r.x - f.x || 1);
+    // Stop outside the blade's sweep until the crossing window is clear.
+    for(const blade of this.pendulums){
+      const dz=blade.pz-r.z;
+      if(dz<1.88||dz>3.1||!r.ground)continue;
+      const eta=dz/8.2+Math.max(0,8.2-r.vz)/150;
+      for(const dtAhead of [-.125,0,.125]){
+        const theta=blade.amp*Math.sin(2*Math.PI*(this.time+eta+dtAhead)/blade.period+blade.phase);
+        if(Math.abs(blade.px+Math.sin(theta)*blade.len-r.x)<1.9){r.inZ=0;break;}
+      }
+    }
+    if(this.circuit?.steer(r))want=true;
     if (want && !(veto && support) && r.ground && r.botCool <= 0 && (edge || Math.random() < .55)) {r.jump = true; r.holdJump = true; r.botCool = .35;}
     if (r.ground && !want) r.holdJump = false;
   }
