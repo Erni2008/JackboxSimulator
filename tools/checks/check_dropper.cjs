@@ -18,7 +18,7 @@ const root=path.resolve(__dirname,'../../web');
     await page.goto('http://game.test/race/index.html?map=5&char=pumpkin&lang=ru');
     await page.waitForFunction(()=>window.__race,null,{timeout:8000});
     await page.evaluate(()=>{const a=__race;a.renderer.setAnimationLoop(null);a.localStart=0;a.previous=5000;});
-    assert(await page.evaluate(()=>{const a=__race;a.frame(a.previous+16);return a.platform.visible&&a.course.depth===0}));
+    assert(await page.evaluate(()=>{const a=__race;a.frame(a.previous+16);a.frame(a.previous+96000);return a.platform.visible&&a.course.depth===0&&document.querySelector("#dt").textContent==="1:30"}));
     await page.keyboard.press('Space');
     assert(await page.evaluate(()=>{const a=__race;a.frame(a.previous+16);return a.platform.position.y<0&&a.course.depth>0}));
     for(const [width,height] of [[844,390],[390,844],[1280,720]]){
@@ -73,6 +73,7 @@ const root=path.resolve(__dirname,'../../web');
       if(c.depth!==0||c.misses!==1)throw Error('Missing collision');
       for(let i=0;i<4000&&c.depth<207.7;i++){
         const g=c.gates[c.cleared];
+        a.previous+=1000/120;
         c.step(1/120,((g?.x??0)-c.x)*5,((g?.y??0)-c.y)*5);
         if(c.cleared===6&&c.misses===1){
           c.x=0;c.y=0;c.depth=c.gates[6].depth-2;c.step(1/120,0,0);
@@ -86,7 +87,13 @@ const root=path.resolve(__dirname,'../../web');
     assert.deepEqual(result,[208,12,2]);
     assert(await page.locator('#dend').isVisible());
     assert.equal(await page.locator('#dsummary span').count(),4);
-    if(process.env.ROOM_SHOTS)await page.screenshot({path:path.join(process.env.ROOM_SHOTS,'abyss-finish.jpg')});
+    assert(await page.evaluate(()=>Number(localStorage.getItem('abyss.best.v1.1'))>7));
+    await page.waitForTimeout(600);
+    for(const [width,height] of [[1280,720],[320,568],[568,320]]){
+      await page.setViewportSize({width,height});
+      assert(await page.locator('#dend').evaluate(el=>el.scrollWidth<=el.clientWidth&&el.scrollHeight<=el.clientHeight));
+      if(process.env.ROOM_SHOTS)await page.screenshot({path:path.join(process.env.ROOM_SHOTS,'abyss-finish-'+width+'.jpg')});
+    }
     await page.click('#drop-next');
     await page.waitForFunction(()=>window.__race?.course.level===2);
     await page.selectOption('#drop-level','3');

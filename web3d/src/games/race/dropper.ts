@@ -52,6 +52,7 @@ export class Dropper {
   private pointer=-1;
   private dragX=0; private dragY=0;
   private previous=0; private localStart=0; private nextReport=0;
+  private waiting=false;
   private done=false; private followed=''; private lastCount=-1;
   private reports:Record<string,number[]>={};
   private run:any;
@@ -64,9 +65,9 @@ export class Dropper {
     this.course=new DropCourse(net?.seed??[0,4731,28813,70347][level],!net&&query.has('practice'),level);
     document.body.classList.add('dropping');
     this.hud.id='drop';
-    this.hud.innerHTML=`<header><b>${t('БЕЗДНА','ABYSS')}</b><span id="dg"></span><strong id="dt"></strong></header>
-      <div id="dpath">${this.course.gates.map(()=>'<i></i>').join('')}</div>
-      <div id="dzone"></div><div id="dcombo"></div><div id="dnote" role="status"></div><footer><span id="dname"></span><span id="ddepth"></span></footer>
+    this.hud.innerHTML=`<header><b><svg aria-hidden="true" width="25" height="22" viewBox="0 0 26 22" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M1 2l12 9L25 2M5 13l8 6 8-6"/></svg>${t('БЕЗДНА','ABYSS')}</b><span id="dg"></span><strong id="dt"></strong></header>
+      <div id="dpath" aria-hidden="true">${this.course.gates.map(()=>'<i></i>').join('')}</div>
+      <div id="dzone"></div><div id="dcombo"></div><div id="dnote" role="status"></div><footer><span id="dname"></span><div id="dtrack"><i></i></div><span id="ddepth"></span></footer>
       <div id="dend" hidden><h2></h2><div id="dsummary"></div><ol></ol></div>`;
     document.body.append(this.hud);
     if(!net){
@@ -240,13 +241,21 @@ export class Dropper {
     }
   }
   start(){
-    this.localStart=performance.now()+4000;
+    this.waiting=!this.net&&!this.course.practice;
+    this.localStart=performance.now()+(this.waiting?0:4000);
     this.renderer.setAnimationLoop(time=>this.frame(time));
   }
   private frame(time:number){
     const dt=this.previous?Math.min(.1,(time-this.previous)/1000):0;
     this.previous=time;
     const c=this.course,n=this.net;
+    if(this.waiting){
+      if(this.jump||c.depth>0||this.dragX||this.dragY||
+        ['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].some(code=>this.keys.has(code))){
+        this.waiting=false;
+        this.localStart=time-dt*1000;
+      }else this.localStart=time;
+    }
     const elapsed=n?(n.serverNow()-n.startAt)/1000:(time-this.localStart)/1000;
     const left=Math.max(0,Math.ceil((this.run?.limitMs??90000)/1000-elapsed));
     if(this.run?.ended||(!n&&(left===0||c.depth===END))){this.end();return;}
@@ -300,16 +309,19 @@ export class Dropper {
       el('dcombo').classList.toggle('show',this.feedback>0);
     }
     const count=Math.ceil(-elapsed);
-    if(count>=0&&count<=3&&count!==this.lastCount){this.snd.countdown(count===0);this.lastCount=count;}
+    if(!this.waiting&&count>=0&&count<=3&&count!==this.lastCount){this.snd.countdown(count===0);this.lastCount=count;}
     const note=elapsed<0?(spectator?t('Следим за лидером','Following leader'):
       t('Облетай острова и попади в воду · свайп или WASD','Dodge islands and land in water · drag or WASD'))+' · '+count:
       c.depth===END?t('Финиш! Ждём остальных','Finished! Waiting for others'):
       c.pause>0?t('Удар! Возврат','Hit! Resetting'):
-      !spectator&&!c.practice&&!c.depth?t('Прыжок · касание или пробел','Jump · tap or Space'):
+      !spectator&&!c.practice&&!c.depth?(matchMedia('(pointer:coarse)').matches?t('Коснись и веди пальцем к воде','Touch and drag toward the water'):t('Пробел · прыжок     WASD · к воде','Space · jump     WASD · steer to water')):
       c.practice&&(c.cleared===4||c.cleared===8)&&c.depth-c.cleared*16<7?t('Чекпоинт','Checkpoint'):'';
     if(el('dnote').textContent!==note)el('dnote').textContent=note;
     write('dg',!spectator?Math.round(c.speed)+t(' м/с',' m/s'):c.cleared+' / '+COUNT);
-    write('dt',Math.min(90,left)+t(' с','s'));
+    const seconds=Math.min(90,left);
+    write('dt',Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'));
+    el('dt').classList.toggle('urgent',seconds<=10);
+    el('dtrack').firstElementChild!.setAttribute('style','transform:scaleX('+c.depth/END+')');
     write('ddepth',Math.floor(c.depth)+' / '+END+t(' м',' m'));
     const zone=c.level?c.level-1:c.checkpoint;
     const choosing=c.level>0&&c.depth===0&&!c.pause;
@@ -396,8 +408,9 @@ export class Dropper {
   private end(){
     this.renderer.setAnimationLoop(null);
     const panel=el('dend');panel.hidden=false;
+    this.hud.classList.add('finished');
     const won=this.net?['SAVED','GHOST_FINISHED'].includes(this.run?.players?.[this.net.selfId]?.status):this.course.depth===END;
-    panel.querySelector('h2')!.textContent=this.net?.spectator?t('Итоги спуска','Dive results'):won?t('В воду!','Splashdown!'):t('Время вышло','Time’s up');
+    panel.querySelector('h2')!.textContent=this.net?.spectator?t('Итоги спуска','Dive results'):won?t('Точное приземление','Splashdown'):t('Время вышло','Time’s up');
     if(!this.net?.spectator){
       const summary=el('dsummary');
       const c=this.course;
@@ -425,6 +438,19 @@ export class Dropper {
         list.append(row);
       }
     }else list.textContent=t('Пройдено участков ','Sections cleared ')+this.course.cleared+' / '+COUNT;
+    if(!this.net&&won&&this.finishSeconds){
+      const label=document.createElement('small');
+      label.textContent=this.titles[this.course.level-1];
+      try{
+        const key='abyss.best.v1.'+this.course.level+(this.course.practice?'.practice':'');
+        const record=Number(localStorage.getItem(key));
+        if(!record||record>this.finishSeconds){
+          localStorage.setItem(key,String(this.finishSeconds));
+          label.textContent+=t('  ·  Личный рекорд','  ·  Personal best');
+        }else label.textContent+=t('  ·  Рекорд ','  ·  Best ')+record.toFixed(2)+t(' с',' s');
+      }catch{}
+      panel.prepend(label);
+    }
     if(!this.net&&won){
       const current=this.course.level;
       if(current<3){
