@@ -58,9 +58,10 @@ try{credentials=JSON.parse(sessionStorage.getItem('finalanswer-session')||'null'
 {const m=/^#seat=([A-Za-z0-9_-]+)$/.exec(location.hash);if(m){try{const seat=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));if(seat.code&&seat.token)credentials={code:String(seat.code),token:String(seat.token),name:String(seat.name||'')};}catch{}history.replaceState(null,'',location.pathname);try{sessionStorage.setItem('finalanswer-session',JSON.stringify(credentials));}catch{}}}
 function id(){return Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(16)).join('');}
 function show(name){
+  if(!['question','result','ghost'].includes(name))window.FA_WATCH?.hide();
   if(currentScreen===name)return;
   if($('exit-dialog').open)$('exit-dialog').close();
-  if(currentScreen==='question')clearSubmission();
+  if(currentScreen==='question'){clearSubmission();document.body.dataset.urgent='false';}
   // Overlays are attached to the body, outside the screens that show() hides.
   window.FA_MODE_RULES?.dismiss();
   if(name!=='waiting')window.FA_ROUND_SCORE?.dismiss();
@@ -166,6 +167,7 @@ function handle(event){const payload=event.payload||{};heartbeatWatch.acknowledg
      (verificationId&&event.type==='STATE'&&event.requestId===verificationId))clearSubmission();
   if(authenticated){
     render();
+    window.FA_WATCH?.sync(state,currentScreen);
     if(currentScreen==='waiting')$('waiting-screen').dispatchEvent(new Event('lobbyupdate'));
     // Only accepted snapshots may bring up a card. A previous summary can
     // remain in every snapshot well into the next game.
@@ -257,8 +259,8 @@ function render(){
   }
   if(state.phase==='RESULTS'){
     // the verdict belongs to the host's screen: a phone never learns here whether it was right or how the others did
-    show('result');const result=state.results.find(r=>r.playerId===state.selfId);$('result-screen').dataset.outcome=result?.answeredInTime?'sealed':'timeout';
-    $('result-title').textContent=result?.answeredInTime?faT('Ответ отправлен', faT('Ответ отправлен', 'Answer sent')):faT('Время вышло', 'Time\'s up');
+    show('result');const result=state.results?.find(r=>r.playerId===state.selfId);$('result-screen').dataset.outcome=result?.answeredInTime?'sealed':'timeout';
+    $('result-title').textContent=result?.answeredInTime?faT('Ответ отправлен','Answer sent'):faT('Время вышло', 'Time\'s up');
     $('result-detail').textContent=result?.answeredInTime?faT('Ведущий раскрывает правду. Смотрите на общий экран.', 'The host reveals the truth. Watch the shared screen.'):faT('Ответ не дошёл до ведущего вовремя. Смотрите на общий экран.', 'No answer reached the host in time. Watch the shared screen.');
     $('correct-answer').textContent='';$('result-score').textContent=`QUESTION ${state.questionNumber} / ${state.questionCount}`;return;
   }
@@ -314,28 +316,32 @@ function renderLifeRoster(){
 }
 function updateButtons(){if(!state?.question)return;for(const button of $('answers').children){const index=Number(button.dataset.index);button.disabled=!authenticated||state.phase!=='ANSWERING'||state.hasSubmittedAnswer||pending!==null||now()>=state.deadline;button.classList.toggle('selected',index===(state.hasSubmittedAnswer?state.currentAnswer:pending));button.setAttribute('aria-pressed',String(index===(state.hasSubmittedAnswer?state.currentAnswer:pending)));button.classList.toggle('accepted',state.hasSubmittedAnswer&&index===state.currentAnswer);}}
 function updateClock(){if(currentScreen!=='question'||!state)return;
-  const view=questionPresentation(state,now());
-  const interaction=questionInteraction(state,now(),pending),panel=$('question-screen');
+  const time=now(),view=questionPresentation(state,time);
+  const interaction=questionInteraction(state,time,pending,view),panel=$('question-screen');
   if(panel.dataset.interaction!==interaction.kind){
     panel.dataset.interaction=interaction.kind;
+    $('answers').setAttribute('aria-busy',String(interaction.kind==='sending'));
     $('question-phase').textContent=interaction.label;
     panel.dataset.error='false';
     $('answer-status').textContent=interaction.kind==='sending'?faT('Ждём подтверждения…','Waiting for confirmation…'):
       interaction.kind==='waiting'?faT('Слушай вопрос ведущего','Listen to the host'):interaction.message;
     if(interaction.kind==='accepted')$('answer-receipt').querySelector('.receipt-label').textContent=faT('Ответ принят','Answer locked');
   }
-  $('answers').setAttribute('aria-busy',String(interaction.kind==='sending'));
-  $('timer').textContent=state.phase==='QUESTION_PRESENTATION'?'—':`${Math.ceil(view.remaining/1000)}s`;
+  const seconds=Math.ceil(view.remaining/1000);
+  const display=state.phase==='ANSWERING'?String(seconds):'—';
+  const timer=$('timer');
+  if(timer.textContent!==display)timer.textContent=display;
+  window.FA_QUIZ_RING?.(display,view.fraction,view.urgent&&!state.hasSubmittedAnswer);
   $('timer').classList.toggle('timer-warning',view.urgent);
   $('answer-clock-fill').style.transform=`scaleX(${view.fraction})`;
   $('answer-clock-fill').classList.toggle('urgent',view.urgent);
   const focusAccepted=!!view.receipt&&$('answer-receipt').hidden&&$('answers').contains(document.activeElement);
-  $('answer-receipt').hidden=!view.receipt;
+  if($('answer-receipt').hidden===!!view.receipt)$('answer-receipt').hidden=!view.receipt;
   if(focusAccepted)$('answer-receipt').focus({preventScroll:true});
-  $('question-screen').dataset.answerAccepted=String(!!view.receipt);
+  if(panel.dataset.answerAccepted!==String(!!view.receipt))panel.dataset.answerAccepted=String(!!view.receipt);
   // Do not replace accepted text on every timer tick (screen readers and selection).
   if($('answer-receipt-value').textContent!==view.receipt)$('answer-receipt-value').textContent=view.receipt;
-  if(view.remaining===0)updateButtons();
+  if(view.remaining===0&&$('answers').querySelector('button:enabled'))updateButtons();
 }
 function submit(index){
   if(!authenticated||currentScreen!=='question'||state.phase!=='ANSWERING'||
@@ -477,7 +483,7 @@ document.addEventListener('visibilitychange',()=>{
 window.addEventListener('offline',()=>{if(!credentials||stopped)return;
   if(authenticated||$('disconnected-screen').dataset.signal==='connecting')dropSocket();
   else waitForNetwork();});
-setInterval(()=>{if(currentScreen==='breach')systemBreach.tick();updateReconnect();if(currentScreen==='waiting'&&state?.phase==='STARTING')render();updateClock();if(currentScreen==='suspicion')suspicion.tick();if(currentScreen==='impostor')impostor.tick();if(currentScreen==='final')finalVoting.tick();},100);
+setInterval(()=>{if(currentScreen==='breach')systemBreach.tick();updateReconnect();if(currentScreen==='waiting'&&state?.phase==='STARTING')render();if(state?.phase==='ANSWERING'&&!document.hidden)updateClock();if(currentScreen==='suspicion')suspicion.tick();if(currentScreen==='impostor')impostor.tick();if(currentScreen==='final')finalVoting.tick();},100);
 if(credentials?.code&&credentials?.token)connect();else show('join');
 
 // QR links carry only the public room code; nickname/password still require the normal join flow.

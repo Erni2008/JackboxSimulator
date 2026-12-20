@@ -48,7 +48,7 @@ const root=path.resolve(__dirname,'../../server/build/resources/main/web');
     async function visible(selector,count){
       const boxes=await page.locator(selector).evaluateAll(nodes=>nodes.map(n=>{
         const r=n.getBoundingClientRect();
-        return r.width>0&&r.height>0&&r.left>=0&&r.top>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1&&(n.matches('.g-ring')||n.scrollWidth<=n.clientWidth+1);
+        return r.width>0&&r.height>0&&r.left>=0&&r.top>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1&&(n.matches('.g-ring,.pd-hero')||n.scrollWidth<=n.clientWidth+1);
       }));
       assert.deepEqual(boxes,Array(count).fill(true),selector+' '+page.viewportSize().width);
     }
@@ -60,16 +60,44 @@ const root=path.resolve(__dirname,'../../server/build/resources/main/web');
       if(process.env.ROOM_SHOTS)await page.screenshot({path:path.join(process.env.ROOM_SHOTS,'quiz-'+width+'.jpg')});
     }
     await page.setViewportSize({width:568,height:320});
+    await page.evaluate(()=>handle({type:'STATE',payload:{...state,deadline:state.serverTime+4900}}));
+    assert.equal(await page.locator('.g-ring b').textContent(),'5');
+    assert.equal(await page.locator('body').getAttribute('data-urgent'),'true');
     await page.locator('#answers button').nth(1).click();
     await visible('#answer-status',1);
     await visible('#answers button',4);
     await page.evaluate(()=>handle({type:'ANSWER_ACCEPTED',payload:{...state,revision:3,hasSubmittedAnswer:true,currentAnswer:1}}));
+    assert.equal(await page.locator('body').getAttribute('data-urgent'),'false');
     for(const [width,height] of [[568,320],[320,568],[1366,768]]){
       await page.setViewportSize({width,height});
       await visible('#answer-receipt,#answer-receipt-value',2);
       assert.equal(await page.locator('#answers').isVisible(),false);
       if(process.env.ROOM_SHOTS)await page.screenshot({path:path.join(process.env.ROOM_SHOTS,'locked-'+width+'.jpg')});
     }
+    await page.evaluate(()=>{
+      window.quiz={...state,phase:'REVEALING',questionNumber:4,currentAnswer:0,
+        question:{...state.question,id:'next',answers:['Северный Ледовитый океан и его окраинные моря','B','C','D']}};
+      handle({type:'AUTHENTICATED',payload:{...quiz,revision:4}});
+    });
+    assert.equal(await page.locator('.pd-body').evaluate(n=>getComputedStyle(n).animationName),'none');
+    const answer=page.locator('.pd-ans b');
+    assert.equal(await answer.textContent(),'01 · Северный Ледовитый океан и его окраинные моря');
+    for(const [width,height] of [[320,568],[568,320],[390,844],[844,390],[1366,768]]){
+      await page.setViewportSize({width,height});
+      await visible('.pd-head,.pd-hero,.pd-plate,.pd-ans,.pd-wait',5);
+      if(process.env.ROOM_SHOTS)await page.screenshot({path:path.join(process.env.ROOM_SHOTS,'reveal-'+width+'.jpg')});
+    }
+    await page.evaluate(()=>handle({type:'STATE',payload:{...quiz,revision:5,phase:'RESULTS',results:[{playerId:'self',selectedAnswer:-1,answeredInTime:false}]}}));
+    assert.equal(await answer.textContent(),'—');
+    await page.evaluate(()=>handle({type:'STATE',payload:{...quiz,revision:6,phase:'QUESTION_PRESENTATION',hasSubmittedAnswer:false,currentAnswer:-1}}));
+    assert.equal(await page.locator('#pd').isVisible(),false);
+    assert.equal(await page.locator('.g-ring b').textContent(),'—');
+    await page.evaluate(()=>{
+      handle({type:'STATE',payload:{...quiz,revision:7}});
+      handle({type:'ROOM_CLOSED',payload:{reason:'HOST_CLOSED_ROOM'}});
+    });
+    assert.equal(await page.locator('#pd').isVisible(),false);
+    assert(await page.locator('#join-screen').isVisible());
     assert.deepEqual(errors,[]);
     console.log('PASS: quiz controls, submission and verified receipt');
   }finally{await browser.close()}

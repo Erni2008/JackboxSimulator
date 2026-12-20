@@ -53,8 +53,7 @@ function questionPresentation(state,time) {
 }
 
 /** Local feedback never claims server acceptance from a pending tap. */
-function questionInteraction(state,time,pending=null) {
-  const view=questionPresentation(state,time);
+function questionInteraction(state,time,pending=null,view=questionPresentation(state,time)) {
   if(view.receipt)return {kind:'accepted',label:'ANSWER LOCKED',message:'ANSWER SUBMITTED. Your choice is final.'};
   if(state?.phase==='QUESTION_PRESENTATION')return {kind:'waiting',label:'LISTEN CLOSELY',message:'Listen to the question. Answers unlock together when the host finishes presenting.'};
   if(pending!==null)return {kind:'sending',label:'AWAITING CONFIRMATION',message:'Sending your answer. Waiting for confirmation from the server…'};

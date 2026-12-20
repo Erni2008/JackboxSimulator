@@ -49,20 +49,17 @@
   const ring=document.createElement('div');ring.className='g-ring';ring.setAttribute('aria-hidden','true');
   ring.innerHTML='<svg viewBox="0 0 40 40"><circle class="rim" cx="20" cy="20" r="19.3"/><circle class="bg" cx="20" cy="20" r="16"/><circle class="fg" cx="20" cy="20" r="16" pathLength="100"/></svg><b></b>';
   top?.append(ring);
-  let lastSec=-1,lastLobby='';
-  function tick(){
-    let urgent=false;
-    try{
-      if(body.dataset.view==='question'&&typeof state!=='undefined'&&state&&typeof questionPresentation==='function'){
-        const v=questionPresentation(state,typeof now==='function'?now():Date.now());
-        const sec=Math.ceil(v.remaining/1000);ring.style.setProperty('--f',v.fraction.toFixed(3));ring.lastChild.textContent=state.phase==='ANSWERING'?String(sec):'—';
-        urgent=v.urgent&&!state.hasSubmittedAnswer;if(urgent&&sec!==lastSec)buzz(25);lastSec=sec;
-      }
-      if(body.dataset.view==='waiting'){const k=JSON.stringify([state?.code,state?.selfId,(state?.players||[]).map(p=>[p.id,p.characterId,p.name])]);if(k!==lastLobby||!players.querySelector('img.face')&&players.children.length){lastLobby=k;paintLobby();}}
-    }catch{}
+  // The number and the arc share the controller's clock and stop outside the quiz.
+  window.FA_QUIZ_RING=(display,fraction,urgent)=>{
+    if(ring.lastChild.textContent!==display){
+      ring.lastChild.textContent=display;
+      if(urgent&&!document.hidden)buzz(25);
+    }
+    const value=fraction.toFixed(3);
+    if(ring.style.getPropertyValue('--f')!==value)ring.style.setProperty('--f',value);
     if(String(urgent)!==body.dataset.urgent)body.dataset.urgent=String(urgent);
-  }
-  setInterval(tick,250);
+  };
+  $('waiting-screen')?.addEventListener('lobbyupdate',paintLobby);
   if(players)new MutationObserver(m=>{if(m.some(x=>[...x.addedNodes].some(n=>!n.classList?.contains('g-empty'))))paintLobby();}).observe(players,{childList:true});
 
   // ---- haptics ----
