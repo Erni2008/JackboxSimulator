@@ -1,6 +1,6 @@
 // Shaft coordinates: x right, y down on screen, depth away from the camera.
 export const SPACING = 16, COUNT = 12, END = SPACING * (COUNT + 1);
-export const GRAVITY=15, TERMINAL=34, POOL=1.95;
+export const GRAVITY=15, TERMINAL=34, POOL=2.24;
 type Point={x:number,y:number};
 type Face=Point&{limit:number};
 export type Block={x:number,y:number,d:number,w:number,h:number,l:number,outline?:Point[],faces?:Face[]};
@@ -44,7 +44,7 @@ export function hits(b:Block,x:number,y:number){
     (!b.faces||b.faces.every(f=>u*f.x+v*f.y<f.limit+HALF*(Math.abs(f.x)+Math.abs(f.y))-EPS));
 }
 export function inPool(x:number,y:number){
-  return Math.max(Math.abs(x),Math.abs(y))<=POOL-HALF+EPS;
+  return Math.hypot(Math.abs(x)+HALF,Math.abs(y)+HALF)<=POOL+EPS;
 }
 
 // Each section has a suggested line for precision bonuses. Any open space is legal.

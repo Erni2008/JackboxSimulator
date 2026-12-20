@@ -59,8 +59,43 @@ function tile(zone:number,layer:number){
   map.generateMipmaps=true;map.needsUpdate=true;
   return new THREE.MeshLambertMaterial({map,vertexColors:true});
 }
+// Seamless fracture field. Bake it once rather than evaluating the nearest
+// two ice cells for every fragment of every frame.
+function iceMap(){
+  const size=256,data=new Uint8Array(size*size*4);
+  let seed=18753;
+  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)>>>8)/16777216;
+  const points=Array.from({length:27},()=>[rand(),rand()]);
+  for(let j=0;j<size;j++)for(let i=0;i<size;i++){
+    const u=i/size,v=j/size;
+    const x=u+.013*Math.sin(v*31.416)+.004*Math.sin((u+v)*113.097);
+    const y=v+.016*Math.cos(u*25.133)+.003*Math.cos(v*94.248);
+    let first=2,second=2;
+    for(const point of points){
+      let dx=x-point[0],dy=y-point[1];
+      dx-=Math.round(dx);dy-=Math.round(dy);
+      const d=dx*dx+dy*dy;
+      if(d<first){second=first;first=d;}
+      else if(d<second)second=d;
+    }
+    const edge=Math.sqrt(second)-Math.sqrt(first);
+    const vein=.48*Math.exp(-320*edge)+.24*Math.exp(-27*edge);
+    const k=4*(i+j*size),frost=.12*rand()+vein+.1*Math.sin((u-v)*12.566);
+    data[k]=Math.min(255,73+183*frost);
+    data[k+1]=Math.min(255,163+103*frost);
+    data[k+2]=Math.min(255,201+70*frost);
+    data[k+3]=255;
+  }
+  const map=new THREE.DataTexture(data,size,size);
+  map.wrapS=map.wrapT=THREE.RepeatWrapping;
+  map.colorSpace=THREE.SRGBColorSpace;
+  map.magFilter=THREE.LinearFilter;map.minFilter=THREE.LinearMipmapLinearFilter;
+  map.generateMipmaps=true;map.needsUpdate=true;
+  return map;
+}
+
 // Reuse the race texture sets. Keep procedural tiles available for slow or failed loads.
-export async function terrain(renderer:THREE.WebGLRenderer){
+export async function terrain(renderer:THREE.WebGLRenderer,level:number){
   const loader=new THREE.TextureLoader();
   const anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
   const names=['forest_ground_04','leafy_grass','castle_brick_07','mossy_brick','rock_face_03'];
@@ -80,7 +115,8 @@ export async function terrain(renderer:THREE.WebGLRenderer){
     }
     packs.set(name,textures);
   }
-  await Promise.race([Promise.all(names.map(load)),new Promise(resolve=>setTimeout(resolve,2400))]);
+  const needed=level===1?[0,1,4]:level===2?[2,3,4]:level===3?[4]:[0,1,2,3,4];
+  await Promise.race([Promise.all(needed.map(i=>load(names[i]))),new Promise(resolve=>setTimeout(resolve,2400))]);
   closed=true;
   const ids=[[0,1,1],[3,2,2],[4,4,4]];
   const tint=[[0xffdda8,0xacffaf,0x93d463],[0xc6997a,0xffd69a,0xda915a],[0x7094bf,0x9feaff,0x539dcb]];
@@ -88,12 +124,16 @@ export async function terrain(renderer:THREE.WebGLRenderer){
     const maps=packs.get(names[id]);
     if(!maps)return tile(zone,layer);
     const [map,normalMap,arm]=maps;
+    if(zone===2&&layer===1&&(!level||level===3)){
+      const ice=iceMap();
+      return new THREE.MeshStandardMaterial({map:ice,normalMap,normalScale:new THREE.Vector2(.29,.29),
+        roughness:.42,color:0xb7d4ee,vertexColors:true,emissive:0x143245,emissiveMap:ice});
+    }
     const strength=zone===0?.68:.95;
     return new THREE.MeshStandardMaterial({
       map,normalMap,normalScale:new THREE.Vector2(strength,strength),
       roughnessMap:arm,roughness:zone===2?.48:1,aoMap:arm,aoMapIntensity:.74,
-      vertexColors:true,color:tint[zone][layer],
-      emissive:zone===2&&layer===1?0x185581:0,emissiveMap:zone===2&&layer===1?map:null
+      vertexColors:true,color:tint[zone][layer]
     });
   }));
 }
@@ -284,4 +324,26 @@ export function cloudDeck(color:THREE.Color){
   const mesh=new THREE.Mesh(new THREE.PlaneGeometry(900,900),material);
   mesh.renderOrder=3;
   return mesh;
+}
+
+// Scatter the shoreline outside the playable pool and merge its stones.
+export function landing(scene:THREE.Scene,mat:THREE.Material,radius:number,depth:number){
+  const stones:Parts=[];
+  for(let i=0;i<94;i++){
+    const a=2.39996*i,r=radius+.43+(i%7)*.34;
+    const stone=new THREE.IcosahedronGeometry(1,1);
+    stone.scale(.22+.13*Math.cos(i),.28+.32*(i%3),.19+.1*Math.sin(i*17));
+    stone.rotateZ(a).translate(Math.cos(a)*r,Math.sin(a)*r,-depth-.13);
+    stones.push(stone);
+  }
+  batch(scene,stones,mat);
+  const ground=new THREE.PlaneGeometry(52,52,68,68);
+  const p=ground.attributes.position,uv=ground.attributes.uv;
+  for(let i=0;i<p.count;i++){
+    const x=p.getX(i),y=p.getY(i),r=Math.hypot(x,y);
+    p.setZ(i,-depth-.075+Math.max(0,r-4)*(.26+.16*Math.sin(x*1.6+y)*Math.cos(y*1.3)));
+    uv.setXY(i,x/4,y/4);
+  }
+  ground.computeVertexNormals();
+  scene.add(new THREE.Mesh(ground,mat));
 }

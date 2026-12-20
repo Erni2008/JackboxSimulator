@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {DropCourse,COUNT,END,POOL,TERMINAL,inPool,HEIGHT} from './drop-course';
-import {makeGate,buildValley,terrain,sectors,cloudDeck} from './drop-art';
+import {makeGate,buildValley,terrain,sectors,cloudDeck,landing} from './drop-art';
 import {RaceSound} from './sound';
 import {t} from './i18n';
 import type {RaceApp} from './race';
@@ -154,12 +154,12 @@ export class Dropper {
     const rim=new THREE.DirectionalLight(0xfff0de,2.25);
     rim.position.set(1,2,4);this.scene.add(rim);
     progress(.08);
-    const palettes=await terrain(this.renderer);
+    const palettes=await terrain(this.renderer,this.course.level);
     progress(.38);
     buildValley(this.scene,palettes,this.course.level);
-    const sandstone=palettes[1][0].clone();
+    const sandstone=palettes[this.course.level?this.course.level-1:2][0].clone();
     sandstone.vertexColors=false;
-    const lamps=sectors.map(s=>new THREE.MeshBasicMaterial({color:s.light}));
+    const trim=new THREE.MeshStandardMaterial({color:0xb88c56,roughness:.48,metalness:.32});
     this.renderer.localClippingEnabled=true;
     for(const mat of palettes.flat())mat.clippingPlanes=[this.slice];
     for(const g of this.course.gates){
@@ -182,15 +182,14 @@ export class Dropper {
     this.cursor.renderOrder=5;
     this.arrow.renderOrder=6;
     this.scene.add(this.arrow,this.cursor,this.avatar);
-    const ledge=new THREE.Mesh(new THREE.BoxGeometry(5,5.3,.6),sandstone);
-    ledge.position.set(0,-2.95,-.3);
-    const lip=new THREE.Mesh(new THREE.BoxGeometry(5,.12,.08),lamps[0]);
-    lip.position.set(0,-.35,0);
+    const ledge=new THREE.Mesh(new THREE.CylinderGeometry(3.1,2.9,.65,36).rotateX(Math.PI/2),sandstone);
+    ledge.position.set(0,-3.45,-.325);
+    const lip=new THREE.Mesh(new THREE.TorusGeometry(3.07,.034,8,64),trim);
+    lip.position.set(0,-3.45,0);
     this.platform.add(ledge,lip);
     this.scene.add(this.platform);
-    const floor=new THREE.Mesh(new THREE.PlaneGeometry(12,12),sandstone);
-    floor.position.z=-END-.06;this.scene.add(floor);
-    const exit=new THREE.Mesh(new THREE.PlaneGeometry(POOL*2,POOL*2),new THREE.ShaderMaterial({
+    landing(this.scene,sandstone,POOL,END);
+    const exit=new THREE.Mesh(new THREE.CircleGeometry(POOL,80),new THREE.ShaderMaterial({
       uniforms:{time:this.waterTime},
       vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
       fragmentShader:`varying vec2 v;uniform float time;
@@ -200,10 +199,10 @@ export class Dropper {
           p+=.11*vec2(sin(p.y*3.+t),cos(p.x*3.1-t));
           float a=sin(dot(p,vec2(4.,2.))+t)+sin(dot(p,vec2(-3.,6.))-1.4*t);
           float b=cos(p.y*8.+a+t)+sin(p.x*7.+a-t);
-          float shore=min(.5-abs(v.x-.5),.5-abs(v.y-.5));
+          float shore=.5-length(v-.5);
           float caustic=pow(max(0.,1.-abs(a+b*.44)),5.);
           float foam=1.-smoothstep(.006,.044,shore+.008*b);
-          vec3 color=mix(vec3(.015,.24,.46),vec3(.05,.81,.9),.48+.12*b+.25*caustic);
+          vec3 color=mix(vec3(.015,.18,.34),vec3(.12,.86,.82),.25+.08*b+.17*caustic+.47*exp(-7.*shore));
           color+=vec3(.7,.93,1.)*pow(max(0.,b*.5),9.);
           gl_FragColor=vec4(mix(color,vec3(.8,1.,1.),foam),1.);
         }`
