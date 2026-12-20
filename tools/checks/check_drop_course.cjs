@@ -45,10 +45,31 @@ assert.deepEqual([dive.depth,dive.speed,dive.misses],[0,0,1]);
 
 const slide=new DropCourse(31);
 slide.gates[0].blocks.splice(0,99,{x:0,y:0,d:10,w:2,h:4,l:2});
-slide.depth=10;slide.speed=20;slide.x=1.34;
+slide.depth=10;slide.speed=20;slide.x=1.34;slide.vx=-8;
 slide.step(1/120,-1,1);
-assert(slide.x>=1.32&&slide.y>0&&slide.depth>10&&slide.misses===0);
-slide.x=1.27;slide.depth=8.99;
+assert(Math.abs(slide.x-1.3)<1e-7&&slide.y>0&&slide.depth>10&&slide.misses===0);
+slide.vx=10;slide.x=1.27;slide.depth=8.99;
 slide.step(1/120,1,0);
 assert.equal(slide.misses,1);
 console.log('PASS: side slide and swept top impact');
+
+for(const fps of [30,60,90,120,144]){
+  const c=new DropCourse(9);
+  for(let i=0;i<fps/2;i++)c.step(1/fps,1,1);
+  assert(Math.abs(c.x-11.5*(.5-(1-Math.exp(-16))/32)/Math.sqrt(2))<1e-6);
+  assert.equal(c.x,c.y);
+  c.step(.025,-1,-1);
+  assert(c.vx<0&&c.vy<0);
+}
+for(const reverse of [false,true]){
+  const c=new DropCourse(1);
+  const walls=[{x:2,y:0,d:15,w:2,h:6,l:2},{x:0,y:2,d:15,w:6,h:2,l:2}];
+  c.gates[0].blocks.splice(0,99,...(reverse?walls.reverse():walls));
+  c.depth=16.1;c.cleared=1;c.speed=34;c.x=c.y=.68;c.vx=c.vy=8;
+  c.step(1/120,1,1);
+  assert(Math.abs(c.x-.7)<1e-7&&Math.abs(c.y-.7)<1e-7);
+  assert.equal(c.misses,0);
+  c.depth=17.71;c.step(1/120,1,1);
+  assert(c.x>.7&&c.y>.7);
+}
+console.log('PASS: frame-rate consistency, reversal, corners, body clearance');

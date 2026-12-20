@@ -2,10 +2,13 @@
 export const SPACING = 16, COUNT = 12, END = SPACING * (COUNT + 1);
 export const GRAVITY=15, TERMINAL=34, POOL=1.95;
 export type Block={x:number,y:number,d:number,w:number,h:number,l:number};
+export const HALF=.3, HEIGHT=1.7;
+const EPS=1e-8;
 export function hits(b:Block,x:number,y:number){
-  const dx=Math.max(0,Math.abs(b.x-x)-b.w/2);
-  const dy=Math.max(0,Math.abs(b.y-y)-b.h/2);
-  return dx*dx+dy*dy<.32*.32;
+  return Math.abs(x-b.x)<b.w/2+HALF-EPS&&Math.abs(y-b.y)<b.h/2+HALF-EPS;
+}
+export function inPool(x:number,y:number){
+  return Math.max(Math.abs(x),Math.abs(y))<=POOL-HALF+EPS;
 }
 
 // Each section has a suggested line for precision bonuses. Any open space is legal.
@@ -81,39 +84,65 @@ export class DropCourse {
     }
   }
   speed=0;
+  vx=0; vy=0;
+  // Sweep feet against boxes expanded by the body. After a wall contact,
+  // keep the remaining tangential displacement and search for the next face.
+  private sweep(dx:number,dy:number,dz:number){
+    for(let pass=0;pass<3;pass++){
+      let first=1,axis=0;
+      for(let i=Math.max(0,this.cleared-1);i<=this.cleared&&i<COUNT;i++){
+        for(const b of this.gates[i].blocks){
+          const top=b.d-b.l/2,bottom=b.d+b.l/2+HEIGHT;
+          if(this.depth+dz<top||this.depth>=bottom)continue;
+          const x=this.x-b.x,y=this.y-b.y,w=b.w/2+HALF,h=b.h/2+HALF;
+          if((!dx&&Math.abs(x)>=w-EPS)||(!dy&&Math.abs(y)>=h-EPS))continue;
+          const tx=dx?(-Math.sign(dx)*w-x)/dx:-Infinity;
+          const ty=dy?(-Math.sign(dy)*h-y)/dy:-Infinity;
+          const tz=(top-this.depth)/dz;
+          const enter=Math.max(tx,ty,tz);
+          if(enter>first)continue;
+          const exit=Math.min(dx?(Math.sign(dx)*w-x)/dx:Infinity,
+            dy?(Math.sign(dy)*h-y)/dy:Infinity,(bottom-this.depth)/dz);
+          if(exit<=Math.max(0,enter)+EPS)continue;
+          const face=enter < -EPS||tz===enter?3:tx>=ty?1:2;
+          if(enter<first||face===3||!axis){first=Math.max(0,enter);axis=face;}
+        }
+      }
+      this.x+=dx*first;this.y+=dy*first;this.depth+=dz*first;
+      if(axis===3){this.crash();return false;}
+      if(!axis||first===1)return true;
+      dx*=1-first;dy*=1-first;dz*=1-first;
+      if(axis===1){dx=0;this.vx=0;}
+      else {dy=0;this.vy=0;}
+    }
+    return true;
+  }
   get checkpoint(){return Math.min(2,Math.floor(this.cleared/4));}
   step(dt:number,dx:number,dy:number){
     if(this.depth>=END)return;
-    const oldX=this.x,oldY=this.y;
-    const gain=dt*11.5/Math.max(1,Math.hypot(dx,dy));
-    this.x=Math.max(-5.5,Math.min(5.5,this.x+gain*dx));
-    this.y=Math.max(-5.5,Math.min(5.5,this.y+gain*dy));
+    if(dt<=0)return;
     if(this.pause>0){this.pause=Math.max(0,this.pause-dt);return;}
-    const previous=this.depth;
+    const gain=11.5/Math.max(1,Math.hypot(dx,dy));
+    const reverse=this.vx*dx+this.vy*dy<0;
+    const rate=reverse?55:dx||dy?32:25;
+    const response=-Math.expm1(-rate*dt);
+    const ax=gain*dx-this.vx,ay=gain*dy-this.vy;
+    const mx=gain*dx*dt-ax*response/rate,my=gain*dy*dt-ay*response/rate;
+    this.vx+=ax*response;this.vy+=ay*response;
     const accelerating=Math.min(dt,(TERMINAL-this.speed)/GRAVITY);
     const travel=this.speed*accelerating+.5*GRAVITY*accelerating**2+TERMINAL*(dt-accelerating);
     this.speed=Math.min(TERMINAL,this.speed+GRAVITY*dt);
-    this.depth=Math.min(END,previous+travel);
+    const dz=Math.min(END-this.depth,travel);
+    if(!this.sweep(mx*dz/travel,my*dz/travel,dz))return;
+    if(Math.abs(this.x)>5.5){this.x=Math.sign(this.x)*5.5;this.vx=0;}
+    if(Math.abs(this.y)>5.5){this.y=Math.sign(this.y)*5.5;this.vy=0;}
     const gate=this.gates[this.cleared];
     if(!gate){
-      if(this.depth===END&&Math.max(Math.abs(this.x),Math.abs(this.y))>POOL-.32)this.crash();
-      return;
-    }
-    for(const b of gate.blocks){
-      const top=b.d-b.l/2;
-      if(previous>b.d+b.l/2||this.depth<top)continue;
-      if(previous<=top){
-        // Sample the crossing, even if the player leaves the edge by the end of the tick.
-        const u=(top-previous)/(this.depth-previous);
-        if(hits(b,oldX+(this.x-oldX)*u,oldY+(this.y-oldY)*u)){
-          this.crash();return;
-        }
+      if(this.depth>=END-EPS){
+        this.depth=END;
+        if(!inPool(this.x,this.y))this.crash();
       }
-      if(!hits(b,this.x,this.y))continue;
-      if(hits(b,oldX,oldY)){this.crash();return;}
-      if(!hits(b,oldX,this.y))this.x=oldX;
-      else if(!hits(b,this.x,oldY))this.y=oldY;
-      else {this.x=oldX;this.y=oldY;}
+      return;
     }
     if(this.depth<gate.depth)return;
     if(Math.hypot(this.x-gate.x,this.y-gate.y)<=1){
@@ -124,7 +153,7 @@ export class DropCourse {
     this.cleared++;
   }
   private crash(){
-    this.speed=0;
+    this.speed=this.vx=this.vy=0;
     this.misses++;
     this.cleared=this.practice?this.checkpoint*4:0;
     this.streak=0;

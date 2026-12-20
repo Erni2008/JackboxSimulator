@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {DropCourse,COUNT,END,POOL,TERMINAL} from './drop-course';
+import {DropCourse,COUNT,END,POOL,TERMINAL,inPool,HEIGHT} from './drop-course';
 import {makeGate,buildValley,terrain,sectors} from './drop-art';
 import {RaceSound} from './sound';
 import {t} from './i18n';
@@ -286,24 +286,24 @@ export class Dropper {
     if(c.misses!==misses)this.impact=.38;
     this.impact=Math.max(0,this.impact-dt);
     this.hud.classList.toggle('impact',this.impact>0);
+    const first=!spectator&&!c.practice;
     for(let i=0;i<this.portals.length;i++){
       const portal=this.portals[i];
       el('dpath').children[i].classList.toggle('passed',i<c.cleared);
-      portal.visible=i>=c.cleared&&i<c.cleared+3;
+      portal.visible=i<c.cleared+3&&(i>=c.cleared||(first&&i===c.cleared-1&&c.depth<c.gates[i].depth+HEIGHT));
     }
-    this.slice.constant=.05-c.depth;
+    this.slice.constant=(first?HEIGHT:.05)-c.depth;
     const rush=this.reduced?0:c.speed/TERMINAL;
     this.streaks.scale.z=1+rush;
     this.streaks.material.opacity=.16+.55*rush;
     const depth=c.depth;
-    const first=!spectator&&!c.practice;
     this.platform.visible=first&&depth<(this.reduced?0.001:.45);
     this.platform.position.y=-depth*10;
     this.deepest=Math.max(this.deepest,depth);
     this.topSpeed=Math.max(this.topSpeed,c.speed);
     this.waterTime.value=this.reduced?0:time*.001;
     const back=first?1.65:13/Math.min(1,this.camera.aspect);
-    const fov=first?Math.min(122,88+10*rush+Math.max(0,1-this.camera.aspect)*50):60;
+    const fov=first?Math.min(122,84+6*rush+Math.max(0,1-this.camera.aspect)*50):60;
     if(this.camera.fov!==fov){
       this.camera.fov=fov;this.camera.updateProjectionMatrix();
     }
@@ -329,7 +329,7 @@ export class Dropper {
     this.keyLight.position.set(c.x*.5,c.y*-.5,4-depth);
     const g=c.gates[c.cleared];
     this.cursor.visible=depth<END&&(!first||depth>0);
-    const aligned=g?g.fits(c.x,c.y,depth):Math.max(Math.abs(c.x),Math.abs(c.y))<=POOL-.32;
+    const aligned=g?g.fits(c.x,c.y,depth):inPool(c.x,c.y);
     this.hud.classList.toggle('aligned',aligned);
     this.arrow.visible=false;
     if(this.cursor.visible){
