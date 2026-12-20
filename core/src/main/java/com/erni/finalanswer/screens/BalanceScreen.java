@@ -3,6 +3,7 @@ package com.erni.finalanswer.screens;
 import com.erni.finalanswer.ui.RuntimeTextures;
 
 import com.badlogic.gdx.Gdx;
+import com.erni.finalanswer.presentation.ResultsCurtain;
 import com.badlogic.gdx.InputAdapter;
 import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.Color;
@@ -46,7 +47,8 @@ public final class BalanceScreen extends ScreenAdapter {
     private final SpriteBatch batch=new SpriteBatch();private final ShapeRenderer shapes=new ShapeRenderer();
     private final BitmapFont title=UiFonts.question(78),name=UiFonts.nameplate(42),number=UiFonts.question(56),small=UiFonts.nameplate(24);
     private final GlyphLayout glyphs=new GlyphLayout();
-    private float time;private boolean left;
+    private float time;
+    private final ResultsCurtain curtain=new ResultsCurtain();
 
     public BalanceScreen(JsonObject snapshot,boolean ru,Runnable done){
         this(snapshot,ru,false,done);
@@ -77,7 +79,7 @@ public final class BalanceScreen extends ScreenAdapter {
     }
 
     private float settled(){return .9f+STAGGER*Math.max(0,rows.size()-1)+ROW_IN+COUNT;}
-    private void leave(){if(left)return;left=true;Gdx.app.postRunnable(done);}
+    private void leave(){curtain.skip(time,settled()+HOLD);}
 
     @Override public void show(){
         Gdx.input.setInputProcessor(new InputAdapter(){
@@ -89,10 +91,10 @@ public final class BalanceScreen extends ScreenAdapter {
 
     @Override public void render(float dt){
         time+=Math.min(dt,.1f);
-        if(time>settled()+HOLD)leave();
+
         Gdx.gl.glClearColor(0,0,0,1);Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
         view.apply();
-        float out=left?0:1,ta=MathUtils.clamp(time/.5f,0,1)*out;
+        float out=1,ta=MathUtils.clamp(time/.5f,0,1)*out;
         float tx=W/2-560,tw=1120;
         batch.setProjectionMatrix(view.getCamera().combined);
         if(room!=null){
@@ -192,6 +194,9 @@ public final class BalanceScreen extends ScreenAdapter {
         if(time>settled()){small.setColor(.91f,.8f,.67f,.9f*MathUtils.clamp((time-settled())/.6f,0,1)*out);
             small.draw(batch,ru?"нажмите любую клавишу":"press any key",0,52,W,Align.center,false);}
         batch.end();
+        float deadline=settled()+HOLD;
+        curtain.draw(shapes,W,H,time,deadline,reduced);
+        if(curtain.finish(time,deadline,reduced))Gdx.app.postRunnable(done);
     }
     private static String soulUnit(long count){
         long last=count%10;

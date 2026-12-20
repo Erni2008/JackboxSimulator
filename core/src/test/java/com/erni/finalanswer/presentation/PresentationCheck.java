@@ -23,7 +23,31 @@ public final class PresentationCheck {
         }
         <T>T proxy(Class<T> type){return type.cast(Proxy.newProxyInstance(type.getClassLoader(),new Class[]{type},this));}
     }
+    private static void resultsCurtain(){
+        for(int fps:new int[]{30,60,144}){
+            ResultsCurtain curtain=new ResultsCurtain();
+            float last=0;
+            int events=0;
+            for(int i=0;i<=fps*11;i++){
+                float time=(float)i/fps;
+                float progress=curtain.progress(time,10);
+                check(progress>=last&&progress<=1,"Curtain never reverses");
+                if(curtain.finish(time,10,false)){events++;check(time==10,"Automatic deadline");}
+                last=progress;
+            }
+            check(events==1,"Exactly one results handoff");
+        }
+        ResultsCurtain skip=new ResultsCurtain();
+        skip.skip(9.6f,10);
+        skip.skip(9.7f,10);
+        check(!skip.finish(9.71f,10,false)&&skip.finish(9.77f,10,false),"Repeated skip cannot delay exit");
+        ResultsCurtain calm=new ResultsCurtain();
+        calm.skip(3,10);
+        check(calm.finish(3,10,true),"Immediate reduced-motion skip");
+        check(ResultsCurtain.darkness(0)==1&&ResultsCurtain.darkness(.5f)==0,"Lobby returns to full visibility");
+    }
     public static void main(String[] args){
+        resultsCurtain();
         var transition=new PhaseTransition();int n=0;
         for(var style:PhaseTransition.Style.values()){
             String key="phase-"+n++;var config=new PhaseTransition.Config(style,.5f,.2f);

@@ -55,6 +55,8 @@ public final class CageLobbyScreen extends ScreenAdapter {
     private float pendingSeconds;
     private long transitionStarted,serverAnchor,nanoAnchor;
     private final Image blackout;
+    private float sinceResults=Float.POSITIVE_INFINITY;
+    public void returnFromResults(){sinceResults=0;}
     private final Label roundTitle;
     private final com.erni.finalanswer.intro.BasementIntro intro;
     private final com.badlogic.gdx.scenes.scene2d.Group posterShade=new com.badlogic.gdx.scenes.scene2d.Group();
@@ -222,7 +224,7 @@ public final class CageLobbyScreen extends ScreenAdapter {
     }
     private static final boolean QA = Boolean.getBoolean("finalanswer.qa"); private int qaSkips;
     @Override public void show() { Gdx.input.setInputProcessor(stage); }
-    @Override public void hide() { if(introActive())resetTransition();cages.stopAudio(); if (Gdx.input.getInputProcessor() == stage) Gdx.input.setInputProcessor(null); }
+    @Override public void hide() { sinceResults=Float.POSITIVE_INFINITY;if(introActive())resetTransition();cages.stopAudio(); if (Gdx.input.getInputProcessor() == stage) Gdx.input.setInputProcessor(null); }
     @Override public void render(float delta) {
         if (!starting && !pendingStart && Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) { game.showMainMenu(); return; }
         // QA run only (-Dfinalanswer.qa=true against a race.qa server): F8 skips a mode to its end with big points, F9 a normal one
@@ -236,6 +238,7 @@ public final class CageLobbyScreen extends ScreenAdapter {
     /** Also used by the isolated developer preview (which owns its synthetic roster). */
     public void draw(float delta) {
         if(introActive()){
+            sinceResults=Float.POSITIVE_INFINITY;
             for(int i=0;i<8;i++){cages.cage(i).departure(0);cages.cage(i).cinematic(true);}
             intro.frame(delta);ScreenUtils.clear(0,0,0,1);viewport.apply();stage.act(intro.stepDelta());stage.draw();
             if(!preloadQueued&&game.getActiveRoom()!=null){preloadQueued=true;Gdx.app.postRunnable(()->{if(!disposed&&introActive()&&game.getScreen()==this)game.prepareNetworkPlay();});}
@@ -246,6 +249,11 @@ public final class CageLobbyScreen extends ScreenAdapter {
         float age=starting?Math.max(0,(serverAnchor+(System.nanoTime()-nanoAnchor)/1_000_000-transitionStarted)/1000f):0;
         for(int i=0;i<8;i++)cages.cage(i).departure(age);
         float fade=starting?com.erni.finalanswer.ui.lobby.cages.LobbyStartAnimation.darkness(age):0;
+        if(starting)sinceResults=Float.POSITIVE_INFINITY;
+        if(Float.isFinite(sinceResults)){
+            fade=com.erni.finalanswer.presentation.ResultsCurtain.darkness(sinceResults);
+            sinceResults=fade>0?sinceResults+com.badlogic.gdx.math.MathUtils.clamp(delta,0,.1f):Float.POSITIVE_INFINITY;
+        }
         blackout.setColor(0,0,0,fade);roundTitle.setVisible(starting&&age>2.25f);
         roundTitle.getColor().a=Math.min(1,Math.max(0,(age-2.25f)/.6f));
         ScreenUtils.clear(.025f, .02f, .025f, 1); viewport.apply(); stage.act(delta); stage.draw();

@@ -343,6 +343,8 @@ public class FinalAnswerGame extends Game {
         if (activeRoom.host() && pendingSummary != null && realtime != null) { showBalances(); return; }
         if (cageLobbyScreen == null) cageLobbyScreen = new com.erni.finalanswer.screens.CageLobbyScreen(this);
         if (activeRoom.host()) com.erni.finalanswer.impostor.ImpostorAssets.prewarm(); // THE IMPOSTOR is the heaviest mode to open: decode its art while the host waits
+        if(getScreen() instanceof com.erni.finalanswer.screens.BalanceScreen && !settings.reducedMotion())
+            cageLobbyScreen.returnFromResults();
         if(getScreen()!=cageLobbyScreen)setScreen(cageLobbyScreen);
     }
     private com.erni.finalanswer.screens.BalanceScreen balanceScreen;

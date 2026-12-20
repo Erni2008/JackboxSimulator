@@ -26,18 +26,30 @@ public final class BalancePreview {
             players.add(JsonParser.parseString("{\"name\":\"Zombie\",\"characterId\":\"zombie\",\"souls\":12345678901}"));
         }
         new Lwjgl3Application(new Game(){
-            float t;
+            final boolean transition="1".equals(System.getenv("FA_BAL_TRANSITION"));
+            int frame;
             void open(){
                 var previous=getScreen();
+                if(previous!=null&&transition&&!capture.isEmpty()){
+                    if(frame<301||frame>311)throw new AssertionError("Unexpected handoff at "+frame);
+                    Gdx.app.log("Balance","PASS: skip handoff at frame "+frame);
+                    Gdx.app.exit();
+                    return;
+                }
                 setScreen(new BalanceScreen(sample,true,"1".equals(System.getenv("FA_BAL_REDUCED")),this::open));
                 if(previous!=null)previous.dispose();
             }
             @Override public void dispose(){getScreen().dispose();}
             @Override public void create(){open();}
             @Override public void render(){if(capture.isEmpty()){super.render();return;}
-                getScreen().render(1f/60);t+=1f/60;
-                if(!capture.isEmpty()&&t>5f){Pixmap p=ScreenUtils.getFrameBufferPixmap(0,0,Gdx.graphics.getBackBufferWidth(),Gdx.graphics.getBackBufferHeight());
-                    var px=p.getPixels();for(int i=3;i<px.limit();i+=4)px.put(i,(byte)255);PixmapIO.writePNG(Gdx.files.absolute(capture),p,-1,true);p.dispose();Gdx.app.exit();}}
+                if(transition&&frame==300){
+                    Gdx.input.getInputProcessor().keyDown(com.badlogic.gdx.Input.Keys.SPACE);
+                    Gdx.input.getInputProcessor().keyDown(com.badlogic.gdx.Input.Keys.SPACE);
+                }
+                getScreen().render(1f/60);frame++;
+                if(frame>312)throw new AssertionError("Missing balance handoff");
+                if(frame==(transition?305:301)){Pixmap p=ScreenUtils.getFrameBufferPixmap(0,0,Gdx.graphics.getBackBufferWidth(),Gdx.graphics.getBackBufferHeight());
+                    var px=p.getPixels();for(int i=3;i<px.limit();i+=4)px.put(i,(byte)255);PixmapIO.writePNG(Gdx.files.absolute(capture),p,-1,true);p.dispose();if(!transition)Gdx.app.exit();}}
         },c);
     }
 }

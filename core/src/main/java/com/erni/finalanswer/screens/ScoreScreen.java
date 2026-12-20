@@ -4,6 +4,7 @@ import com.erni.finalanswer.audio.AudioMix;
 import com.erni.finalanswer.localization.Localization;
 
 import com.badlogic.gdx.Gdx;
+import com.erni.finalanswer.presentation.ResultsCurtain;
 import com.badlogic.gdx.InputAdapter;
 import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.audio.Sound;
@@ -56,7 +57,8 @@ public final class ScoreScreen extends ScreenAdapter {
     private final float slotW,bodyH;
     private Sound whoosh,tick,land,impact,flash;
     private boolean popped,grown,swapped,crowned;private float tickAt;
-    private float time;private boolean left;
+    private float time;
+    private final ResultsCurtain curtain=new ResultsCurtain();
 
     public ScoreScreen(JsonObject summary,Runnable done){
         this(summary,false,done);
@@ -105,7 +107,7 @@ public final class ScoreScreen extends ScreenAdapter {
     }
 
     private float settled(){return CROWN+1.6f;}
-    private void leave(){if(left)return;left=true;Gdx.app.postRunnable(done);}
+    private void leave(){curtain.skip(time,settled()+HOLD);}
     @Override public void show(){
         Gdx.input.setInputProcessor(new InputAdapter(){
             @Override public boolean keyDown(int k){if(time>settled())leave();return true;}
@@ -150,14 +152,14 @@ public final class ScoreScreen extends ScreenAdapter {
 
     @Override public void render(float dt){
         dt=Math.min(dt,.1f);time+=dt;
-        if(time>settled()+HOLD)leave();
+
         events();
         for(int k=sparks.size()-1;k>=0;k--){Spark s=sparks.get(k);s.life-=dt;if(s.life<=0){sparks.remove(k);continue;}s.vy-=620*dt;s.vx*=1-1.4f*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;}
         if(!reduced)for(Ember e:embers){e.y+=e.speed*dt;e.x+=MathUtils.sin(time*.6f+e.phase)*12*dt;if(e.y>H+10){e.y=-10;e.x=MathUtils.random(W);}}
 
         Gdx.gl.glClearColor(0,0,0,1);Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
         view.apply();
-        float out=left?0:1,intro=MathUtils.clamp(time/.8f,0,1)*out;
+        float out=1,intro=MathUtils.clamp(time/.8f,0,1)*out;
         Gdx.gl.glEnable(GL20.GL_BLEND);Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA,GL20.GL_ONE_MINUS_SRC_ALPHA);
         shapes.setProjectionMatrix(view.getCamera().combined);batch.setProjectionMatrix(view.getCamera().combined);
         shapes.begin(ShapeRenderer.ShapeType.Filled);
@@ -191,6 +193,9 @@ public final class ScoreScreen extends ScreenAdapter {
         if(time>settled()){float a=MathUtils.clamp((time-settled())/.6f,0,1)*(reduced?.65f:.45f+.25f*MathUtils.sin(time*3))*out;small.setColor(.75f,.7f,.68f,a);
             small.draw(batch,Localization.tr("НАЖМИТЕ ЛЮБУЮ КЛАВИШУ","PRESS ANY KEY"),0,30,W,Align.center,false);}
         batch.end();
+        float deadline=settled()+HOLD;
+        curtain.draw(shapes,W,H,time,deadline,reduced);
+        if(curtain.finish(time,deadline,reduced))Gdx.app.postRunnable(done);
     }
 
     // ---------- shapes ----------
