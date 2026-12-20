@@ -28,7 +28,7 @@ export class RaceApp {
   private sweeperMeshes: THREE.Object3D[] = []; private cpArches: {glow: THREE.Mesh; flag: THREE.Mesh; lit: boolean}[] = []; private lastCp = 0; private pend: THREE.Object3D[] = []; private rams: THREE.Object3D[] = []; private padMeshes: THREE.Mesh[] = []; private warnPlanes = new Map<Block, THREE.Mesh>(); private belts: THREE.Texture[] = []; private composer?: EffectComposer; private lastSection = ''; private ghosts: THREE.MeshStandardMaterial[] = []; private lastTp = 0; private readonly headless = new URLSearchParams(location.search).has('bot'); private hudT = 0; private phoneShadows = false; private frameNo = 0; readonly snd = new RaceSound(); private sndState: any = {count: 9, falls: 0, stun: 0, fin: false, step: 0, gates: new Map<any, boolean>(), hooks: new Map<any, number>(), jets: new Map<any, number>(), pads: new Map<any, number>(), crumbs: new Set<any>()}; private sunGlow?: THREE.Sprite; private moonGlow?: THREE.Sprite; private rays: THREE.Mesh[] = []; private ray = new THREE.Raycaster(); private faded = new Set<THREE.Mesh>(); private soft: THREE.Mesh[] = []; private jetFx: {j: any; o: THREE.Object3D; f: THREE.Object3D}[] = []; private mazeBlend = 0; private portalFx: THREE.Object3D[] = []; private boulderPool: THREE.Object3D[] = [];
   private gltf = new GLTFLoader(); private texLoader = new THREE.TextureLoader(); private cache = new Map<string, Promise<GLTF>>();
   private camTarget = new THREE.Vector3(); private pixelRatio: number; private frameAvg = 16; private last = 0;
-  private blobs = new Map<Runner, THREE.Mesh>();   private dots = new Map<Runner, HTMLElement>(); private keys = new Set<string>(); private stick = {id: -1, ox: 0, oy: 0, x: 0, y: 0}; private hud: HTMLElement;
+  private blobs = new Map<Runner, THREE.Mesh>();   private dots = new Map<Runner, HTMLElement>(); private keys = new Set<string>(); private jumpPointer = -1; private stick = {id: -1, ox: 0, oy: 0, x: 0, y: 0}; private hud: HTMLElement;
 
   /** Online race: roster from the room, seed/map/start from the server; remote runners are interpolated, not simulated. */
   net?: {roster: {id: string; name: string; char: string}[]; selfId: string; seed: number; startAt: number; serverNow: () => number; send: (s: number[], extra?: any) => void; spectator: boolean; spark?: () => void};
@@ -742,7 +742,7 @@ export class RaceApp {
     this.boulderPool.forEach((o, i) => {const b = c.boulders[i]; o.visible = !!b; if (b) {o.position.set(b.x, b.y, b.z); o.rotation.order = 'YXZ'; o.rotation.y += (b.roll - o.rotation.y) * .25; o.rotation.x = b.spin; o.scale.setScalar(b.radius / 1.2 * o.userData.base);}});
     for (const [r, l] of this.looks) {
       const hs = Math.hypot(r.vx, r.vz), want = r.stun > 0 ? 'stun' : !r.ground ? 'jump' : hs > .8 ? 'run' : 'idle';
-      if (want !== l.cur && l.acts[want]) {const a = l.acts[want]; a.reset().fadeIn(.06).play(); l.acts[l.cur]?.fadeOut(.06); l.cur = want;}
+      if (want !== l.cur && l.acts[want]) {const a = l.acts[want]; const blend = r === this.me && !this.net?.spectator ? .025 : .06; a.reset().fadeIn(blend).play(); l.acts[l.cur]?.fadeOut(blend); l.cur = want;}
       if (l.acts.run) l.acts.run.timeScale = Math.max(.6, hs / 5.5);
       if (r === this.me && r.ground && l.prevVy < -4) {this.snd.land(Math.min(1, -l.prevVy / 14)); if (l.prevVy < -11) this.shake = Math.max(this.shake, Math.min(.35, -l.prevVy * .02));}
       if (r === this.me && !r.ground && l.prevVy <= .5 && r.vy > 8) {if (r.vy > 12) this.snd.spring(); else this.snd.jump();}
@@ -750,7 +750,7 @@ export class RaceApp {
       if (!r.ground && l.prevVy <= .5 && r.vy > 8) this.puff(r.x, r.y, r.z, .6); l.prevVy = r.vy; l.squash = Math.max(0, l.squash - dt * 2.2);
       const sy = 1 - l.squash, sxz = 1 / Math.sqrt(sy), ghost = r.character === 'ghost' ? .25 + Math.sin(c.time * 3 + r.slot) * .08 : 0;
       l.root.position.set(r.x, r.y + ghost, r.z); l.root.scale.set(sxz, sy, sxz); l.root.visible = !(r.safe > 0 && Math.sin(c.time * 30) > .2); // blinking = respawn grace
-      const yaw = r.facing; let d = yaw - l.root.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); l.root.rotation.y += d * Math.min(1, dt * 22);
+      const yaw = r.facing; let d = yaw - l.root.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); l.root.rotation.y += d * (r === this.me && !this.net?.spectator ? 1 - Math.exp(-65 * dt) : Math.min(1, dt * 22));
       l.mixer.update(dt);
       const bl = this.blobs.get(r); if (bl) {let gy = -99; for (const b of c.blocks) if (!b.gone && r.x >= b.x0 + b.offX && r.x <= b.x1 + b.offX && r.z >= b.z0 && r.z <= b.z1 && top(b, r.z) <= r.y + .05) gy = Math.max(gy, top(b, r.z)); bl.visible = gy > -50; const hgt = r.y - gy; bl.position.set(r.x, gy + .03, r.z); bl.scale.setScalar(Math.max(.4, 1 - hgt * .12)); (bl.material as THREE.MeshBasicMaterial).opacity = Math.max(.15, .55 - hgt * .06);}
     }
@@ -863,22 +863,72 @@ export class RaceApp {
     const unlock = () => {this.snd.unlock(); this.snd.ambience(this.course.theme);}; // no music bed
     const mute = document.getElementById('mute'); if (mute) {let m = false; try {m = localStorage.getItem('race-mute') === '1';} catch {} this.snd.setMuted(m); mute.textContent = m ? '🔇' : '🔊';
       mute.addEventListener('pointerdown', e => {e.stopPropagation(); m = !m; this.snd.setMuted(m); mute.textContent = m ? '🔇' : '🔊'; try {localStorage.setItem('race-mute', m ? '1' : '0');} catch {}});} addEventListener('pointerdown', unlock); addEventListener('keydown', unlock);
-    addEventListener('keydown', e => {if (this.net?.spectator && /^Digit[0-9]$/.test(e.code)) this.surv?.key(e.code.slice(5)); this.keys.add(e.code); if (e.code === 'KeyR' && this.me && !this.me.finished && this.clock > COUNTDOWN && this.me.safe <= 0 && !(this.me as any).remote) {this.course.respawn(this.me); this.toast(lx('НАЗАД К ЧЕКПОИНТУ', 'BACK TO CHECKPOINT'));} if (e.code === 'Space') {this.me && (this.me.jump = true); e.preventDefault();}});
+    addEventListener('keydown', e => {
+      if (this.net?.spectator) {
+        if (/^Digit[0-9]$/.test(e.code)) this.surv?.key(e.code.slice(5));
+        return;
+      }
+      if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
+      if (e.repeat) return;
+      this.keys.add(e.code);
+      if (e.code === 'KeyR' && this.me && !this.me.finished && this.clock > COUNTDOWN && this.me.safe <= 0 && !(this.me as any).remote) {
+        this.course.respawn(this.me);
+        this.toast(lx('НАЗАД К ЧЕКПОИНТУ', 'BACK TO CHECKPOINT'));
+      }
+      if (e.code === 'Space' && this.me) this.me.jump = true;
+    });
     addEventListener('keyup', e => this.keys.delete(e.code));
-    const zone = document.getElementById('stick-zone')!, knob = document.getElementById('knob')!, base = document.getElementById('stick')!, jump = document.getElementById('jump')!;
-    zone.addEventListener('pointerdown', e => {this.stick = {id: e.pointerId, ox: e.clientX, oy: e.clientY, x: 0, y: 0}; base.style.display = 'block'; base.style.left = e.clientX + 'px'; base.style.top = e.clientY + 'px'; knob.style.transform = ''; zone.setPointerCapture(e.pointerId);});
-    zone.addEventListener('pointermove', e => {if (e.pointerId !== this.stick.id) return; let dx = e.clientX - this.stick.ox, dy = e.clientY - this.stick.oy; const l = Math.hypot(dx, dy), m = 56; if (l > m) {dx *= m / l; dy *= m / l;}
-      this.stick.x = dx / m; this.stick.y = dy / m; knob.style.transform = `translate(${dx}px,${dy}px)`;});
-    const end = (e: PointerEvent) => {if (e.pointerId !== this.stick.id) return; this.stick.id = -1; this.stick.x = this.stick.y = 0; base.style.display = 'none';};
-    zone.addEventListener('pointerup', end); zone.addEventListener('pointercancel', end);
-    jump.addEventListener('pointerdown', e => {e.preventDefault(); if (this.me) {this.me.jump = true; this.me.holdJump = true;} jump.classList.add('down'); navigator.vibrate?.(8);});
-    const up = () => {if (this.me) this.me.holdJump = false; jump.classList.remove('down');}; jump.addEventListener('pointerup', up); jump.addEventListener('pointercancel', up);
+    const zone = document.getElementById('stick-zone')!, knob = document.getElementById('knob')!;
+    const base = document.getElementById('stick')!, jump = document.getElementById('jump')!;
+    zone.addEventListener('pointerdown', e => {
+      if (this.stick.id !== -1 || e.button !== 0) return;
+      zone.setPointerCapture(e.pointerId);
+      this.stick = {id: e.pointerId, ox: e.clientX, oy: e.clientY, x: 0, y: 0};
+      base.style.display = 'block';
+      base.style.left = e.clientX + 'px'; base.style.top = e.clientY + 'px'; knob.style.transform = '';
+    });
+    zone.addEventListener('pointermove', e => {
+      const s = this.stick;
+      if (e.pointerId !== s.id) return;
+      const dx = e.clientX - s.ox, dy = e.clientY - s.oy;
+      // Preserve precise small movements while reaching full speed with a shorter thumb stroke.
+      const distance = Math.hypot(dx, dy), radius = 40;
+      const gain = 1 / Math.max(distance, radius);
+      s.x = dx * gain; s.y = dy * gain;
+      knob.style.transform = `translate(${s.x * 56}px,${s.y * 56}px)`;
+    });
+    jump.addEventListener('pointerdown', e => {
+      if (this.jumpPointer !== -1 || e.button !== 0 || !this.me) return;
+      e.preventDefault();
+      jump.setPointerCapture(e.pointerId);
+      this.jumpPointer = e.pointerId;
+      this.me.jump = true;
+      jump.classList.add('down');
+      navigator.vibrate?.(8);
+    });
+    const releaseStick = () => {
+      this.stick.id = -1; this.stick.x = this.stick.y = 0;
+      base.style.display = 'none';
+    };
+    const releaseJump = () => {this.jumpPointer = -1; jump.classList.remove('down');};
+    for (const event of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) {
+      zone.addEventListener(event, e => {if (e.pointerId === this.stick.id) releaseStick();});
+      jump.addEventListener(event, e => {if (e.pointerId === this.jumpPointer) releaseJump();});
+    }
+    const reset = () => {
+      this.keys.clear(); releaseStick(); releaseJump();
+      if (!this.me || this.net?.spectator || this.me.bot) return;
+      this.me.inX = this.me.inZ = this.me.jumpBuffer = 0;
+      this.me.jump = this.me.holdJump = false;
+    };
+    addEventListener('blur', reset);
+    document.addEventListener('visibilitychange', () => {if (document.hidden) reset();});
   }
   private readInput() {
-    if (!this.me) return; const k = this.keys;
+    if (!this.me || this.net?.spectator) return; const k = this.keys;
     let x = (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0) - (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0), z = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0);
     if (this.stick.id >= 0) {x = -this.stick.x; z = -this.stick.y;}
-    this.me.inX = x; this.me.inZ = z; if (k.has('Space')) this.me.holdJump = true; else if (this.stick.id < 0 && !document.getElementById('jump')!.classList.contains('down')) this.me.holdJump = false;
+    this.me.inX = x; this.me.inZ = z; this.me.holdJump = k.has('Space') || this.jumpPointer !== -1;
   }
 
   private resize() {const w = innerWidth, h = innerHeight; this.renderer.setSize(w, h); this.composer?.setSize(w, h); this.camera.aspect = w / h; this.camera.fov = w < h ? 70 : 58; this.camera.updateProjectionMatrix();}

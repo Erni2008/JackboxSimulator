@@ -438,7 +438,12 @@ export class Course {
     if (r.finished) {r.vx = r.vy = r.vz = 0; return;}
     r.stun = Math.max(0, r.stun - dt); r.coyote -= dt; r.jumpBuffer -= dt;
     let ix = r.inX, iz = r.inZ; const il = Math.hypot(ix, iz); if (il > 1) {ix /= il; iz /= il;}
-    const speed = 8.2; let acc = r.ground || r.onProp ? 75 : 24; if (r.stun > 0) acc = 3;
+    const speed = 8.2;
+    // Keep bot paths, knockback and airborne control unchanged. Reversing must
+    // shed the old momentum before accelerating in the new direction.
+    const reversing = ix * r.vx + iz * r.vz < 0;
+    const acc = r.stun > 0 ? 3 : !r.ground && !r.onProp ? 24 : r.bot ? 75 :
+      reversing ? 240 : il === 0 ? 210 : 180;
     r.vx = approach(r.vx, ix * speed, acc * dt); r.vz = !r.ground && r.vz > speed ? r.vz - 2 * dt : approach(r.vz, iz * speed, acc * dt);
     if (il > .1) r.facing = Math.atan2(ix, iz);
     if (r.jump) {r.jumpBuffer = .14; r.jump = false;}
