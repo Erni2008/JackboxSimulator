@@ -1,6 +1,6 @@
 // Shaft coordinates: x right, y down on screen, depth away from the camera.
 export const SPACING = 16, COUNT = 12, END = SPACING * (COUNT + 1);
-export const GRAVITY=15, TERMINAL=34, POOL=2.65;
+export const GRAVITY=15, TERMINAL=34, POOL=1.95;
 export type Block={x:number,y:number,d:number,w:number,h:number,l:number};
 export function hits(b:Block,x:number,y:number){
   const dx=Math.max(0,Math.abs(b.x-x)-b.w/2);
@@ -23,6 +23,26 @@ export class DropGate {
     // Stagger the corner stacks, cantilevers, central girder and outer ledges.
     for(const a of [-1,1])for(const b of [-1,1])
       add(a*4.45,b*4.45,11+(a+b)*.7,3.1,3.1,1.3+(seed%3)*.65);
+    if(this.sector===1){
+      // A broken staircase leaves several lanes around the central stack.
+      for(let j=-4;j<=4;j++){
+        add(-Math.abs(j)*.8,j*flip,2+Math.abs(j)*.9,1.65,1,1.5);
+      }
+      add(4.85,0,8,2.3,12,1);
+      add(-5,0,5,2,12,1);
+      return;
+    }
+    if(this.sector===2){
+      // Split pillars and two offset shelves above the reservoir.
+      for(const a of [-1,1]){
+        add(0,a*3.8,4,1.5,4.4,2);
+        add(4.75,a*2.7,7,2.5,2,3);
+        add(-4.75,a*2.7,7,2.5,2,3);
+      }
+      add(-1.6,0,2,5.2,3.2,2);
+      add(4.9,0,1.5,2.2,5,1);
+      return;
+    }
     add(-3.55,flip*1.6,7,4.9,1.6,1.2);
     add(4.95,-flip*1.8,6,2.1,3.6,2);
     add(0,0,1.3,1.35+this.sector*.24,12,1.25);
@@ -46,7 +66,7 @@ export class DropCourse {
   // Only count the current route. Retrying a sector cannot farm extra gates.
   private centered = new Set<number>();
   get perfect(){return this.centered.size;}
-  constructor(seed:number) {
+  constructor(seed:number, readonly practice=false) {
     let side=seed%4;
     for(let i=0;i<COUNT;i++){
       seed=(Math.imul(seed,1664525)+1013904223)>>>0;
@@ -89,7 +109,7 @@ export class DropCourse {
   private crash(){
     this.speed=0;
     this.misses++;
-    this.cleared=this.checkpoint*4;
+    this.cleared=this.practice?this.checkpoint*4:0;
     this.streak=0;
     for(const id of this.centered)if(id>=this.cleared)this.centered.delete(id);
     this.depth=this.cleared*SPACING;

@@ -35,6 +35,11 @@ export class Dropper {
   private streaks!:THREE.LineSegments<THREE.BufferGeometry,THREE.LineBasicMaterial>;
   private reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   private lastX=0;
+  private platform=new THREE.Group();
+  private waterTime={value:0};
+  private jump=false;
+  private deepest=0;
+  private topSpeed=0;
   private cursor=new THREE.Mesh(new THREE.RingGeometry(.68,.81,32),new THREE.MeshBasicMaterial({color:0xffffff,depthTest:false,transparent:true}));
   private arrow=new THREE.Mesh(new THREE.CircleGeometry(.21,3),new THREE.MeshBasicMaterial({color:0xffe6b2,depthTest:false,transparent:true}));
   private keys=new Set<string>();
@@ -47,7 +52,7 @@ export class Dropper {
   surv={pending:null,apply:(run:any)=>{this.run=run;}};
   private hud=document.createElement('section');
   constructor(private host:HTMLElement,private character:string,private skin:string,private net?:RaceApp['net']){
-    this.course=new DropCourse(net?.seed??Math.floor(Math.random()*1e8));
+    this.course=new DropCourse(net?.seed??Math.floor(Math.random()*1e8),!net&&new URLSearchParams(location.search).has('practice'));
     document.body.classList.add('dropping');
     this.hud.id='drop';
     this.hud.innerHTML=`<header><b>${t('БЕЗДНА','ABYSS')}</b><span id="dg"></span><strong id="dt"></strong></header>
@@ -80,12 +85,13 @@ export class Dropper {
   private controls(){
     const canvas=this.renderer.domElement;
     let ox=0,oy=0;
-    const reset=()=>{this.keys.clear();this.pointer=-1;this.dragX=this.dragY=0;};
+    const reset=()=>{this.jump=false;this.keys.clear();this.pointer=-1;this.dragX=this.dragY=0;};
     addEventListener('blur',reset);
     document.addEventListener('visibilitychange',reset);
     addEventListener('keydown',e=>{
       if(e.code.startsWith('Arrow'))e.preventDefault();
       this.keys.add(e.code);
+      if(e.code==='Space'&&!e.repeat)this.jump=true;
       if(this.net?.spectator&&/^Digit[1-8]$/.test(e.code))this.followed=this.net.roster[Number(e.code.slice(5))-1]?.id||'';
       if(e.code==='Digit0')this.followed='';
       if(!e.repeat)this.snd.unlock();
@@ -94,7 +100,7 @@ export class Dropper {
     canvas.onpointerdown=e=>{
       if(this.pointer!==-1||e.button!==0)return;
       this.snd.unlock();
-      this.pointer=e.pointerId;canvas.setPointerCapture(e.pointerId);ox=e.clientX;oy=e.clientY;
+      this.jump=true;this.pointer=e.pointerId;canvas.setPointerCapture(e.pointerId);ox=e.clientX;oy=e.clientY;
     };
     canvas.onpointermove=e=>{
       if(e.pointerId!==this.pointer)return;
@@ -166,19 +172,29 @@ export class Dropper {
     this.cursor.renderOrder=5;
     this.arrow.renderOrder=6;
     this.scene.add(this.arrow,this.cursor,this.avatar);
+    const ledge=new THREE.Mesh(new THREE.BoxGeometry(5,6.1,.6),rust);
+    ledge.position.set(0,-2.95,-.3);
+    const lip=new THREE.Mesh(new THREE.BoxGeometry(5,.12,.08),lamps[0]);
+    lip.position.set(0,.04,0);
+    this.platform.add(ledge,lip);
+    this.scene.add(this.platform);
     const floor=new THREE.Mesh(new THREE.PlaneGeometry(12,12),rust);
     floor.position.z=-END-.06;this.scene.add(floor);
-    const exit=new THREE.Mesh(new THREE.PlaneGeometry(POOL*2,POOL*2),new THREE.MeshBasicMaterial({color:0x00bdea}));
-    for(let i=1;i<=3;i++){
-      const r=POOL*i/3;
-      const outline=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(
-        [[-r,-r],[r,-r],[r,r],[-r,r]].map(([x,y])=>new THREE.Vector3(x,y,.02))),
-        new THREE.LineBasicMaterial({color:0xd9ffff}));
-      exit.add(outline);
-    }
+    const exit=new THREE.Mesh(new THREE.PlaneGeometry(POOL*2,POOL*2),new THREE.ShaderMaterial({
+      uniforms:{time:this.waterTime},
+      vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      fragmentShader:`varying vec2 v;uniform float time;
+        void main(){
+          vec2 p=floor(v*64.)/64.;
+          float w=sin(p.x*30.+time*2.+sin(p.y*18.))+cos(p.y*41.-time*2.+sin(p.x*16.));
+          float edge=max(abs(v.x-.5),abs(v.y-.5));
+          vec3 color=mix(vec3(.015,.26,.74),vec3(.04,.87,1.),.5+.25*w);
+          gl_FragColor=vec4(mix(color,vec3(.8,1.,1.),smoothstep(.46,.49,edge+.009*w)),1.);
+        }`
+    }));
     exit.position.z=-END;this.scene.add(exit);
     progress(.6);
-    const characters=this.net?.spectator?[...new Set(this.net.roster.map(p=>p.char))]:[this.character];
+    const characters=this.net?.spectator?[...new Set(this.net.roster.map(p=>p.char))]:this.course.practice?[this.character]:[];
     await Promise.all(characters.map(async character=>{
       try{
       const model=await new GLTFLoader().loadAsync('chars/'+this.skin+'/'+character+'.glb');
@@ -238,7 +254,9 @@ export class Dropper {
       const key=(a:string,b:string)=>Number(this.keys.has(a)||this.keys.has(b));
       const dx=this.dragX+key('KeyD','ArrowRight')-key('KeyA','ArrowLeft');
       const dy=this.dragY+key('KeyS','ArrowDown')-key('KeyW','ArrowUp');
-      for(let remaining=dt;remaining>0;remaining-=1/120)c.step(Math.min(remaining,1/120),dx,dy);
+      const launch=c.depth>0||c.pause>0||this.jump||dx!==0||dy!==0||c.practice;
+      this.jump=false;
+      if(launch)for(let remaining=dt;remaining>0;remaining-=1/120)c.step(Math.min(remaining,1/120),dx,dy);
       if(n&&(time>=this.nextReport||before!==c.cleared||misses!==c.misses||c.depth===END&&!this.done)){
         n.send([c.x,c.y,c.depth,0,2,c.checkpoint,c.cleared,Number(c.depth===END),elapsed,c.misses]);
         this.nextReport=time+150;
@@ -254,9 +272,9 @@ export class Dropper {
         this.snd.hit(0);
         navigator.vibrate?.(25);
       }else if(c.cleared>before){
-        if(c.cleared===4||c.cleared===8)this.snd.checkpoint();
+        if(c.practice&&(c.cleared===4||c.cleared===8))this.snd.checkpoint();
         else this.snd.diveGate(c.streak);
-        this.feedback=c.streak ? .64 : 0;
+        this.feedback=c.practice&&c.streak ? .64 : 0;
         if(c.streak)write('dcombo',t('В центр!','Bullseye!')+(c.streak>1?' ×'+c.streak:''));
       }
       el('dcombo').classList.toggle('show',this.feedback>0);
@@ -266,7 +284,9 @@ export class Dropper {
     const note=elapsed<0?(spectator?t('Следим за лидером','Following leader'):
       t('Облетай балки и попади в воду · свайп или WASD','Dodge beams and land in water · drag or WASD'))+' · '+count:
       c.depth===END?t('Финиш! Ждём остальных','Finished! Waiting for others'):
-      c.pause>0?t('Удар! Возврат','Hit! Resetting'):(c.cleared===4||c.cleared===8)&&c.depth-c.cleared*16<7?t('Чекпоинт','Checkpoint'):'';
+      c.pause>0?t('Удар! Возврат','Hit! Resetting'):
+      !spectator&&!c.practice&&!c.depth?t('Прыжок · касание или пробел','Jump · tap or Space'):
+      c.practice&&(c.cleared===4||c.cleared===8)&&c.depth-c.cleared*16<7?t('Чекпоинт','Checkpoint'):'';
     if(el('dnote').textContent!==note)el('dnote').textContent=note;
     write('dg',!spectator?Math.round(c.speed)+t(' м/с',' m/s'):c.cleared+' / '+COUNT);
     write('dt',Math.min(90,left)+t(' с','s'));
@@ -294,8 +314,18 @@ export class Dropper {
     this.streaks.scale.z=1+rush;
     this.streaks.material.opacity=.16+.55*rush;
     const depth=c.depth;
-    const back=13/Math.min(1,this.camera.aspect);
-    this.camera.position.set(0,0,back-depth);
+    const first=!spectator&&!c.practice;
+    this.platform.visible=first&&depth<(this.reduced?0.001:.45);
+    this.platform.position.y=-depth*10;
+    this.deepest=Math.max(this.deepest,depth);
+    this.topSpeed=Math.max(this.topSpeed,c.speed);
+    this.waterTime.value=this.reduced?0:time*.001;
+    const back=first?1.65:13/Math.min(1,this.camera.aspect);
+    const fov=first?Math.min(122,88+10*rush+Math.max(0,1-this.camera.aspect)*50):60;
+    if(this.camera.fov!==fov){
+      this.camera.fov=fov;this.camera.updateProjectionMatrix();
+    }
+    this.camera.position.set(first?c.x:0,first?-c.y:0,back-depth);
     this.avatar.position.set(c.x,-c.y,-depth);
     const banking=Math.max(-.55,Math.min(.55,(this.lastX-c.x)*.055/Math.max(.008,dt)));
     this.avatar.rotation.z+=((this.reduced?0:banking)-this.avatar.rotation.z)*(1-Math.exp(-11*dt));
@@ -316,10 +346,10 @@ export class Dropper {
       const target=g?g.threat(depth):END;
       this.cursor.position.set(c.x,-c.y,-target+.38);
       const scale=(back+target-depth)/back;
-      this.cursor.scale.setScalar(scale);
+      this.cursor.scale.setScalar(first?scale*.045:scale);
       const dx=(g?.x??0)-c.x,dy=c.y-(g?.y??0);
-      this.cursor.material.color.setHex(aligned?mint:0xff6047);
-      if(!aligned){
+      this.cursor.material.color.setHex(first?0xffffff:aligned?mint:0xff6047);
+      if(!aligned&&!first){
         const angle=Math.atan2(dy,dx);
         this.arrow.visible=true;
         this.arrow.rotation.z=angle;
@@ -335,13 +365,17 @@ export class Dropper {
     this.renderer.setAnimationLoop(null);
     const panel=el('dend');panel.hidden=false;
     const won=this.net?['SAVED','GHOST_FINISHED'].includes(this.run?.players?.[this.net.selfId]?.status):this.course.depth===END;
-    panel.querySelector('h2')!.textContent=this.net?.spectator?t('Итоги спуска','Dive results'):won?t('Ты выбрался!','You escaped!'):t('Время вышло','Time’s up');
+    panel.querySelector('h2')!.textContent=this.net?.spectator?t('Итоги спуска','Dive results'):won?t('В воду!','Splashdown!'):t('Время вышло','Time’s up');
     if(!this.net?.spectator){
       const summary=el('dsummary');
       const c=this.course;
-      const stats=[
+      const stats=c.practice?[
         [t('В центр','Bullseyes'),c.perfect+' / '+c.cleared],
         [t('Лучшая серия','Best streak'),'×'+c.best],
+        [t('Удары','Hits'),String(c.misses)]
+      ]:[
+        [t('Рекорд глубины','Best depth'),Math.floor(this.deepest)+t(' м',' m')],
+        [t('Макс. скорость','Top speed'),Math.round(this.topSpeed)+t(' м/с',' m/s')],
         [t('Удары','Hits'),String(c.misses)]
       ];
       if(this.finishSeconds)stats.push([t('Время','Time'),this.finishSeconds.toFixed(2)+t(' с',' s')]);

@@ -18,6 +18,9 @@ const root=path.resolve(__dirname,'../../web');
     await page.goto('http://game.test/race/index.html?map=5&char=pumpkin&lang=ru');
     await page.waitForFunction(()=>window.__race,null,{timeout:8000});
     await page.evaluate(()=>{const a=__race;a.renderer.setAnimationLoop(null);a.localStart=0;a.previous=5000;});
+    assert(await page.evaluate(()=>{const a=__race;a.frame(a.previous+16);return a.platform.visible&&a.course.depth===0}));
+    await page.keyboard.press('Space');
+    assert(await page.evaluate(()=>{const a=__race;a.frame(a.previous+16);return a.platform.position.y<0&&a.course.depth>0}));
     for(const [width,height] of [[844,390],[390,844],[1280,720]]){
       await page.setViewportSize({width,height});
       await page.waitForTimeout(100);
@@ -33,7 +36,7 @@ const root=path.resolve(__dirname,'../../web');
           c.cleared=sector*4;c.depth=sector*64+9;
           a.frame(a.previous+16);
           const gate=c.gates[c.cleared],portal=a.portals[c.cleared];
-          return [a.sector,portal.children.length===3&&gate.blocks.length===9,
+          return [a.sector,portal.children.length===3&&gate.blocks.length>=9,
             a.portals.filter(p=>p.visible).length,a.renderer.info.render.calls];
         },sector);
         assert.deepEqual(info.slice(0,3),[sector,true,3]);
@@ -62,8 +65,8 @@ const root=path.resolve(__dirname,'../../web');
         const g=c.gates[c.cleared];
         c.step(1/120,((g?.x??0)-c.x)*5,((g?.y??0)-c.y)*5);
         if(c.cleared===6&&c.misses===1){
-          c.x=5.5;c.y=5.5;c.depth=c.gates[6].depth-2;c.step(1/120,0,0);
-          if(c.depth!==64||c.cleared!==4)throw Error('Lost checkpoint');
+          c.x=0;c.y=0;c.depth=c.gates[6].depth-2.6;c.step(1/120,0,0);
+          if(c.depth!==0||c.cleared!==0)throw Error('Classic restart');
         }
       }
       a.frame(a.previous+16);
@@ -77,7 +80,14 @@ const root=path.resolve(__dirname,'../../web');
     await page.click('#again');
     await page.waitForFunction(()=>window.__race?.course.depth===0);
     assert.equal(await page.locator('#dend').isVisible(),false);
+    await page.goto('http://game.test/race/index.html?map=5&char=pumpkin&lang=ru&practice=1');
+    await page.waitForFunction(()=>window.__race?.course.practice);
+    assert(await page.evaluate(()=>{
+      const a=__race,c=a.course;
+      c.depth=77.4;c.cleared=4;c.speed=34;c.step(1/120,0,0);
+      return c.depth===64&&c.misses===1;
+    }));
     assert.deepEqual(errors,[]);
-    console.log('PASS: 3 sizes, keyboard, impacts, checkpoint, 108 obstacles and finish');
+    console.log('PASS: 3 sizes, keyboard, impacts, full restart, obstacles and finish');
   }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
