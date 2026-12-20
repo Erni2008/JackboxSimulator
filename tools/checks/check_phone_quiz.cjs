@@ -1,0 +1,76 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+const root=path.resolve(__dirname,'../../server/build/resources/main/web');
+(async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined});
+  try{
+    const page=await browser.newPage({reducedMotion:'reduce'});
+    const errors=[];
+    page.on('pageerror',e=>errors.push(e.stack||e.message));
+    await page.route('**/*',async route=>{
+      const name=new URL(route.request().url()).pathname;
+      const file=path.join(root,name==='/'?'index.html':name);
+      if(fs.existsSync(file)&&fs.statSync(file).isFile())await route.fulfill({path:file});else await route.abort();
+    });
+    await page.addInitScript(()=>{
+      sessionStorage.setItem('finalanswer-session',JSON.stringify({code:'K7M2QX',token:'fixture'}));
+      localStorage.setItem('finalanswer-lang','ru');
+      window.attempts=0;
+      window.WebSocket=class{
+        static OPEN=1;
+        readyState=1;
+        sent=[];
+        send(data){this.sent.push(JSON.parse(data))}
+        constructor(){window.socket=this;attempts++}
+        close(){this.onclose?.({code:1006})}
+      };
+    });
+    await page.goto('http://game.test/');
+    await page.evaluate(()=>{
+      const now=Date.now();
+      const base={roomId:'fixture',code:'K7M2QX',name:'Room',selfId:'self',maxPlayers:8,
+        players:[{id:'self',name:'Test',characterId:'pumpkin',connectionStatus:'ONLINE'}],
+        serverTime:now,hostConnected:true,phase:'LOBBY'};
+      window.deliver=(type,revision,summaryId,extra={})=>{
+        const modeSummary=summaryId?{id:summaryId,mode:'cards',at:now,rows:[{playerId:'self',earned:150,total:450}]}:null;
+        handle({type,payload:{...base,revision,modeSummary,...extra}});
+      };
+      deliver('AUTHENTICATED',1);
+    });
+
+    await page.evaluate(()=>{
+      const start=Date.now();
+      deliver('STATE',2,null,{gameId:'test',phase:'ANSWERING',questionNumber:3,questionCount:10,
+        answeringStartedAt:start,deadline:start+60000,serverTime:start,
+        question:{id:'q',text:'Какой из этих городов был столицей Российской империи в начале XX века?',answers:['Великий Новгород','Санкт-Петербург','Нижний Новгород','Екатеринбург']}});
+    });
+    async function visible(selector,count){
+      const boxes=await page.locator(selector).evaluateAll(nodes=>nodes.map(n=>{
+        const r=n.getBoundingClientRect();
+        return r.width>0&&r.height>0&&r.left>=0&&r.top>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1&&(n.matches('.g-ring')||n.scrollWidth<=n.clientWidth+1);
+      }));
+      assert.deepEqual(boxes,Array(count).fill(true),selector+' '+page.viewportSize().width);
+    }
+    for(const [width,height] of [[320,568],[568,320],[390,844],[1366,768]]){
+      await page.setViewportSize({width,height});
+      await page.waitForTimeout(150);
+      await visible('#answers button',4);
+      await visible('#question-text,.g-ring',2);
+      if(process.env.ROOM_SHOTS)await page.screenshot({path:path.join(process.env.ROOM_SHOTS,'quiz-'+width+'.jpg')});
+    }
+    await page.setViewportSize({width:568,height:320});
+    await page.locator('#answers button').nth(1).click();
+    await visible('#answer-status',1);
+    await visible('#answers button',4);
+    await page.evaluate(()=>handle({type:'ANSWER_ACCEPTED',payload:{...state,revision:3,hasSubmittedAnswer:true,currentAnswer:1}}));
+    for(const [width,height] of [[568,320],[320,568],[1366,768]]){
+      await page.setViewportSize({width,height});
+      await visible('#answer-receipt,#answer-receipt-value',2);
+      assert.equal(await page.locator('#answers').isVisible(),false);
+      if(process.env.ROOM_SHOTS)await page.screenshot({path:path.join(process.env.ROOM_SHOTS,'locked-'+width+'.jpg')});
+    }
+    assert.deepEqual(errors,[]);
+    console.log('PASS: quiz controls, submission and verified receipt');
+  }finally{await browser.close()}
+})().catch(error=>{console.error(error);process.exitCode=1});

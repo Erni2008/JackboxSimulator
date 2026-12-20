@@ -132,6 +132,7 @@ function handle(event){const payload=event.payload||{};heartbeatWatch.acknowledg
         updateButtons();
         if(code!=='RATE_LIMITED')send('SYNC');
       }
+      $('question-screen').dataset.error='true';
       $('answer-status').textContent=explanation(code);
       return;
     }
@@ -318,7 +319,10 @@ function updateClock(){if(currentScreen!=='question'||!state)return;
   if(panel.dataset.interaction!==interaction.kind){
     panel.dataset.interaction=interaction.kind;
     $('question-phase').textContent=interaction.label;
-    $('answer-status').textContent=interaction.message;
+    panel.dataset.error='false';
+    $('answer-status').textContent=interaction.kind==='sending'?faT('Ждём подтверждения…','Waiting for confirmation…'):
+      interaction.kind==='waiting'?faT('Слушай вопрос ведущего','Listen to the host'):interaction.message;
+    if(interaction.kind==='accepted')$('answer-receipt').querySelector('.receipt-label').textContent=faT('Ответ принят','Answer locked');
   }
   $('answers').setAttribute('aria-busy',String(interaction.kind==='sending'));
   $('timer').textContent=state.phase==='QUESTION_PRESENTATION'?'—':`${Math.ceil(view.remaining/1000)}s`;
