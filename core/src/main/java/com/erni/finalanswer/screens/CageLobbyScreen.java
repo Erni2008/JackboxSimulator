@@ -172,7 +172,13 @@ public final class CageLobbyScreen extends ScreenAdapter {
                 float[] v=vertices;v[0]=470;v[1]=0;v[2]=opaque;v[3]=v[4]=0;v[5]=470;v[6]=1080;v[7]=opaque;v[8]=v[9]=0;v[10]=580;v[11]=1080;v[12]=clear;v[13]=v[14]=0;v[15]=580;v[16]=0;v[17]=clear;v[18]=v[19]=0;batch.draw(pixel,v,0,20);
             }
         });posterShade.setTouchable(com.badlogic.gdx.scenes.scene2d.Touchable.disabled);stage.addActor(posterShade);posterShade.setZIndex(1);posterShade.setVisible(false);
-        for(var actor:stage.getActors())if(actor!=cages&&actor!=posterShade&&actor!=scene)cinematicHidden.add(actor);
+        // Mode source buttons only supply eligibility to the selector. Restoring them
+        // after an intro or a room reset would cover the phone connection panel.
+        for(var actor:stage.getActors()){
+            if(actor==cages||actor==posterShade||actor==scene||actor==play||actor==impostor
+                ||actor==cursed||actor==lastCommand||actor==cards)continue;
+            cinematicHidden.add(actor);
+        }
         intro=new com.erni.finalanswer.intro.BasementIntro(game,pixel,font,style);stage.addActor(intro);
     }
     private void cycleMode(int step){modeIndex=Math.floorMod(modeIndex+step,modes.size());refreshMode();}
