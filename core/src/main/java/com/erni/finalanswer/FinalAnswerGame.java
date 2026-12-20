@@ -565,7 +565,7 @@ public class FinalAnswerGame extends Game {
         // Active lobbies use push snapshots; HTTP heartbeat is retained for the generation screen.
         // Every host screen goes through the same cinematic finish (bloom, grade, grain, vignette).
         if(cinematic==null)cinematic=new com.erni.finalanswer.ui.effects.CinematicPost();
-        cinematic.update(Gdx.graphics.getDeltaTime());
+        if(!settings.reducedMotion())cinematic.update(Gdx.graphics.getDeltaTime());
         cinematic.beginFrame();
         try{super.render();}finally{cinematic.endFrame();}
     }

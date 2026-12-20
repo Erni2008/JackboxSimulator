@@ -62,9 +62,12 @@ public final class CinematicPost implements Disposable {
         void main(){
             vec2 d=v_uv-0.5;float r2=dot(d,d);
             vec2 off=d*r2*u_fringe*8.0;
-            vec3 c=vec3(texture2D(u_texture,v_uv+off).r,texture2D(u_texture,v_uv).g,texture2D(u_texture,v_uv-off).b);
-            vec3 b=texture2D(u_bloom,v_uv).rgb;
-            c=c+b*u_bloomK;                                   // soft glow
+            vec3 c=texture2D(u_texture,v_uv).rgb;
+            if(u_fringe!=0.0){
+                c.r=texture2D(u_texture,v_uv+off).r;
+                c.b=texture2D(u_texture,v_uv-off).b;
+            }
+            if(u_bloomK!=0.0)c+=texture2D(u_bloom,v_uv).rgb*u_bloomK;
             c*=u_exposure;
             float l=dot(c,vec3(0.299,0.587,0.114));
             c=mix(vec3(l),c,u_saturation);
@@ -72,8 +75,10 @@ public final class CinematicPost implements Disposable {
             c+=u_shadows*(1.0-smoothstep(0.0,0.45,l))+u_highlights*smoothstep(0.35,1.0,l);
             c=c/(1.0+max(c-0.85,0.0)*0.9);                    // gentle highlight roll-off
             c*=1.0-u_vignette*smoothstep(0.18,0.75,r2*1.55);
-            float g=hash(v_uv*vec2(1920.0,1080.0)+fract(u_time)*61.0)-0.5;
-            c+=g*u_grain*(1.0-l*0.6);
+            if(u_grain!=0.0){
+                float g=hash(gl_FragCoord.xy+fract(u_time)*61.0)-0.5;
+                c+=g*u_grain*(1.0-l*0.6);
+            }
             gl_FragColor=vec4(max(c,0.0),1.0);
         }
         """;
@@ -119,7 +124,7 @@ public final class CinematicPost implements Disposable {
         float k=Gdx.graphics.getWidth()<=0?1:Gdx.graphics.getBackBufferWidth()/(float)Gdx.graphics.getWidth();
         end(0,0,Math.round(Gdx.graphics.getBackBufferWidth()/k),Math.round(Gdx.graphics.getBackBufferHeight()/k));
     }
-    public void update(float dt){time+=dt;}
+    public void update(float dt){time=(time+dt)%1f;}
 
     private void ensure(int w,int h){
         if(w==width&&h==height&&scene!=null)return;
@@ -136,13 +141,28 @@ public final class CinematicPost implements Disposable {
     private static float hdpi(){return Gdx.graphics.getWidth()<=0?1:Gdx.graphics.getBackBufferWidth()/(float)Gdx.graphics.getWidth();}
     /** Start drawing the scene; {@code w×h} is the size in window pixels the scene will occupy on screen. */
     public void begin(int w,int h){float k=hdpi();w=Math.round(w*k);h=Math.round(h*k);
-        active=false;if(!ok||frameActive)return;ensure(Math.max(16,Math.min(w,2880)),Math.max(16,Math.min(h,1620)));if(!ok)return;
+        active=false;if(!ok||frameActive||!ENABLED)return;ensure(Math.max(16,Math.min(w,2880)),Math.max(16,Math.min(h,1620)));if(!ok)return;
         scene.begin();Gdx.gl.glClearColor(0,0,0,1);Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);active=true;
     }
     /** Finish the scene and composite it onto the back buffer rectangle {@code x,y,w,h} (pixels). */
     public void end(int x,int y,int w,int h){
         if(!active)return;active=false;scene.end();
         batch.setProjectionMatrix(unit);batch.disableBlending();
+        Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0);
+        if(look.bloom!=0f)renderBloom();
+        float k=hdpi();Gdx.gl.glViewport(Math.round(x*k),Math.round(y*k),Math.round(w*k),Math.round(h*k));
+        batch.setShader(fin);batch.begin();
+        if(look.bloom!=0f){
+            smallB.getColorBufferTexture().bind(1);
+            Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0);
+        }
+        fin.setUniformi("u_bloom",look.bloom!=0f?1:0);
+        fin.setUniformf("u_bloomK",look.bloom);fin.setUniformf("u_grain",look.grain);fin.setUniformf("u_vignette",look.vignette);fin.setUniformf("u_fringe",look.fringe);
+        fin.setUniformf("u_contrast",look.contrast);fin.setUniformf("u_saturation",look.saturation);fin.setUniformf("u_exposure",look.exposure);fin.setUniformf("u_time",time);
+        fin.setUniformf("u_shadows",look.shadows[0],look.shadows[1],look.shadows[2]);fin.setUniformf("u_highlights",look.highlights[0],look.highlights[1],look.highlights[2]);
+        batch.draw(scene.getColorBufferTexture(),0,0,1,1,0,0,1,1);batch.end();batch.setShader(null);batch.enableBlending();
+    }
+    private void renderBloom(){
         // bright areas → quarter size → blurred; a second, wider glow at a tenth
         pass(small,scene.getColorBufferTexture(),bright,s->{s.setUniformf("u_threshold",look.threshold);s.setUniformf("u_texel",1f/width,1f/height);});
         for(int i=0;i<2;i++){float r=1+i*.9f;
@@ -153,16 +173,18 @@ public final class CinematicPost implements Disposable {
             pass(tinyB,tiny.getColorBufferTexture(),blur,s->s.setUniformf("u_dir",1.4f/tiny.getWidth(),0));
             pass(tiny,tinyB.getColorBufferTexture(),blur,s->s.setUniformf("u_dir",0,1.4f/tiny.getHeight()));}
         // tight glow + wide glow, summed into smallB
-        smallB.begin();Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);batch.setShader(null);batch.enableBlending();batch.setBlendFunction(GL20.GL_ONE,GL20.GL_ONE);
-        batch.begin();batch.setColor(.65f,.65f,.65f,1);batch.draw(small.getColorBufferTexture(),0,0,1,1,0,0,1,1);batch.setColor(.75f,.75f,.75f,1);batch.draw(tiny.getColorBufferTexture(),0,0,1,1,0,0,1,1);batch.end();
+        // Overwrite the target first. The last scene owns GL_CLEAR_COLOR.
+        smallB.begin();
+        batch.setShader(null);
+        batch.setBlendFunction(GL20.GL_ONE,GL20.GL_ONE);
+        batch.begin();
+        batch.setColor(.65f,.65f,.65f,1);
+        batch.draw(small.getColorBufferTexture(),0,0,1,1,0,0,1,1);
+        batch.enableBlending();
+        batch.setColor(.75f,.75f,.75f,1);
+        batch.draw(tiny.getColorBufferTexture(),0,0,1,1,0,0,1,1);
+        batch.end();
         batch.setColor(Color.WHITE);batch.setBlendFunction(GL20.GL_SRC_ALPHA,GL20.GL_ONE_MINUS_SRC_ALPHA);batch.disableBlending();smallB.end();
-        float k=hdpi();Gdx.gl.glViewport(Math.round(x*k),Math.round(y*k),Math.round(w*k),Math.round(h*k));
-        batch.setShader(fin);batch.begin();
-        smallB.getColorBufferTexture().bind(1);fin.setUniformi("u_bloom",1);Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0);
-        fin.setUniformf("u_bloomK",look.bloom);fin.setUniformf("u_grain",look.grain);fin.setUniformf("u_vignette",look.vignette);fin.setUniformf("u_fringe",look.fringe);
-        fin.setUniformf("u_contrast",look.contrast);fin.setUniformf("u_saturation",look.saturation);fin.setUniformf("u_exposure",look.exposure);fin.setUniformf("u_time",time);
-        fin.setUniformf("u_shadows",look.shadows[0],look.shadows[1],look.shadows[2]);fin.setUniformf("u_highlights",look.highlights[0],look.highlights[1],look.highlights[2]);
-        batch.draw(scene.getColorBufferTexture(),0,0,1,1,0,0,1,1);batch.end();batch.setShader(null);batch.enableBlending();
     }
     private void pass(FrameBuffer target,Texture source,ShaderProgram shader,java.util.function.Consumer<ShaderProgram> uniforms){
         target.begin();batch.setShader(shader);batch.begin();uniforms.accept(shader);batch.draw(source,0,0,1,1,0,0,1,1);batch.end();target.end();
