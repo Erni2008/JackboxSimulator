@@ -114,6 +114,28 @@ const root=path.resolve(__dirname,'../../web');
       }
       a.blockMeshes=original;
     });
+    await page.evaluate(()=>{
+      const a=window.__race,r=a.me;
+      r.stun=r.safe=0;r.ground=null;r.y=a.course.spawnY(r.z)+1.7;r.vy=-2;
+      a.sync(1/60);
+      const disc=a.blobs.get(r);
+      if(!disc.visible||disc.material.map!==a.landingMap)throw Error('Missing local landing guide');
+      a.clock=6;
+      for(let i=0;i<20;i++){
+        a.sync(1/60);
+        if(i>=17)a.renderer.render(a.scene,a.camera);
+      }
+      const projected=disc.position.clone().project(a.camera);
+      if(Math.abs(projected.x)>.95||Math.abs(projected.y)>.95)throw Error('Jump guide outside safe area');
+      a.hudUpdate();
+    });
+    if(process.env.ROOM_SHOTS)await page.screenshot({path:path.join(process.env.ROOM_SHOTS,'landing-'+(process.env.MAP||1)+'.jpg')});
+    await page.evaluate(()=>{
+      const a=window.__race,r=a.me;
+      r.ground=a.course.surfaceBelow(r.x,r.y,r.z);
+      a.updateShadow(r);
+      if(a.blobs.get(r).material.map!==a.shadowMap)throw Error('Guide remained on ground');
+    });
     const network=await page.evaluate(()=>{
       const a=window.__race;
       let server=2000;

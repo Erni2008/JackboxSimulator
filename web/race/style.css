@@ -18,7 +18,8 @@ h1{font:700 clamp(30px,7vw,64px)/1 Georgia,serif;letter-spacing:.06em;margin:0;c
 #stick-zone{position:absolute;left:0;bottom:0;width:55%;height:62%;pointer-events:auto}
 #stick{display:none;position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:#ffffff1c;border:2px solid #ffffff55}
 #stick i{position:absolute;left:30px;top:30px;width:60px;height:60px;border-radius:50%;background:#f3e9d6dd;box-shadow:0 4px 12px #0008}
-#jump{position:absolute;right:max(22px,env(safe-area-inset-right));bottom:max(26px,env(safe-area-inset-bottom));width:96px;height:96px;border-radius:50%;border:2px solid #f6c26b;background:radial-gradient(circle at 40% 35%,#d9533f,#7a1a12);color:#fff;font:700 40px/1 inherit;pointer-events:auto;box-shadow:0 6px 18px #000a}
+#jump{position:absolute;right:max(22px,env(safe-area-inset-right));bottom:max(26px,env(safe-area-inset-bottom));width:96px;height:96px;border-radius:50%;border:2px solid #f6c26b;background:radial-gradient(circle at 40% 35%,#d9533f,#7a1a12);color:#ffeac4;padding:0;pointer-events:auto;box-shadow:inset 0 0 0 4px #481811,inset 0 0 0 5px #ffcf805c,inset 0 -12px 18px #36060499,0 6px 18px #000a}
+#jump svg{pointer-events:none;display:block;margin:auto;filter:drop-shadow(0 3px 1px #57110e)}
 #jump.down{transform:scale(.92);filter:brightness(1.2)}
 @media (pointer:fine){#stick-zone,#jump{display:none}}
 #results{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,90vw);background:#160f0de8;border:1px solid #6b4a2b;border-radius:18px;padding:18px 20px;pointer-events:auto;text-align:center}

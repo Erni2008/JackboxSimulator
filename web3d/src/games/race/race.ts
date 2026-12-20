@@ -193,7 +193,12 @@ export class RaceApp {
   private async addLook(r: Runner) {
     const g = await this.model(`chars/${SKIN}/${r.character}.glb`);
     const root = SkeletonUtils.clone(g.scene); root.traverse(o => {const m = o as THREE.Mesh; if (m.isMesh) {m.castShadow = true; m.frustumCulled = false; const mm = m.material as THREE.MeshStandardMaterial; mm.side = THREE.DoubleSide; mm.envMapIntensity = 1.6; mm.roughness = .6; mm.emissive = new THREE.Color(1, 1, 1); mm.emissiveMap = mm.map; mm.emissiveIntensity = .15;}});
-    const blob = new THREE.Mesh(new THREE.CircleGeometry(.55, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({map: dotTexture(true), color: 0x000000, transparent: true, opacity: .55, depthWrite: false})); blob.renderOrder = 1; this.scene.add(blob); this.blobs.set(r, blob);
+    const blob = new THREE.Mesh(this.shadowDisc, new THREE.MeshBasicMaterial({
+      map: this.shadowMap, color: 0x000000, transparent: true, opacity: .55, depthWrite: false
+    }));
+    blob.renderOrder = 1;
+    this.scene.add(blob);
+    this.blobs.set(r, blob);
     this.scene.add(root); const mixer = new THREE.AnimationMixer(root); const acts: Record<string, THREE.AnimationAction> = {};
     for (const clip of g.animations) {const a = mixer.clipAction(clip); acts[clip.name] = a; if (clip.name === 'jump' || clip.name === 'stun') {a.setLoop(clip.name === 'stun' ? THREE.LoopRepeat : THREE.LoopOnce, Infinity); a.clampWhenFinished = true;}}
     acts.idle?.play();
@@ -768,7 +773,7 @@ export class RaceApp {
       l.root.position.set(r.x, r.y + ghost, r.z); l.root.scale.set(sxz, sy, sxz); l.root.visible = !(r.safe > 0 && Math.sin(c.time * 30) > .2); // blinking = respawn grace
       const yaw = r.facing; let d = yaw - l.root.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); l.root.rotation.y += d * (direct && (r.ground || r.onProp) ? 1 : direct ? 1 - Math.exp(-65 * dt) : Math.min(1, dt * 22));
       l.mixer.update(dt);
-      const bl = this.blobs.get(r); if (bl) {let gy = -99; for (const b of c.blocks) if (!b.gone && r.x >= b.x0 + b.offX && r.x <= b.x1 + b.offX && r.z >= b.z0 && r.z <= b.z1 && top(b, r.z) <= r.y + .05) gy = Math.max(gy, top(b, r.z)); bl.visible = gy > -50; const hgt = r.y - gy; bl.position.set(r.x, gy + .03, r.z); bl.scale.setScalar(Math.max(.4, 1 - hgt * .12)); (bl.material as THREE.MeshBasicMaterial).opacity = Math.max(.15, .55 - hgt * .06);}
+      this.updateShadow(r);
     }
     // camera: behind and above the player, framed wider in portrait
     if (this.introT >= 0 && !this.introSkipped) {
@@ -800,7 +805,7 @@ export class RaceApp {
     const inMaze = this.course.mazePaths.some(m => me.z > m.box[2] - 2 && me.z < m.box[3]) || this.course.fakeWalls.some(f => me.z > f.z - 6 && me.z < f.z + 3); this.mazeBlend += ((inMaze ? 1 : 0) - this.mazeBlend) * (cut ? 1 : 1 - Math.exp(-3.5 * dt));
     const mb = this.mazeBlend, back2 = back + (4.6 - back) * mb, up2 = up + (7.4 - up) * mb;
     this.camera.position.set(this.camTarget.x, this.camTarget.y + up2, this.camTarget.z - back2);
-    if (this.manor) {const cz = this.camera.position.z, rm = this.course.rooms.find(r => cz >= r.z0 && cz <= r.z1) ?? this.course.rooms.find(r => this.camTarget.z >= r.z0 && this.camTarget.z <= r.z1); if (rm) {const lim = rm.halfW - 1.1; this.camera.position.x = Math.max(-lim, Math.min(lim, this.camera.position.x)); this.camera.position.y = Math.min(this.camera.position.y, rm.y + rm.h - .8 + 4 * this.mazeBlend);}} this.camera.lookAt(this.camTarget.x, this.camTarget.y + 1.3, this.camTarget.z + 7);
+    if (this.manor) {const cz = this.camera.position.z, rm = this.course.rooms.find(r => cz >= r.z0 && cz <= r.z1) ?? this.course.rooms.find(r => this.camTarget.z >= r.z0 && this.camTarget.z <= r.z1); if (rm) {const lim = rm.halfW - 1.1; this.camera.position.x = Math.max(-lim, Math.min(lim, this.camera.position.x)); this.camera.position.y = Math.min(this.camera.position.y, rm.y + rm.h - .8 + 4 * this.mazeBlend);}} this.camera.lookAt(this.camTarget.x, this.camTarget.y + (portrait ? .8 : .45), this.camTarget.z + 6);
     this.clearSightline(me, dt);
     this.sun.target.position.set(this.camTarget.x, this.camTarget.y, this.camTarget.z + 8);
     const sd = this.manor ? SKY_DIR : this.night ? MOON_DIR : SUN_DIR; this.sun.position.set(this.camTarget.x + sd.x * 70, this.camTarget.y + sd.y * 70, this.camTarget.z + 8 + sd.z * 70);
@@ -816,6 +821,34 @@ export class RaceApp {
     if (this.me.checkpoint > this.lastCp) {for (let i = this.lastCp + 1; i <= this.me.checkpoint; i++) {const a = this.cpArches[i - 1]; if (a && !a.lit) {a.lit = true; (a.flag.material as THREE.MeshStandardMaterial).emissive.set(0xffb238); (a.glow.material as THREE.MeshBasicMaterial).color.set(0xffc455); {const first = this.cpFirst.get(i); this.toast(first === undefined || this.clock - first < .05 ? lx('ЧЕКПОИНТ · ТЫ ПЕРВЫЙ!', 'CHECKPOINT · YOU\'RE FIRST!') : lx(`ЧЕКПОИНТ · +${(this.clock - first).toFixed(1)} с`, `CHECKPOINT · +${(this.clock - first).toFixed(1)} s`));} this.snd.checkpoint(); this.puff(this.me.x, this.me.y, this.me.z, 1.4); navigator.vibrate?.(20);}} this.lastCp = this.me.checkpoint;}
     for (const a of this.cpArches) {const m = a.glow.material as THREE.MeshBasicMaterial; m.opacity = (a.lit ? .55 : .35) + Math.sin(this.course.time * 3) * .12;}
     if (this.shake > 0) {this.shake = Math.max(0, this.shake - dt * 1.2); const a = this.shake * this.shake * 1.4; this.camera.position.x += (Math.random() - .5) * a; this.camera.position.y += (Math.random() - .5) * a;}
+  }
+
+  private shadowDisc = new THREE.CircleGeometry(.55, 32).rotateX(-Math.PI / 2);
+  private shadowMap = dotTexture(true);
+  private landingMap = landingTexture();
+  private upAxis = new THREE.Vector3(0, 1, 0);
+  private surfaceNormal = new THREE.Vector3();
+
+  private updateShadow(r: Runner) {
+    const disc = this.blobs.get(r);
+    if (!disc) return;
+    const b = this.course.surfaceBelow(r.x, r.y, r.z);
+    disc.visible = !!b || r.onProp;
+    if (!disc.visible) return;
+    const floor = r.onProp ? r.y : top(b!, r.z, r.x);
+    const slope = b && !r.onProp && b.z1 > b.z0 ? (b.y1 - b.y0) / (b.z1 - b.z0) : 0;
+    const normal = this.surfaceNormal.set(0, 1, 0);
+    if (b && !r.onProp) normal.set(-b.tiltX, 1, -b.tiltZ - slope).normalize();
+    disc.quaternion.setFromUnitVectors(this.upAxis, normal);
+    disc.position.set(r.x, floor + .035, r.z);
+    const height = Math.max(0, r.y - floor);
+    const guide = r === this.me && !this.net?.spectator && !r.bot && !r.ground && !r.onProp &&
+      !r.finished && r.hook < 0 && r.stun <= 0 && height > .1 && height < 9 && !b?.wall;
+    const mat = disc.material as THREE.MeshBasicMaterial;
+    mat.map = guide ? this.landingMap : this.shadowMap;
+    mat.color.setScalar(guide ? 1 : 0);
+    mat.opacity = guide ? .94 : Math.max(.15, .55 - height * .06);
+    disc.scale.setScalar(guide ? 1.08 + Math.min(.38, height * .14) : Math.max(.4, 1 - height * .12));
   }
 
   private cameraRunner?: Runner;
@@ -1079,6 +1112,32 @@ function setText(id: string, s: string) {const e = document.getElementById(id); 
 
 const SUN_DIR = new THREE.Vector3(.31, .32, .9).normalize();
 function loaded(t: THREE.Texture): Promise<THREE.Texture> {return new Promise(r => {if ((t.image as any)?.complete) r(t); else {const img = t.image as any; const chk = () => (t.image as any)?.complete ? r(t) : setTimeout(chk, 30); chk();}});}
+// A dark outline keeps the brass arcs readable on snow, stone and firelit floors.
+function landingTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 128;
+  const ctx = canvas.getContext('2d')!;
+  ctx.translate(64, 64);
+  const shade = ctx.createRadialGradient(0, 0, 0, 0, 0, 63);
+  shade.addColorStop(0, '#170c08ad');
+  shade.addColorStop(.8, '#25100479');
+  shade.addColorStop(1, '#25100400');
+  ctx.fillStyle = shade;
+  ctx.fillRect(-64, -64, 128, 128);
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 4; i++) {
+    ctx.rotate(Math.PI / 2);
+    ctx.beginPath();
+    ctx.arc(0, 0, 49, .15, Math.PI / 2 - .15);
+    ctx.strokeStyle = '#281208'; ctx.lineWidth = 12; ctx.stroke();
+    ctx.strokeStyle = '#ffdb84'; ctx.lineWidth = 6; ctx.stroke();
+    ctx.fillStyle = '#fff5c3'; ctx.fillRect(44, -3, 10, 6);
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
 function dotTexture(soft = false) {const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d')!; const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
   g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(soft ? .5 : .25, `rgba(255,255,255,${soft ? .45 : .5})`); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);}
 function mergeGeos(list: THREE.BufferGeometry[]) {const pos: number[] = [], nor: number[] = [], uv: number[] = [], idx: number[] = []; let off = 0;

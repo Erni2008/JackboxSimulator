@@ -70,6 +70,13 @@ export const SECTION_NAMES: Record<string, string> = {gears: lx('Гигантс�
 export const TRIALS = ['spinner', 'gauntlet', 'highlow', 'gaps', 'beams', 'pendulums', 'rafts', 'crumble', 'sink', 'pushers', 'pads', 'traps', 'conveyor', 'flames', 'hammers', 'zigzag', 'ramp', 'rain', 'maze', 'fakewalls', 'portals',
   'gears', 'gates', 'wind', 'chase', 'tilt', 'hooks', 'falsebridge', 'minecarts'];
 
+function gearGap(g: Gear, dx: number, dz: number) {
+  const relative = Math.atan2(dz, dx) - g.angle;
+  const angle = ((relative % 6.2832) + 6.2832) % 6.2832;
+  for (const [start, end] of g.gaps) if (angle >= start && angle <= end) return true;
+  return false;
+}
+
 export class Course {
   static readonly BARREL_SPEEDS = [4, 8.5, 14]; // slow / medium / fast — clearly different
   blocks: Block[] = []; sweepers: Sweeper[] = []; pendulums: Pendulum[] = []; boulders: Boulder[] = []; fallers: Faller[] = [];
@@ -322,6 +329,23 @@ export class Course {
       conveyor: 0, trapPeriod: 0, trapPhase: 0, warn: false, driftAmp: 0, driftPeriod: 1, driftPhase: 0, crumbles: false, crumbleDelay: .75, offX: 0, offY: 0, lastOffX: 0, crumbleAt: -1, fallV: 0, gone: false, tiltX: 0, tiltZ: 0, restoreAfter: 3.8};
     this.blocks.push(b); return b;
   }
+  // Vertical projection, not a prediction: the player can still steer in flight.
+  surfaceBelow(x: number, y: number, z: number): Block | undefined {
+    let best: Block | undefined, height = -Infinity;
+    for (const b of this.blocks) {
+      if (b.gone || b.ghost || z < b.z0 || z > b.z1 || x < b.x0 + b.offX || x > b.x1 + b.offX) continue;
+      const h = top(b, z, x);
+      if (h > y + .05 || h <= height) continue;
+      if (b.gear) {
+        const g = b.gear, dx = x - g.x, dz = z - g.z;
+        if (dx * dx + dz * dz > g.r * g.r || gearGap(g, dx, dz)) continue;
+      }
+      best = b;
+      height = h;
+    }
+    return best;
+  }
+
   spawnY(z: number) {let best = -99; for (const b of this.blocks) if (!b.crumbles && !b.driftAmp && !b.trapPeriod && !b.wall && !b.gear && !b.cart && !b.tilt && z >= b.z0 && z <= b.z1 && b.bottom < b.y0 - .5) best = Math.max(best, top(b, z)); return best > -99 ? best : 0;}
   sectionAt(z: number) {return this.sections.find(s => z >= s.z0 && z < s.z1);}
 
@@ -484,7 +508,7 @@ export class Course {
       const d = Math.hypot(dx, dz) || 1e-3, push = rr - d; r.x += dx / d * push; r.z += dz / d * push; const vn = (r.vx * dx + r.vz * dz) / d; if (vn < 0) {r.vx -= vn * dx / d; r.vz -= vn * dz / d;}}
     r.onProp = onProp; if (landed && !r.ground && prevY - r.y >= 0) r.landed = this.time;
     for (const g of this.gears) {const dx = r.x - g.x, dz = r.z - g.z, d = Math.hypot(dx, dz); if (d > g.r + R) continue;
-      let la = Math.atan2(dz, dx) - g.angle; la = ((la % 6.2832) + 6.2832) % 6.2832; const inGap = g.gaps.some(([a, b]) => la >= a && la <= b);
+      const inGap = gearGap(g, dx, dz);
       if (d <= g.r && !inGap && r.vy <= .01 && r.y <= g.y + .05 && prevY >= g.y - .45) {r.y = g.y; r.vy = 0; landed = g.block; continue;}
       if (!inGap && r.y < g.y - .45 && r.y + H > g.y - .7 && d > .01) {const push = g.r + R - d; r.x += dx / d * push; r.z += dz / d * push;}}
     for (const g of this.gates) {if (Math.abs(r.z - g.z) > .35 + R || r.y > g.y + 3.6) continue; const closing = g.open < g.lastOpen;

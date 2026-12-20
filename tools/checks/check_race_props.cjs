@@ -15,3 +15,22 @@ c.props=[{x,z,y,r:.6,h:.5}];r=place();let top=false;
 for(let i=0;i<120;i++){r.inX=0;r.inZ=r.z<z-.1?1:0;if(i===3)r.jump=true;c.move(r,1/60);if(Math.abs(r.z-z)<.6+R&&Math.abs(r.y-(y+.5))<.02)top=true;}
 assert(top,'stood on the low rock');
 console.log('race props: solid OK, low rock walkable OK');
+
+// Projection must follow the actual moving surface, including holes in a gear.
+const floor={...b,x0:-2,x1:2,z0:-2,z1:2,offX:0,offY:0,y0:0,y1:0,tiltX:0,tiltZ:0};
+const platform={...floor,y0:2,y1:2,tiltX:.5,offX:1};
+c.blocks=[floor,platform];
+assert.equal(c.surfaceBelow(2,2.1,0),floor);
+assert.equal(c.surfaceBelow(2,3,0),platform);
+assert.equal(c.surfaceBelow(-1.5,4,0),floor);
+platform.ghost=true;
+assert.equal(c.surfaceBelow(1,4,0),floor);
+floor.gone=true;
+assert.equal(c.surfaceBelow(1,4,0),undefined);
+floor.gone=false;
+floor.gear={x:0,z:0,r:2,angle:0,gaps:[[0,.4]]};
+assert.equal(c.surfaceBelow(1,2,.1),undefined);
+floor.gear.angle=1;
+assert.equal(c.surfaceBelow(1,2,.1),floor);
+assert.equal(c.surfaceBelow(1.9,2,1.9),undefined);
+console.log('PASS: tilted, moving, missing and rotating surfaces');
