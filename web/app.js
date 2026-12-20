@@ -347,10 +347,74 @@ function verifySubmission(){
 $('join-form').addEventListener('submit',async event=>{event.preventDefault();if($('join-button').disabled)return;
   $('join-error').textContent='';const code=$('room-code').value.trim().toUpperCase(),name=$('nickname').value.trim();
   if(!/^[A-HJ-NP-Z2-9]{6}$/.test(code)){$('join-error').textContent=faT('НЕВЕРНЫЙ КОД — введите шестизначный код комнаты.', 'INVALID CODE — enter the six-character room code.');$('room-code').focus();return;}
-  if(!name||name.length>24||/[\u0000-\u001f\u007f]/.test(name)){$('join-error').textContent='INVALID NICKNAME — use 1–24 characters.';$('nickname').focus();return;}
-  $('join-button').disabled=true;const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),10000);
-  try{const response=await fetch(`/rooms/${encodeURIComponent(code)}/join`,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({name,password:$('password').value,characterId:$('character').value}),signal:abort.signal});const data=await response.json();if(!response.ok)throw new Error(explanation(data.error));credentials={code:data.code,token:data.token,name};save();$('password').value='';retries=0;state=null;connect();}catch(error){$('join-error').textContent=error.name==='AbortError'?faT('СВЯЗЬ ПОТЕРЯНА — сервер не ответил.', 'CONNECTION LOST — the server did not respond.'):error.message||faT('Не удалось войти. Попробуйте ещё раз.', 'Unable to join. Please try again.');}finally{clearTimeout(timer);$('join-button').disabled=false;refreshCharacters();}
+  const nick=$('nickname'),password=$('password'),button=$('join-button');
+  if(!name||name.length>nick.maxLength||/[\u0000-\u001f\u007f]/.test(name)){
+    $('join-error').textContent=faT('Введите ник от 1 до '+nick.maxLength+' символов.','Enter a nickname of 1–'+nick.maxLength+' characters.');
+    nick.focus();return;
+  }
+  if(!navigator.onLine){
+    $('join-error').textContent=faT('Нет сети. Проверьте подключение и повторите вход.','Offline. Check your connection and try again.');
+    return;
+  }
+  const fields=[$('room-code'),nick,password];
+  const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),10000);
+  const label=button.querySelector('b')||button,original=label.textContent;
+  let focus=null;
+  fields.forEach(field=>field.readOnly=true);
+  button.disabled=true;
+  button.setAttribute('aria-busy','true');
+  label.textContent=faT('Входим…','Joining…');
+  try{
+    // Character allocation is atomic on the server. No roster polling is needed.
+    const response=await fetch('/rooms/'+code+'/join',{
+      method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},
+      body:new URLSearchParams({name,password:password.value}),signal:abort.signal
+    });
+    const data=await response.json();
+    if(!response.ok){
+      focus=({INVALID_PASSWORD:password,NICKNAME_IN_USE:nick,INVALID_NICKNAME:nick,ROOM_NOT_FOUND:fields[0]})[data.error];
+      $('join-error').textContent=explanation(data.error);
+      return;
+    }
+    if(data.code!==code||!data.token)throw new Error('Invalid join response');
+    credentials={code:data.code,token:data.token,name};
+    save();password.value='';retries=0;state=null;connect();
+  }catch(error){
+    $('join-error').textContent=error.name==='AbortError'
+      ?faT('Сервер не ответил вовремя. Повторите вход.','Server timed out. Try joining again.')
+      :faT('Не удалось войти. Проверьте связь и попробуйте снова.','Could not join. Check your connection and try again.');
+  }finally{
+    clearTimeout(timer);
+    fields.forEach(field=>field.readOnly=false);
+    button.disabled=false;
+    button.removeAttribute('aria-busy');
+    label.textContent=original;
+    if(focus){
+      if(focus===password)document.querySelector('.pj-pass-toggle[aria-expanded="false"]')?.click();
+      focus.focus();focus.select();
+    }
+  }
 });
+$('room-code').addEventListener('paste',event=>{
+  const field=event.target;
+  if(field.readOnly)return;
+  let text=event.clipboardData?.getData('text')?.trim()||'';
+  if(/^https?:\/\//i.test(text)){
+    event.preventDefault();
+    try{text=new URL(text).searchParams.get('room')||'';}catch{return;}
+  }
+  const code=text.replace(/[\s-]/g,'').toUpperCase();
+  if(!/^[A-HJ-NP-Z2-9]{6}$/.test(code))return;
+  event.preventDefault();
+  field.value=code;
+  field.dispatchEvent(new Event('input',{bubbles:true}));
+});
+for(const field of [$('room-code'),$('nickname'),$('password')]){
+  field.addEventListener('input',()=>{
+    $('join-error').textContent='';
+    if(field.id==='room-code')$('password').value='';
+  });
+}
 $('room-code').addEventListener('input',event=>{
   const field=event.target;
   const clean=text=>text.toUpperCase().replace(/[^A-Z2-9]/g,'');
@@ -383,22 +447,6 @@ if(credentials?.code&&credentials?.token)connect();else show('join');
 
 // QR links carry only the public room code; nickname/password still require the normal join flow.
 if(!credentials){const qrRoom=new URLSearchParams(location.search).get('room')?.toUpperCase();if(qrRoom&&/^[A-HJ-NP-Z2-9]{6}$/.test(qrRoom))$('room-code').value=qrRoom;}
-
-let availabilityVersion=0;
-async function refreshCharacters(){
-  const version=++availabilityVersion,code=$('room-code').value.trim().toUpperCase();
-  if(!/^[A-HJ-NP-Z2-9]{6}$/.test(code))return;
-  try{const response=await fetch(`/rooms/${encodeURIComponent(code)}`);if(!response.ok)return;
-    const room=await response.json();if(version!==availabilityVersion||credentials)return;
-    if(!Array.isArray(room.availableCharacters))return;
-    for(const option of $('character').options)option.disabled=!room.availableCharacters.includes(option.value);
-    if($('character').selectedOptions[0]?.disabled){const free=Array.from($('character').options).find(o=>!o.disabled);if(free)$('character').value=free.value;}
-  }catch{/* Normal join reports connection errors. */}
-}
-$('room-code').addEventListener('change',refreshCharacters);
-$('character').addEventListener('focus',refreshCharacters);
-setInterval(()=>{if(currentScreen==='join'&&!credentials)refreshCharacters();},3000);
-refreshCharacters();
 
 window.addEventListener('pagehide',()=>impostorPhoneAudio.suspend());
 window.addEventListener('beforeunload',()=>impostorPhoneAudio.dispose());

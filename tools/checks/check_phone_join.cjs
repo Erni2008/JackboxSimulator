@@ -61,6 +61,53 @@ const root=path.resolve(__dirname,'../../web');
       assert(button.y+button.height<=height,JSON.stringify({button,width,height}));
       if(process.env.ROOM_SHOTS)await page.screenshot({path:path.join(process.env.ROOM_SHOTS,'entry-'+width+'.jpg')});
     }
+    const built=path.resolve(root,'../server/build/resources/main/web');
+    let gets=0;
+    const posts=[];
+    await page.route('http://game.test/**',async route=>{
+      const req=route.request(),name=new URL(req.url()).pathname;
+      if(name.startsWith('/rooms/')){
+        if(req.method()==='GET'){gets++;return route.abort()}
+        posts.push(Object.fromEntries(new URLSearchParams(req.postData())));
+        if(posts.length===1)return route.fulfill({status:403,json:{error:'INVALID_PASSWORD'}});
+        if(posts.length===2)return route.fulfill({json:{}});
+        return route.fulfill({json:{code:'ABCD23',token:'fixture'}});
+      }
+      const file=path.join(built,name==='/'?'index.html':name);
+      if(fs.existsSync(file)&&fs.statSync(file).isFile())return route.fulfill({path:file});
+      await route.abort();
+    });
+    await page.addInitScript(()=>{window.WebSocket=class{close(){}}});
+    await page.goto('http://game.test/');
+    await page.clock.install();
+    const paste=text=>code.evaluate((input,text)=>{
+      const data=new DataTransfer();
+      data.setData('text/plain',text);
+      input.dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,cancelable:true,bubbles:true}));
+    },text);
+    await paste('https://game.test/?room=k7m2qx');
+    assert.equal(await code.inputValue(),'K7M2QX');
+    await page.clock.fastForward(9500);
+    assert.equal(gets,0);
+    await page.fill('#nickname','Mira');
+    assert(await page.evaluate(()=>{
+      const form=document.querySelector('#join-form');
+      form.requestSubmit();form.requestSubmit();
+      return document.querySelector('#nickname').readOnly;
+    }));
+    await page.waitForSelector('#password:focus',{timeout:3000});
+    assert.equal(posts.length,1);
+    await page.fill('#password','secret');
+    await paste('abc-d23');
+    assert.equal(await page.inputValue('#password'),'');
+    assert.equal(await code.inputValue(),'ABCD23');
+    await page.click('#join-button');
+    await page.waitForSelector('#join-error:not(:empty)',{timeout:3000});
+    assert.equal(await page.inputValue('#nickname'),'Mira');
+    await page.click('#join-button');
+    await page.waitForSelector('body[data-view=disconnected]',{timeout:3000});
+    assert.equal(posts.length,3);
+    assert.deepEqual(posts[2],{name:'Mira',password:''});
     assert.deepEqual(errors,[]);
     console.log('PASS: six viewports, code editing, invalid symbols, password entry and one submit');
   }finally{await browser.close()}

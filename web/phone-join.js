@@ -40,7 +40,7 @@
   btn.innerHTML=`<span class="pj-arrow l"></span><b>${T('Войти','Join')}</b><span class="pj-arrow r"></span>`;
   nick.placeholder=T('Как тебя называть?','What should we call you?');pass.placeholder=T('Пароль комнаты','Room password');
   code.setAttribute('aria-label',T('Код комнаты','Room code'));
-  root.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target===code||e.target===nick||e.target===pass)){e.preventDefault();form.requestSubmit?.();}});
+  root.addEventListener('keydown',e=>{if(!e.isComposing&&e.key==='Enter'&&(e.target===code||e.target===nick||e.target===pass)){e.preventDefault();form.requestSubmit?.();}});
   const passBox=root.querySelector('.pj-pass'),toggle=root.querySelector('.pj-pass-toggle');
   pass.setAttribute('aria-label',pass.placeholder);
   for(const field of [code,nick,pass]){
@@ -48,6 +48,7 @@
     field.setAttribute('aria-describedby',err.id);
   }
   toggle.onclick=()=>{
+    if(btn.disabled)return;
     passBox.hidden=!passBox.hidden;
     toggle.setAttribute('aria-expanded',String(!passBox.hidden));
     toggle.textContent=passBox.hidden?T('Есть пароль?','Have a password?'):T('Скрыть поле пароля','Hide password field');
@@ -98,6 +99,7 @@
     },120);
   });
   window.addEventListener('pageshow',sync);
+  btn.setAttribute('aria-live','polite');
   sync();
   new MutationObserver(()=>{if(err.textContent){const p=root.querySelector('.pj-panel');p.classList.remove('shake');void p.offsetWidth;p.classList.add('shake');}}).observe(err,{childList:true,characterData:true,subtree:true});
 })();
