@@ -678,11 +678,26 @@ export class RaceApp {
       const preview = new URLSearchParams(location.search).get('introAt');
       this.intro(preview !== null ? Number(preview) : (t - this.localIntroStart) / 1000);
     }
-    if (this.net) {const target = COUNTDOWN + (this.net.serverNow() - this.net.startAt) / 1000; this.intro(target + this.rulesIntro.duration); if (target < this.clock || this.clock <= 0 && target < 0) this.clock = Math.min(target, 0); this.acc = Math.max(0, Math.min(8, target - this.clock));
+    if (this.net) {
+      const target = COUNTDOWN + (this.net.serverNow() - this.net.startAt) / 1000;
+      this.intro(target + this.rulesIntro.duration);
+      if (this.clock < COUNTDOWN) {
+        // Only a pre-race schedule can restart the countdown.
+        if (target < 0 || target < this.clock) this.clock = Math.min(0, target);
+        this.acc = Math.max(0, target - this.clock);
+      } else {
+        // Keep local controls live across jitter. The server target already includes
+        // this frame, so compare it with the predicted time, including the substep.
+        const predicted = this.acc + dt;
+        const drift = target - this.clock - predicted;
+        const correction = Math.max(-dt * .1, Math.min(dt * .1, drift));
+        this.acc = drift > .25 ? target - this.clock : predicted + correction;
+      }
+      this.acc = Math.min(8, this.acc);
       if (this.acc > 2) {while (this.acc > .2) {this.acc -= STEP; this.clock += STEP; this.course.step(STEP);}}
       this.netTick(dt);}
     if (this.introT >= 0 && !this.introSkipped) {const savedTime = this.course.time; this.course.time = this.introT; this.course.step(0); this.sync(dt); this.course.time = savedTime; if (this.phoneShadows) this.renderer.shadowMap.needsUpdate = true; this.renderer.render(this.scene, this.camera); return;}
-    else this.acc += dt;
+    if (!this.net) this.acc += dt;
     while (this.acc >= STEP) {this.acc -= STEP; this.clock += STEP; const live = this.clock >= COUNTDOWN && !this.over();
       this.course.step(STEP);
       for (const r of this.runners) {if ((r as any).remote) continue; if (r.bot) this.course.think(r, STEP); if (!live || this.clock < 0) {r.inX = r.inZ = 0; r.jump = false;} this.course.move(r, STEP);}

@@ -15,7 +15,7 @@ const root=path.resolve(__dirname,'../../web');
       if(url.host!=='game.test'||!file.startsWith(root+path.sep)||!fs.existsSync(file))return route.abort();
       return route.fulfill({path:file});
     });
-    await page.goto('http://game.test/race/index.html?char=pumpkin&map=1');
+    await page.goto('http://game.test/race/index.html?char=pumpkin&map='+Number(process.env.MAP||1));
     await page.waitForFunction(()=>window.__race,null,{timeout:60000});
     // Advance the actual runner in fixed steps, independent of GPU or CI load.
     const timings=await page.evaluate(()=>{
@@ -68,7 +68,31 @@ const root=path.resolve(__dirname,'../../web');
     await page.keyboard.down('w');
     await page.evaluate(()=>window.dispatchEvent(new Event('blur')));
     assert.deepEqual(await read(),[0,false,false,false]);
+    const network=await page.evaluate(()=>{
+      const a=window.__race;
+      let server=2000;
+      a.net={serverNow:()=>server,startAt:0,spectator:false};
+      a.clock=5.5;
+      a.last=1000;
+      a.netTick=a.hudUpdate=a.sync=()=>{};
+      a.headless=true;
+      a.hudT=0;
+      a.keys.add('KeyW');
+      const times=[];
+      // A slow frame followed by a fast one, then a small backwards clock correction.
+      let elapsed=0;
+      for(const dt of [50,10,16,16,16,16]){
+        elapsed+=dt;
+        server+=dt;
+        if(elapsed===76)server-=40;
+        a.frame(1000+elapsed);
+        times.push(a.clock);
+      }
+      return times;
+    });
+    assert(network[0]<=5.551&&network[0]>=5.541,JSON.stringify(network));
+    assert(network.every((v,i)=>!i||v>network[i-1]),JSON.stringify(network));
     assert.deepEqual(errors,[]);
-    console.log('PASS: movement, jump on first step, key repeat, multitouch, slide-off, cancel and blur');
+    console.log('PASS: movement, jump on first step, key repeat, multitouch, slide-off, cancel, blur and network clock jitter');
   }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
