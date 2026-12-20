@@ -76,6 +76,44 @@ const root=path.resolve(__dirname,'../../web');
     await page.keyboard.down('w');
     await page.evaluate(()=>window.dispatchEvent(new Event('blur')));
     assert.deepEqual(await read(),[0,false,false,false]);
+    await page.evaluate(()=>{
+      const a=window.__race,r=a.me;
+      a.sync(1/60);
+      a.camTarget.set(0,40,120);
+      a.course.respawn(r);
+      a.sync(1/60);
+      if(Math.abs(a.camTarget.z-r.z)>.001||Math.abs(a.camTarget.y-r.y)>.001)throw Error('Camera trailing respawn');
+      const original=a.blockMeshes;
+      const source=[...original.values()].find(m=>Array.isArray(m.material));
+      if(!source)throw Error('Missing course geometry');
+      const walls=[];
+      a.blockMeshes=new Map();
+      for(const depth of [2,4]){
+        const wall=source.clone(false);
+        wall.geometry=source.geometry.clone();
+        wall.geometry.center();
+        wall.geometry.computeBoundingBox();
+        const {max}=wall.geometry.boundingBox;
+        wall.scale.set(2/max.x,2/max.y,.15/max.z);
+        wall.rotation.set(0,0,0);
+        wall.position.set(r.x,r.y+1.1,r.z-depth);
+        wall.visible=wall.userData.cameraWall=true;
+        walls.push([wall,wall.material]);
+        a.blockMeshes.set({z0:r.z-depth-.2,z1:r.z-depth+.2},wall);
+      }
+      a.camera.position.set(r.x,r.y+1.1,r.z-6);
+      a.clearSightline(r,1/60);
+      for(const [wall,original] of walls){
+        if(wall.material===original||wall.material.some(m=>m.depthWrite||m.opacity>.2))throw Error('Wall hides runner');
+      }
+      a.camera.position.z=r.z+6;
+      for(let i=0;i<20;i++)a.clearSightline(r,1/60);
+      for(const [wall,original] of walls){
+        if(wall.material!==original||a.faded.has(wall))throw Error('Wall not restored');
+        wall.geometry.dispose();
+      }
+      a.blockMeshes=original;
+    });
     const network=await page.evaluate(()=>{
       const a=window.__race;
       let server=2000;
@@ -101,6 +139,6 @@ const root=path.resolve(__dirname,'../../web');
     assert(network[0]<=5.551&&network[0]>=5.541,JSON.stringify(network));
     assert(network.every((v,i)=>!i||v>network[i-1]),JSON.stringify(network));
     assert.deepEqual(errors,[]);
-    console.log('PASS: movement, jump on first step, key repeat, multitouch, slide-off, cancel, blur and network clock jitter');
+    console.log('PASS: movement, jump on first step, key repeat, multitouch, slide-off, cancel, blur, respawn camera, stacked walls and network clock jitter');
   }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

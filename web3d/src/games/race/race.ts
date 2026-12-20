@@ -88,7 +88,7 @@ export class RaceApp {
         const edge = (w: number, d: number, x: number, z: number) => {const t = new THREE.Mesh(new THREE.BoxGeometry(w, th, d), trimMat); t.position.set(x, y - th / 2 + .07, z); t.castShadow = false; t.receiveShadow = true; m.add(t);};
         edge(tw, b.z1 - b.z0, b.x0 + tw / 2 - .04, (b.z0 + b.z1) / 2); edge(tw, b.z1 - b.z0, b.x1 - tw / 2 + .04, (b.z0 + b.z1) / 2);
         if (!b.land) {edge(b.x1 - b.x0, tw, (b.x0 + b.x1) / 2, b.z0 + tw / 2 - .04); edge(b.x1 - b.x0, tw, (b.x0 + b.x1) / 2, b.z1 - tw / 2 + .04);}}
-      if (b.trapPeriod) {const w = new THREE.Mesh(new THREE.PlaneGeometry(b.x1 - b.x0 - .1, b.z1 - b.z0 - .1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({color: 0xff2a12, transparent: true, opacity: .5, depthWrite: false, blending: THREE.AdditiveBlending})); w.position.set((b.x0 + b.x1) / 2, b.y0 + .03, (b.z0 + b.z1) / 2); w.visible = false; this.scene.add(w); this.warnPlanes.set(b, w);} if ((b.mat === 'grass' || b.mat === 'mud') && !(b.gear || b.cart || b.tilt || b.trapPeriod || b.wall || b.fake || b.driftAmp || (b.x1 - b.x0) < 6)) this.grassOn(b); m.receiveShadow = true; m.castShadow = b.mat === 'plank' || b.crumbles; this.blockMeshes.set(b, m); this.scene.add(m);
+      if (b.trapPeriod) {const w = new THREE.Mesh(new THREE.PlaneGeometry(b.x1 - b.x0 - .1, b.z1 - b.z0 - .1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({color: 0xff2a12, transparent: true, opacity: .5, depthWrite: false, blending: THREE.AdditiveBlending})); w.position.set((b.x0 + b.x1) / 2, b.y0 + .03, (b.z0 + b.z1) / 2); w.visible = false; this.scene.add(w); this.warnPlanes.set(b, w);} if ((b.mat === 'grass' || b.mat === 'mud') && !(b.gear || b.cart || b.tilt || b.trapPeriod || b.wall || b.fake || b.driftAmp || (b.x1 - b.x0) < 6)) this.grassOn(b); m.receiveShadow = true; m.castShadow = b.mat === 'plank' || b.crumbles; m.userData.cameraWall = !!b.wall; this.blockMeshes.set(b, m); this.scene.add(m);
     }
     if (!this.night) {const floor = new THREE.Mesh(new THREE.PlaneGeometry(520, 540).rotateX(-Math.PI / 2), mats.ground); floor.receiveShadow = false; floor.position.set(0, -34, 150); worldUV(floor.geometry as THREE.BufferGeometry, 6, 'xz'); this.scene.add(floor);}
     // hazards
@@ -775,28 +775,33 @@ export class RaceApp {
       this.rulesIntro.camera(this.introT);
       this.sun.position.copy(this.camera.position).addScaledVector(SUN_DIR, 70); this.sun.target.position.set(0, this.camera.position.y - 3, this.camera.position.z + 8);
       this.animateAtmosphere(dt); return;}
-    const me = this.me, portrait = this.camera.aspect < 1, k = Math.min(1, dt * 5);
-    if (me.ground) this.lastGroundY = me.y; const followY = Math.max(me.y, this.lastGroundY - 2.5, -4); // falling: the camera stays up and watches you drop away
-    const lead = Math.max(-1, Math.min(2.2, me.vz * .22)); // look a little ahead when running fast
-    this.camTarget.x += (me.x * .75 - this.camTarget.x) * k; this.camTarget.z += (me.z + lead - this.camTarget.z) * k; this.camTarget.y += (followY - this.camTarget.y) * Math.min(1, dt * 2.5);
+    const me = this.me, portrait = this.camera.aspect < 1;
+    const cut = this.cameraRunner !== me || this.cameraFalls !== me.falls || this.cameraPortal !== this.lastTp;
+    if (cut) {
+      this.cameraRunner = me;
+      this.cameraFalls = me.falls;
+      this.cameraPortal = this.lastTp;
+      this.lastGroundY = me.y;
+      this.fovKick = this.shake = 0;
+    }
+    if (me.ground || me.onProp) this.lastGroundY = me.y;
+    const followY = Math.max(me.y, this.lastGroundY - 2.5, -4);
+    // Follow lateral motion closely. Smooth the look-ahead independently so
+    // instant ground stops never pull the camera backwards by a full stride.
+    const follow = cut ? 1 : 1 - Math.exp(-12 * dt);
+    const lead = Math.max(-.35, Math.min(.95, me.vz * .08));
+    this.cameraLead += (lead - this.cameraLead) * (cut ? 1 : 1 - Math.exp(-6 * dt));
+    this.camTarget.x += (me.x * (portrait ? .96 : .88) - this.camTarget.x) * follow;
+    this.camTarget.z += (me.z + this.cameraLead - this.camTarget.z) * follow;
+    this.camTarget.y += (followY - this.camTarget.y) * (cut ? 1 : 1 - Math.exp(-3.5 * dt));
     if (!me.ground && me.vy > 12) this.fovKick = Math.min(1, this.fovKick + dt * 8); else this.fovKick = Math.max(0, this.fovKick - dt * 1.6);
-    {const want = (portrait ? 65 : 55) + this.fovKick * 9 + Math.min(1, Math.hypot(me.vx, me.vz) / 8.2) * 2.5; if (Math.abs(this.camera.fov - want) > .05) {this.camera.fov += (want - this.camera.fov) * Math.min(1, dt * 6); this.camera.updateProjectionMatrix();}}
+    {const want = (portrait ? 65 : 55) + this.fovKick * 9 + Math.min(1, Math.hypot(me.vx, me.vz) / 8.2) * 2.5; if (Math.abs(this.camera.fov - want) > .05) {this.camera.fov += (want - this.camera.fov) * (cut ? 1 : 1 - Math.exp(-6 * dt)); this.camera.updateProjectionMatrix();}}
     const back = this.manor ? (portrait ? 9 : 7.4) : portrait ? 11 : 8.6, up = this.manor ? (portrait ? 6 : 4.4) : portrait ? 7.2 : 5.4;
-    const inMaze = this.course.mazePaths.some(m => me.z > m.box[2] - 2 && me.z < m.box[3]) || this.course.fakeWalls.some(f => me.z > f.z - 6 && me.z < f.z + 3); this.mazeBlend += ((inMaze ? 1 : 0) - this.mazeBlend) * Math.min(1, dt * 2.5);
+    const inMaze = this.course.mazePaths.some(m => me.z > m.box[2] - 2 && me.z < m.box[3]) || this.course.fakeWalls.some(f => me.z > f.z - 6 && me.z < f.z + 3); this.mazeBlend += ((inMaze ? 1 : 0) - this.mazeBlend) * (cut ? 1 : 1 - Math.exp(-3.5 * dt));
     const mb = this.mazeBlend, back2 = back + (4.6 - back) * mb, up2 = up + (7.4 - up) * mb;
     this.camera.position.set(this.camTarget.x, this.camTarget.y + up2, this.camTarget.z - back2);
     if (this.manor) {const cz = this.camera.position.z, rm = this.course.rooms.find(r => cz >= r.z0 && cz <= r.z1) ?? this.course.rooms.find(r => this.camTarget.z >= r.z0 && this.camTarget.z <= r.z1); if (rm) {const lim = rm.halfW - 1.1; this.camera.position.x = Math.max(-lim, Math.min(lim, this.camera.position.x)); this.camera.position.y = Math.min(this.camera.position.y, rm.y + rm.h - .8 + 4 * this.mazeBlend);}} this.camera.lookAt(this.camTarget.x, this.camTarget.y + 1.3, this.camTarget.z + 7);
-    // never let geometry hide the runner: walls between camera and player turn see-through, other blocks lift the camera
-    {const head = new THREE.Vector3(me.x, me.y + 1.1, me.z);
-      for (const m of this.faded) {const mats = m.material as THREE.Material[]; mats.forEach(x => {(x as any).opacity = Math.min(1, (x as any).opacity + dt * 4); if ((x as any).opacity >= 1) x.transparent = false;});}
-      for (let pass = 0; pass < 3; pass++) {const dir = this.camera.position.clone().sub(head), dist = dir.length(); dir.normalize(); this.ray.set(head, dir); this.ray.far = dist;
-        for (const f of this.soft) {const hz = Math.abs(f.position.z - me.z) < 1 ? 0 : 1; const fd = this.camera.position.z < f.position.z && me.z > f.position.z - .5 ? .15 : 1; const mt = f.material as THREE.MeshStandardMaterial; mt.transparent = true; mt.opacity += (fd - mt.opacity) * Math.min(1, dt * 8); void hz;}
-        const occ: THREE.Mesh[] = []; for (const [b, m] of this.blockMeshes) if (m.visible && Math.abs((b.z0 + b.z1) / 2 - me.z) < 30) occ.push(m);
-        const hit = this.ray.intersectObjects(occ, false)[0]; if (!hit) break; const mesh = hit.object as THREE.Mesh, blk = [...this.blockMeshes].find(([, m]) => m === mesh)?.[0];
-        if (blk?.wall) {if (!(mesh.material as any).__own) {mesh.material = (mesh.material as THREE.Material[]).map(x => x.clone()); (mesh.material as any).__own = true;}
-          (mesh.material as THREE.Material[]).forEach(x => {x.transparent = true; (x as any).opacity = .18; x.depthWrite = false;}); this.faded.add(mesh); occ.splice(occ.indexOf(mesh), 1);
-          this.ray.intersectObjects(occ, false); if (!this.ray.intersectObjects(occ, false).length) break; continue;}
-        this.camera.position.y += 2.5; this.camera.lookAt(me.x, me.y + 1.2, me.z + 5);}}
+    this.clearSightline(me, dt);
     this.sun.target.position.set(this.camTarget.x, this.camTarget.y, this.camTarget.z + 8);
     const sd = this.manor ? SKY_DIR : this.night ? MOON_DIR : SUN_DIR; this.sun.position.set(this.camTarget.x + sd.x * 70, this.camTarget.y + sd.y * 70, this.camTarget.z + 8 + sd.z * 70);
     this.fill.position.copy(this.camera.position); this.fill.target.position.set(this.camTarget.x, this.camTarget.y, this.camTarget.z);
@@ -811,6 +816,80 @@ export class RaceApp {
     if (this.me.checkpoint > this.lastCp) {for (let i = this.lastCp + 1; i <= this.me.checkpoint; i++) {const a = this.cpArches[i - 1]; if (a && !a.lit) {a.lit = true; (a.flag.material as THREE.MeshStandardMaterial).emissive.set(0xffb238); (a.glow.material as THREE.MeshBasicMaterial).color.set(0xffc455); {const first = this.cpFirst.get(i); this.toast(first === undefined || this.clock - first < .05 ? lx('ЧЕКПОИНТ · ТЫ ПЕРВЫЙ!', 'CHECKPOINT · YOU\'RE FIRST!') : lx(`ЧЕКПОИНТ · +${(this.clock - first).toFixed(1)} с`, `CHECKPOINT · +${(this.clock - first).toFixed(1)} s`));} this.snd.checkpoint(); this.puff(this.me.x, this.me.y, this.me.z, 1.4); navigator.vibrate?.(20);}} this.lastCp = this.me.checkpoint;}
     for (const a of this.cpArches) {const m = a.glow.material as THREE.MeshBasicMaterial; m.opacity = (a.lit ? .55 : .35) + Math.sin(this.course.time * 3) * .12;}
     if (this.shake > 0) {this.shake = Math.max(0, this.shake - dt * 1.2); const a = this.shake * this.shake * 1.4; this.camera.position.x += (Math.random() - .5) * a; this.camera.position.y += (Math.random() - .5) * a;}
+  }
+
+  private cameraRunner?: Runner;
+  private cameraFalls = 0;
+  private cameraPortal = 0;
+  private cameraLead = 0;
+  private sightOrigin = new THREE.Vector3();
+  private sightDir = new THREE.Vector3();
+  private nearby: THREE.Mesh[] = [];
+  private sightHits: THREE.Intersection[] = [];
+  private blocking = new Set<THREE.Mesh>();
+  private wallCopies = new Map<THREE.Mesh, {original: THREE.Material[]; faded: THREE.Material[]}>();
+
+  private clearSightline(me: Runner, dt: number) {
+    const eye = this.camera.position;
+    const head = this.sightOrigin.set(me.x, me.y + 1.1, me.z);
+    const near = this.nearby;
+    near.length = 0;
+    for (const [b, mesh] of this.blockMeshes) {
+      if (!mesh.visible || b.z1 < Math.min(eye.z, me.z) || b.z0 > Math.max(eye.z, me.z)) continue;
+      mesh.updateWorldMatrix(true, false);
+      near.push(mesh);
+    }
+    // One sorted ray per camera height. Only a solid platform requires a new ray.
+    for (let pass = 0; pass < 3; pass++) {
+      this.blocking.clear();
+      const dir = this.sightDir.copy(eye).sub(head);
+      this.ray.far = dir.length();
+      this.ray.set(head, dir.normalize());
+      this.sightHits.length = 0;
+      this.ray.intersectObjects(near, false, this.sightHits);
+      let lift = false;
+      for (const hit of this.sightHits) {
+        const mesh = hit.object as THREE.Mesh;
+        if (mesh.userData.cameraWall) this.blocking.add(mesh);
+        else lift = true;
+      }
+      if (!lift || pass === 2) break;
+      eye.y += 2.5;
+      this.camera.lookAt(me.x, me.y + 1.2, me.z + 5);
+    }
+    for (const mesh of this.blocking) {
+      let pair = this.wallCopies.get(mesh);
+      if (!pair) {
+        const original = mesh.material as THREE.Material[];
+        const faded = original.map(m => {
+          const copy = m.clone();
+          copy.transparent = true;
+          copy.depthWrite = false;
+          return copy;
+        });
+        pair = {original, faded};
+        this.wallCopies.set(mesh, pair);
+      }
+      mesh.material = pair.faded;
+      for (const mat of pair.faded) mat.opacity = .18;
+      this.faded.add(mesh);
+    }
+    for (const mesh of this.faded) {
+      if (this.blocking.has(mesh)) continue;
+      const pair = this.wallCopies.get(mesh)!;
+      const opacity = Math.min(1, pair.faded[0].opacity + dt * 4);
+      for (const mat of pair.faded) mat.opacity = opacity;
+      if (opacity === 1) {
+        mesh.material = pair.original;
+        this.faded.delete(mesh);
+      }
+    }
+    for (const f of this.soft) {
+      const target = eye.z < f.position.z && me.z > f.position.z - .5 ? .15 : 1;
+      const mat = f.material as THREE.Material;
+      mat.transparent = true;
+      mat.opacity += (target - mat.opacity) * (1 - Math.exp(-8 * dt));
+    }
   }
 
   private hudUpdate() {
