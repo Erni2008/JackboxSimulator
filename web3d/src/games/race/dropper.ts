@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {DropCourse,COUNT,END} from './drop-course';
+import {makeGate,buildWalls,sectors} from './drop-art';
 import {RaceSound} from './sound';
 import {t} from './i18n';
 import type {RaceApp} from './race';
@@ -23,8 +24,14 @@ export class Dropper {
   private cast=new Map<string,THREE.Group>();
   private keyLight=new THREE.PointLight(0xffbf84,95,40,1.7);
   private rows=new Map<string,HTMLButtonElement>();
-  private gateParts:THREE.BufferGeometry[]=[];
-  private rings:THREE.LineLoop[]=[];
+  private portals:THREE.Group[]=[];
+  private railLight=new THREE.MeshBasicMaterial({color:gold});
+  private gateLight=new THREE.PointLight(gold,48,18,1.6);
+  private sector=-1;
+  private impact=0;
+  private streaks!:THREE.LineSegments;
+  private reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  private lastX=0;
   private cursor=new THREE.Mesh(new THREE.RingGeometry(.68,.81,32),new THREE.MeshBasicMaterial({color:0xffffff,depthTest:false,transparent:true}));
   private arrow=new THREE.Mesh(new THREE.CircleGeometry(.21,3),new THREE.MeshBasicMaterial({color:0xffe6b2,depthTest:false,transparent:true}));
   private keys=new Set<string>();
@@ -42,7 +49,7 @@ export class Dropper {
     this.hud.id='drop';
     this.hud.innerHTML=`<header><b>${t('БЕЗДНА','ABYSS')}</b><span id="dg"></span><strong id="dt"></strong></header>
       <div id="dpath">${this.course.gates.map(()=>'<i></i>').join('')}</div>
-      <div id="dnote" role="status"></div><footer><span id="dname"></span><span id="ddepth"></span></footer>
+      <div id="dzone"></div><div id="dnote" role="status"></div><footer><span id="dname"></span><span id="ddepth"></span></footer>
       <div id="dend" hidden><h2></h2><ol></ol></div>`;
     document.body.append(this.hud);
     if(net?.spectator){
@@ -109,15 +116,7 @@ export class Dropper {
       map.colorSpace=THREE.SRGBColorSpace;map.wrapS=map.wrapT=THREE.RepeatWrapping;
       return map;
     };
-    const brick=texture('castle_brick_07');brick.repeat.set(3,44);
-    const walls=new THREE.MeshStandardMaterial({map:brick,side:THREE.DoubleSide});
-    for(let i=0;i<4;i++){
-      const wall=new THREE.Mesh(new THREE.PlaneGeometry(12,END+40),walls);
-      wall.rotation.x=Math.PI/2;wall.position.set(0,6,-END/2);
-      wall.rotateOnWorldAxis(new THREE.Vector3(0,0,1),i*Math.PI/2);
-      wall.position.applyAxisAngle(new THREE.Vector3(0,0,1),i*Math.PI/2);
-      this.scene.add(wall);
-    }
+    buildWalls(this.scene,texture);
     const steel:THREE.BufferGeometry[]=[], lights:THREE.BufferGeometry[]=[];
     const box=(list:THREE.BufferGeometry[],x:number,y:number,d:number,w:number,h:number,l:number)=>{
       list.push(new THREE.BoxGeometry(w,h,l).translate(x,y,-d));
@@ -136,27 +135,28 @@ export class Dropper {
       }
     }
     this.scene.add(new THREE.Mesh(mergeGeometries(braces),new THREE.MeshStandardMaterial({color:0x372b34})));
-    const frameSteel=steel.splice(0),frameLights=lights.splice(0);
+    const metal=texture('rusty_metal_02');
+    const rust=new THREE.MeshStandardMaterial({map:metal,color:0xbbaba6});
+    const trim=new THREE.MeshStandardMaterial({color:0x665158,roughness:.48,metalness:.3});
+    this.scene.add(new THREE.Mesh(mergeGeometries(steel),rust),new THREE.Mesh(mergeGeometries(lights),this.railLight));
+    const lamps=sectors.map(s=>new THREE.MeshBasicMaterial({color:s.light}));
     for(const g of this.course.gates){
-      const x=g.x,y=-g.y,d=g.depth,r=g.half;
-      for(const sign of [-1,1]){
-        const w=6-sign*x-r,h=6-sign*y-r;
-        box(steel,sign*(6-w/2),0,d,w,12,.48);
-        box(steel,x,sign*(6-h/2),d,2*r,h,.48);
-        box(lights,x+sign*r,y,d-.26,.11,2*r,.06);
-        box(lights,x,y+sign*r,d-.26,2*r,.11,.06);
-      }
-      const line=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(
-        [[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>new THREE.Vector3(x+a*(r+.18),y+b*(r+.18),-d+.31))
-      ),new THREE.LineBasicMaterial({color:mint}));
-      this.rings.push(line);this.scene.add(line);
+      const portal=makeGate(g,rust,trim,lamps[g.sector]);
+      this.portals.push(portal);
+      this.scene.add(portal);
     }
-    const metal=texture('rusty_metal_02');metal.repeat.set(2,2);
-    const rust=new THREE.MeshStandardMaterial({map:metal,color:0xe9c5ad});
-    const glow=new THREE.MeshBasicMaterial({color:gold});
-    this.scene.add(new THREE.Mesh(mergeGeometries(frameSteel),rust),new THREE.Mesh(mergeGeometries(frameLights),glow));
-    this.gateParts=[mergeGeometries(steel),mergeGeometries(lights)];
-    this.scene.add(new THREE.Mesh(this.gateParts[0],rust),new THREE.Mesh(this.gateParts[1],glow));
+    const dust:number[]=[];
+    for(let i=0;i<148;i++){
+      const a=i*2.39996,r=3.8+(i%17)*.115,x=r*Math.cos(a),y=r*Math.sin(a),z=-i%38;
+      dust.push(x,y,z,x,y,z-.14-(i%6)*.09);
+    }
+    const particles=new THREE.BufferGeometry();
+    particles.setAttribute('position',new THREE.Float32BufferAttribute(dust,3));
+    this.streaks=new THREE.LineSegments(particles,new THREE.LineBasicMaterial({
+      color:0xffe6c1,transparent:true,opacity:.46,depthWrite:false,blending:THREE.AdditiveBlending
+    }));
+    this.streaks.visible=!this.reduced;
+    this.scene.add(this.streaks,this.gateLight);
     this.cursor.renderOrder=5;
     this.arrow.renderOrder=6;
     this.scene.add(this.arrow,this.cursor,this.avatar);
@@ -243,20 +243,37 @@ export class Dropper {
     write('dg',c.cleared+' / '+COUNT);
     write('dt',Math.min(90,left)+t(' с','s'));
     write('ddepth',Math.floor(c.depth)+' / '+END+t(' м',' m'));
-    this.rings.forEach((ring,i)=>{
-      ring.visible=i===c.cleared;
+    const zone=c.checkpoint;
+    if(zone!==this.sector){
+      this.sector=zone;
+      const palette=sectors[zone];
+      this.railLight.color.setHex(palette.light);
+      this.gateLight.color.setHex(palette.light);
+      this.scene.fog!.color.setHex(palette.fog);
+      this.hud.style.setProperty('--sector','#'+palette.light.toString(16).padStart(6,'0'));
+      write('dzone',[t('I  ·  Колодец','I  ·  The Well'),t('II  ·  Пресс','II  ·  The Press'),t('III  ·  Турбина','III  ·  The Turbine')][zone]);
+    }
+    if(c.misses!==misses)this.impact=.38;
+    this.impact=Math.max(0,this.impact-dt);
+    this.hud.classList.toggle('impact',this.impact>0);
+    for(let i=0;i<this.portals.length;i++){
+      const portal=this.portals[i],gate=c.gates[i];
       el('dpath').children[i].classList.toggle('passed',i<c.cleared);
-    });
-    // Exclude the plates between the chase camera and the diver.
-    for(const part of this.gateParts){
-      const offset=part.index!.count/COUNT*c.cleared;
-      part.setDrawRange(offset,part.index!.count-offset);
+      portal.visible=i>=c.cleared&&i<c.cleared+3;
+      if(!portal.visible)continue;
+      gate.pose(c.depth);
+      portal.position.set(gate.x,-gate.y,-gate.depth);
+      portal.rotation.z=-gate.angle;
     }
     const depth=c.depth;
     const back=13/Math.min(1,this.camera.aspect);
     this.camera.position.set(0,0,back-depth);
     this.avatar.position.set(c.x,-c.y,-depth);
-    this.avatar.rotation.z=-c.x*.07;
+    const banking=Math.max(-.55,Math.min(.55,(this.lastX-c.x)*.055/Math.max(.008,dt)));
+    this.avatar.rotation.z+=((this.reduced?0:banking)-this.avatar.rotation.z)*(1-Math.exp(-11*dt));
+    this.lastX=c.x;
+    this.streaks.position.z=back-depth+(depth%19);
+    this.gateLight.position.set(0,0,3-(c.gates[c.cleared]?.depth??END));
     for(const [id,body] of this.cast){
       body.visible=id===this.character;
       if(body.visible)body.userData.mixer?.update(dt);
@@ -270,7 +287,7 @@ export class Dropper {
       const scale=(back+g.depth-depth)/back;
       this.cursor.scale.setScalar(scale);
       const dx=g.x-c.x,dy=c.y-g.y;
-      const aligned=Math.max(Math.abs(dx),Math.abs(dy))<=g.half-.32;
+      const aligned=g.fits(c.x,c.y);
       this.cursor.material.color.setHex(aligned?mint:0xff6047);
       if(!aligned){
         const angle=Math.atan2(dy,dx);

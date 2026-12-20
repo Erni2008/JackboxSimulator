@@ -24,6 +24,25 @@ const root=path.resolve(__dirname,'../../web');
       await page.evaluate(()=>{const a=__race;a.course.depth=6;for(let i=0;i<4;i++)a.frame(a.previous+16);});
       if(process.env.ROOM_SHOTS)await page.screenshot({path:path.join(process.env.ROOM_SHOTS,'drop-'+width+'.jpg')});
     }
+    for(const sector of [0,1,2]){
+      for(const width of [844,390]){
+        await page.setViewportSize({width,height:width===844?390:844});
+        await page.waitForTimeout(70);
+        const info=await page.evaluate(sector=>{
+          const a=__race,c=a.course;
+          c.cleared=sector*4;c.depth=sector*64+9;
+          a.frame(a.previous+16);
+          const gate=c.gates[c.cleared],portal=a.portals[c.cleared];
+          return [a.sector,portal.position.x===gate.x&&portal.position.y===-gate.y&&portal.rotation.z===-gate.angle,
+            a.portals.filter(p=>p.visible).length,a.renderer.info.render.calls];
+        },sector);
+        assert.deepEqual(info.slice(0,3),[sector,true,3]);
+        assert(info[3]<40,'Unexpected draw count '+info[3]);
+        if(process.env.ROOM_SHOTS)await page.screenshot({path:path.join(process.env.ROOM_SHOTS,'shaft-'+sector+'-'+width+'.jpg')});
+      }
+    }
+    await page.evaluate(()=>{__race.course.cleared=0;__race.course.depth=6;});
+    await page.setViewportSize({width:1280,height:720});
     const session=await page.context().newCDPSession(page);
     const touch=(type,x)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:x?[{x,y:200,id:1}]:[]});
     await touch('touchStart',200);

@@ -174,3 +174,14 @@ body.intro-on #stage canvas{filter:saturate(.38) contrast(1.08) brightness(.92)}
 #drop aside button{display:flex;justify-content:space-between;gap:12px;padding:9px;background:#100d16df;border:1px solid #bb884855;border-radius:6px;color:#ffe5ba;font:inherit;overflow-wrap:anywhere;cursor:pointer}
 #drop aside button::after{content:attr(data-depth);white-space:nowrap;color:#82ffe3}
 #drop aside button.watching{border-color:#ffbf6b}
+#dzone{margin-top:8px;letter-spacing:.18em;text-transform:uppercase;font-size:clamp(11px,1.65vmin,15px);font-weight:800;color:var(--sector);text-shadow:0 2px 6px black,0 0 12px black}
+#drop header,#drop footer{background:linear-gradient(100deg,#090911ed,#221922d9,#090911ed);border-color:#bd926257}
+#drop b,#drop strong{color:var(--sector)}
+#drop::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;background:radial-gradient(ellipse at center,transparent 48%,#07050fa1 100%)}
+#drop.impact::before{box-shadow:inset 0 0 9vmin #e52d18ab}
+#drop #dpath i.passed{background:var(--sector);box-shadow:0 0 6px var(--sector)}
+@media(max-height:460px){
+ #drop header,#drop footer{padding:5px 12px}
+ #dzone{margin-top:4px}
+ #dnote:not(:empty){margin-top:4px;padding:4px 8px}
+}
