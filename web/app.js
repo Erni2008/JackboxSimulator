@@ -265,9 +265,9 @@ function render(){
     $('correct-answer').textContent='';$('result-score').textContent=`QUESTION ${state.questionNumber} / ${state.questionCount}`;return;
   }
   show('question');const q=state.question,key=state.gameId+':'+state.questionNumber+':'+q.id;
-  if(questionKey!==key){questionKey=key;clearSubmission();$('question-text').textContent=q.text;$('answers').replaceChildren();q.answers.forEach((answer,index)=>{const button=document.createElement('button'),number=document.createElement('span'),text=document.createElement('span');button.type='button';button.className='answer';button.dataset.index=String(index);number.className='number';number.textContent=String(index+1);text.textContent=answer;button.append(number,text);button.addEventListener('click',()=>submit(index));$('answers').append(button);});}
+  if(questionKey!==key){questionKey=key;clearSubmission();$('question-text').textContent=q.text;$('answers').replaceChildren();q.answers.forEach((answer,index)=>{const button=document.createElement('button'),number=document.createElement('span'),text=document.createElement('span');button.type='button';button.className='answer';button.dataset.index=String(index);button.setAttribute('aria-keyshortcuts',String(index+1));number.className='number';number.textContent=String(index+1);text.textContent=answer;button.append(number,text);button.addEventListener('click',()=>submit(index));$('answers').append(button);});}
   $('question-progress').max=Math.max(1,state.questionCount||1);$('question-progress').value=Math.max(0,(state.questionNumber||1)-1);
-  $('question-number').textContent=`QUESTION ${String(state.questionNumber).padStart(2,'0')} / ${state.questionCount}`;
+  $('question-number').textContent=faT('Вопрос ','Question ')+String(state.questionNumber).padStart(2,'0')+' / '+state.questionCount;
 
   updateClock();updateButtons();
 }
@@ -343,6 +343,17 @@ function updateClock(){if(currentScreen!=='question'||!state)return;
   if($('answer-receipt-value').textContent!==view.receipt)$('answer-receipt-value').textContent=view.receipt;
   if(view.remaining===0&&$('answers').querySelector('button:enabled'))updateButtons();
 }
+document.addEventListener('keydown',event=>{
+  if(currentScreen!=='question'||state?.phase!=='ANSWERING'||document.hidden||
+     event.repeat||event.isComposing||event.defaultPrevented||event.ctrlKey||event.metaKey||
+     event.altKey||event.shiftKey||!/^[1-4]$/.test(event.key))return;
+  if(event.target.isContentEditable||event.target.closest?.('input,textarea,select')||
+     document.querySelector('dialog[open],[aria-modal="true"]:not([hidden])'))return;
+  const button=$('answers').children[Number(event.key)-1];
+  if(!button||button.disabled||!button.getClientRects().length)return;
+  event.preventDefault();
+  button.click();
+});
 function submit(index){
   if(!authenticated||currentScreen!=='question'||state.phase!=='ANSWERING'||
      state.hasSubmittedAnswer||pending!==null||now()>=state.deadline)return;

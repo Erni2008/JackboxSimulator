@@ -98,6 +98,51 @@ const root=path.resolve(__dirname,'../../server/build/resources/main/web');
     });
     assert.equal(await page.locator('#pd').isVisible(),false);
     assert(await page.locator('#join-screen').isVisible());
+    const bank=['ru','en'].flatMap(language=>{
+      const file=path.resolve(__dirname,'../../shared/src/main/resources/questions',language+'.json');
+      return JSON.parse(fs.readFileSync(file,'utf8')).questions.map(({id,text,answers})=>({id,text,answers,language}));
+    });
+    await page.reload();
+    await page.evaluate(()=>document.fonts.ready);
+    const failures=[];
+    for(const [width,height] of [[320,568],[568,320],[667,375],[390,844],[844,390],[1366,768]]){
+      await page.setViewportSize({width,height});
+      for(const question of bank){
+        const bad=await page.evaluate(async question=>{
+          const start=Date.now();
+          handle({type:'AUTHENTICATED',payload:{roomId:'fixture',code:'K7M2QX',selfId:'self',
+            players:[{id:'self',name:'Test',characterId:'pumpkin',connectionStatus:'ONLINE'}],
+            revision:1,gameId:question.language,language:question.language,phase:'ANSWERING',
+            questionNumber:1,questionCount:12,question,serverTime:start,answeringStartedAt:start,deadline:start+60000}});
+          await new Promise(requestAnimationFrame);
+          await document.fonts.ready;
+          return [...document.querySelectorAll('#question-text,#answers button,.g-ring')].some(n=>{
+            const r=n.getBoundingClientRect();
+            return !r.width||r.left<0||r.right>innerWidth+1||r.top<0||r.bottom>innerHeight+1||
+              (n.matches('button')&&(r.height<44||n.scrollWidth>n.clientWidth+1));
+          });
+        },question);
+        if(bad)failures.push([width,question.language,question.id]);
+        if(process.env.ROOM_SHOTS&&question.id==='light-year'&&question.language==='ru')
+          await page.screenshot({path:path.join(process.env.ROOM_SHOTS,'long-'+width+'.jpg')});
+      }
+    }
+    assert.deepEqual(failures,[]);
+    const sent=()=>page.evaluate(()=>socket.sent.filter(m=>m.type==='SUBMIT_ANSWER').map(m=>m.payload.answerIndex));
+    await visible('#answers .number',4);
+    await page.keyboard.press('Control+1');
+    await page.keyboard.press('Shift+2');
+    await page.keyboard.press('5');
+    assert.deepEqual(await sent(),[]);
+    await page.keyboard.down('3');
+    await page.keyboard.press('1');
+    assert.deepEqual(await sent(),[2]);
+    await page.evaluate(()=>handle({type:'STATE',payload:{...state,revision:2,questionNumber:2}}));
+    await page.keyboard.down('3');
+    await page.keyboard.up('3');
+    assert.deepEqual(await sent(),[2]);
+    await page.keyboard.press('4');
+    assert.deepEqual(await sent(),[2,3]);
     assert.deepEqual(errors,[]);
     console.log('PASS: quiz controls, submission and verified receipt');
   }finally{await browser.close()}
