@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {DropCourse,COUNT,END,POOL,TERMINAL,inPool,HEIGHT} from './drop-course';
-import {makeGate,buildValley,terrain,sectors} from './drop-art';
+import {makeGate,buildValley,terrain,sectors,cloudDeck} from './drop-art';
 import {RaceSound} from './sound';
 import {t} from './i18n';
 import type {RaceApp} from './race';
@@ -27,6 +27,7 @@ export class Dropper {
   private portals:THREE.Group[]=[];
   private lookX=0;private lookY=0;
   private sector=-1;
+  private clouds!:THREE.Mesh;
   private skies=sectors.map(s=>new THREE.Color(s.fog));
   private impact=0;
   private feedback=0;
@@ -124,6 +125,8 @@ export class Dropper {
 
   async load(progress:(f:number)=>void){
     this.scene.background=new THREE.Color(0x110e1b);
+    this.clouds=cloudDeck(this.scene.background);
+    this.scene.add(this.clouds);
     this.scene.fog=new THREE.FogExp2(0x180f20,.017);
     const skyLight=new THREE.HemisphereLight(0xfff6e8,0x9cadcf,1.85);
     skyLight.position.set(0,0,1);this.scene.add(skyLight);
@@ -172,11 +175,17 @@ export class Dropper {
       vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
       fragmentShader:`varying vec2 v;uniform float time;
         void main(){
-          vec2 p=floor(v*64.)/64.;
-          float w=sin(p.x*30.+time*2.+sin(p.y*18.))+cos(p.y*41.-time*2.+sin(p.x*16.));
-          float edge=max(abs(v.x-.5),abs(v.y-.5));
-          vec3 color=mix(vec3(.015,.26,.74),vec3(.04,.87,1.),.5+.25*w);
-          gl_FragColor=vec4(mix(color,vec3(.8,1.,1.),smoothstep(.46,.49,edge+.009*w)),1.);
+          vec2 p=v*6.;
+          float t=time*.78;
+          p+=.11*vec2(sin(p.y*3.+t),cos(p.x*3.1-t));
+          float a=sin(dot(p,vec2(4.,2.))+t)+sin(dot(p,vec2(-3.,6.))-1.4*t);
+          float b=cos(p.y*8.+a+t)+sin(p.x*7.+a-t);
+          float shore=min(.5-abs(v.x-.5),.5-abs(v.y-.5));
+          float caustic=pow(max(0.,1.-abs(a+b*.44)),5.);
+          float foam=1.-smoothstep(.006,.044,shore+.008*b);
+          vec3 color=mix(vec3(.015,.24,.46),vec3(.05,.81,.9),.48+.12*b+.25*caustic);
+          color+=vec3(.7,.93,1.)*pow(max(0.,b*.5),9.);
+          gl_FragColor=vec4(mix(color,vec3(.8,1.,1.),foam),1.);
         }`
     }));
     exit.position.z=-END;this.scene.add(exit);
@@ -326,6 +335,7 @@ export class Dropper {
     const follow=1-Math.exp(-18*dt);
     this.camera.rotation.x+=((peek?.26-this.lookY*.65:0)-this.camera.rotation.x)*follow;
     this.camera.rotation.y+=((peek?-this.lookX*.85:0)-this.camera.rotation.y)*follow;
+    this.clouds.position.z=this.camera.position.z-84;
     this.avatar.position.set(c.x,-c.y,-depth);
     const banking=Math.max(-.55,Math.min(.55,(this.lastX-c.x)*.055/Math.max(.008,dt)));
     this.avatar.rotation.z+=((this.reduced?0:banking)-this.avatar.rotation.z)*(1-Math.exp(-11*dt));

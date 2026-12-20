@@ -83,7 +83,7 @@ export async function terrain(renderer:THREE.WebGLRenderer){
   await Promise.race([Promise.all(names.map(load)),new Promise(resolve=>setTimeout(resolve,2400))]);
   closed=true;
   const ids=[[0,1,1],[3,2,2],[4,4,4]];
-  const tint=[[0xffdda8,0xe6ffac,0x93d463],[0xc6997a,0xffd69a,0xda915a],[0x8c7ea6,0x7ceeff,0x927acb]];
+  const tint=[[0xffdda8,0xacffaf,0x93d463],[0xc6997a,0xffd69a,0xda915a],[0x8c7ea6,0x7ceeff,0x927acb]];
   return ids.map((row,zone)=>row.map((id,layer)=>{
     const maps=packs.get(names[id]);
     if(!maps)return tile(zone,layer);
@@ -164,6 +164,11 @@ export function makeGate(g:DropGate,mats:THREE.Material[],previous?:DropGate){
     layers[2].push(edge);
   }
   layers.forEach((parts,i)=>batch(group,parts,mats[i]));
+  if(g.sector===0){
+    const blades=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide});
+    blades.clippingPlanes=mats[0].clippingPlanes;
+    group.add(new THREE.Mesh(grass(g),blades));
+  }
   return group;
 }
 
@@ -193,4 +198,67 @@ export function buildValley(scene:THREE.Scene,palettes:THREE.Material[][]){
     }
     parts.forEach((p,i)=>batch(scene,p,palettes[zone][i]));
   }
+}
+
+// A single field of tapered grass for each island group, with no collision volume.
+function grass(g:DropGate){
+  const vertices:number[]=[],colors:number[]=[];
+  let seed=341+g.index;
+  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)>>>8)/16777216;
+  for(const b of g.blocks){
+    const z=-b.d+b.l/2;
+    for(let n=0;n<Math.ceil((b.w+b.h)*6);n++){
+      const side=n%2===0;
+      const sign=rand()>.5?1:-1;
+      const x=b.x+(side?sign*(b.w/2-.04-rand()*.13):(rand()-.5)*b.w);
+      const y=-b.y+(side?(rand()-.5)*b.h:sign*(b.h/2-.04-rand()*.13));
+      const tone=.55+rand()*.45;
+      for(let j=0;j<5;j++){
+        const angle=rand()*Math.PI*2;
+        const u=Math.cos(angle),v=Math.sin(angle),h=.06+rand()*.21;
+        vertices.push(x-v*.026,y+u*.026,z,x+v*.026,y-u*.026,z,x+u*h*.69,y+v*h*.69,z+h);
+        colors.push(.052,.085,.014,.078,.115,.022,.46*tone,.75*tone,.12*tone);
+      }
+    }
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  return geo;
+}
+
+// A repeating, multi-scale noise field keeps the distant cloud layer to one draw.
+export function cloudDeck(color:THREE.Color){
+  const size=256,field=new Float32Array(size*size);
+  let seed=31;
+  for(let m=4;m<=128;m*=2){
+    const grid=Float32Array.from({length:m*m},()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)>>>8)/16777216);
+    const value=(x:number,y:number)=>grid[(y%m)*m+x%m];
+    const smooth=(t:number)=>t*t*(3-2*t);
+    for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+      const u=x*m/size,v=y*m/size,a=Math.floor(u),b=Math.floor(v);
+      const fx=smooth(u-a),fy=smooth(v-b);
+      const row=(j:number)=>value(a,j)*(1-fx)+value(a+1,j)*fx;
+      field[y*size+x]+=(row(b)*(1-fy)+row(b+1)*fy-.5)*Math.pow(4/m,.75);
+    }
+  }
+  const noise=new THREE.DataTexture(Uint8Array.from(field,x=>THREE.MathUtils.clamp((x+.5)*255,0,255)),size,size,THREE.RedFormat);
+  noise.magFilter=noise.minFilter=THREE.LinearFilter;
+  noise.wrapS=noise.wrapT=THREE.RepeatWrapping;noise.needsUpdate=true;
+  const material=new THREE.ShaderMaterial({
+    uniforms:{sky:{value:color},clouds:{value:noise}},
+    vertexShader:`varying vec2 v;
+      void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying vec2 v;uniform vec3 sky;uniform sampler2D clouds;
+      void main(){
+        float n=texture2D(clouds,v*6.).r*.77+texture2D(clouds,v*15.).r*.23;
+        float mist=smoothstep(.22,.86,n);
+        vec3 col=mix(sky*.61,sky*1.04+vec3(.17,.14,.12),mist);
+        gl_FragColor=vec4(col,1.);
+        #include <colorspace_fragment>
+      }`
+  });
+  const mesh=new THREE.Mesh(new THREE.PlaneGeometry(900,900),material);
+  mesh.renderOrder=3;
+  return mesh;
 }

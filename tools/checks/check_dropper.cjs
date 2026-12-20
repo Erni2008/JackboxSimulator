@@ -36,7 +36,7 @@ const root=path.resolve(__dirname,'../../web');
           c.cleared=sector*4;c.depth=sector*64+9;
           a.frame(a.previous+16);
           const gate=c.gates[c.cleared],portal=a.portals[c.cleared];
-          return [a.sector,portal.children.length===3&&gate.blocks.length>=9,
+          return [a.sector,portal.children.length===(sector===0?4:3)&&portal.children[0].material.normalMap!=null&&gate.blocks.length>=9,
             a.portals.filter(p=>p.visible).length,a.renderer.info.render.calls];
         },sector);
         assert.deepEqual(info.slice(0,3),[sector,true,3]);
@@ -44,6 +44,11 @@ const root=path.resolve(__dirname,'../../web');
         if(process.env.ROOM_SHOTS)await page.screenshot({path:path.join(process.env.ROOM_SHOTS,'shaft-'+sector+'-'+width+'.jpg')});
       }
     }
+    await page.evaluate(()=>{
+      const a=__race,c=a.course;
+      c.depth=202;c.cleared=12;a.frame(a.previous+16);
+    });
+    if(process.env.ROOM_SHOTS)await page.screenshot({path:path.join(process.env.ROOM_SHOTS,'pool.jpg')});
     await page.evaluate(()=>{__race.course.cleared=0;__race.course.depth=6;});
     await page.setViewportSize({width:1280,height:720});
     const session=await page.context().newCDPSession(page);
@@ -80,12 +85,13 @@ const root=path.resolve(__dirname,'../../web');
     await page.click('#again');
     await page.waitForFunction(()=>window.__race?.course.depth===0);
     assert.equal(await page.locator('#dend').isVisible(),false);
+    await page.route('**/tex/**',route=>route.abort());
     await page.goto('http://game.test/race/index.html?map=5&char=pumpkin&lang=ru&practice=1');
     await page.waitForFunction(()=>window.__race?.course.practice);
     assert(await page.evaluate(()=>{
       const a=__race,c=a.course;
       c.depth=77.4;c.cleared=4;c.speed=34;c.step(1/120,0,0);
-      return c.depth===64&&c.misses===1;
+      return c.depth===64&&c.misses===1&&a.portals[0].children[0].material.map.isDataTexture;
     }));
     await page.evaluate(()=>{__race.course.depth=208;});
     await page.click('#again');
