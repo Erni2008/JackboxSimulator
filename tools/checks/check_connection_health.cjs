@@ -62,7 +62,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   await live.evaluate(()=>{WebSocket.prototype.send=realSocketSend;});
   await live.locator('#waiting-screen').waitFor({state:'visible'});assert.equal(await live.evaluate(()=>state.selfId),self,'Reconnect changed the player identity');
   const leaving=live.waitForResponse(r=>r.url().endsWith('/leave')&&r.request().method()==='POST');
-  await live.locator('#leave').click();await leaving;await live.locator('#join-screen').waitFor({state:'visible'});
+  await live.locator('#lobby-exit').click();await live.locator('#exit-confirm').click();await leaving;await live.locator('#join-screen').waitFor({state:'visible'});
   assert.equal(await live.evaluate(()=>sessionStorage.getItem('finalanswer-session')),null);assert.equal(await live.evaluate(()=>heartbeatWatch.pending()),false);
   assert.deepEqual(errors,[]);
   console.log('PASS: real authenticated socket missing PING reply reconnects to the same seat; explicit leave clears session and deadline');

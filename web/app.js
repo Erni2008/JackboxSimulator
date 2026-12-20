@@ -59,6 +59,7 @@ try{credentials=JSON.parse(sessionStorage.getItem('finalanswer-session')||'null'
 function id(){return Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(16)).join('');}
 function show(name){
   if(currentScreen===name)return;
+  if($('exit-dialog').open)$('exit-dialog').close();
   if(currentScreen==='question')clearSubmission();
   // Overlays are attached to the body, outside the screens that show() hides.
   window.FA_MODE_RULES?.dismiss();
@@ -172,7 +173,10 @@ function handle(event){const payload=event.payload||{};heartbeatWatch.acknowledg
       window.FA_ROUND_SCORE?.dismiss();
       return;
     }
-    if(state.phase==='STARTING'||state.intro)window.FA_ROUND_SCORE?.dismiss();
+    if(state.phase==='STARTING'||state.intro){
+      if($('exit-dialog').open)$('exit-dialog').close();
+      window.FA_ROUND_SCORE?.dismiss();
+    }
     const starting=window.FA_MODE_RULES?.event(event);
     const lobbyReturn=(event.type==='AUTHENTICATED'||returningFromWeb)&&
       currentScreen==='waiting'&&state.phase==='LOBBY'&&!state.intro;
@@ -425,7 +429,33 @@ $('room-code').addEventListener('input',event=>{
   field.setSelectionRange(cursor,cursor);
 });
 $('retry').addEventListener('click',()=>{retries=0;connect();});
-$('leave').addEventListener('click',async()=>{const saved=credentials;stop();credentials=null;save();state=null;pending=null;questionKey='';$('session-footer').hidden=true;show('join');status(faT('ВАШЕ МЕСТО ЖДЁТ', 'YOUR SEAT IS WAITING'));if(saved)try{await fetch(`/rooms/${encodeURIComponent(saved.code)}/leave`,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({token:saved.token})});}catch{/* Disconnect still preserves the seat until the server expires it. */}});
+const exitDialog=$('exit-dialog');
+$('leave').addEventListener('click',()=>{
+  if(!credentials||exitDialog.open||state?.intro||state?.phase==='STARTING')return;
+  $('exit-code').textContent=faT('КОМНАТА ','ROOM ')+credentials.code;
+  $('exit-title').textContent=faT('Выйти из комнаты?','Leave this room?');
+  $('exit-warning').textContent=faT('Вы потеряете своё место. После начала игры вернуться может не получиться.',
+    'You’ll give up your seat. Once the game starts, you may not be able to rejoin.');
+  $('exit-cancel').textContent=faT('Остаться','Stay');
+  $('exit-confirm').textContent=faT('Выйти','Leave');
+  exitDialog.showModal();
+});
+$('exit-cancel').onclick=()=>exitDialog.close();
+$('exit-confirm').onclick=async()=>{
+  if(!exitDialog.open||!credentials)return;
+  exitDialog.close();
+  const saved=credentials;
+  stop();credentials=null;save();state=null;pending=null;questionKey='';
+  $('session-footer').hidden=true;
+  show('join');
+  status(faT('ВАШЕ МЕСТО ЖДЁТ', 'YOUR SEAT IS WAITING'));
+  try{
+    await fetch('/rooms/'+encodeURIComponent(saved.code)+'/leave',{
+      method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},
+      body:new URLSearchParams({token:saved.token}),keepalive:true
+    });
+  }catch{/* An unreachable server will expire the disconnected seat. */}
+};
 function resumeConnection(){
   if(!credentials||stopped||!navigator.onLine)return;
   if(authenticated){send('SYNC');ping();return;}

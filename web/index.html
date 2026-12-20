@@ -60,10 +60,10 @@
   <script src="/phone-result.js?v=1" defer></script>
   <link rel="stylesheet" href="/phone-dark.css?v=2">
   <script src="/phone-dark.js?v=3" defer></script>
-  <script src="/app.js?v=entry-7" defer></script>
+  <script src="/app.js?v=exit-8" defer></script>
   <script src="/arena-pro.js?v=4" defer></script>
-  <link rel="stylesheet" href="/phone-stage.css?v=12">
-  <script src="/phone-stage.js?v=10" defer></script>
+  <link rel="stylesheet" href="/phone-stage.css?v=13">
+  <script src="/phone-stage.js?v=11" defer></script>
   <link rel="stylesheet" href="/phone-join.css?v=6">
   <link rel="stylesheet" href="/signal.css?v=1">
   <link rel="stylesheet" href="/finale.css?v=1">
@@ -300,5 +300,14 @@
     <footer id="session-footer" hidden><button id="leave" type="button" class="text-button">LEAVE ROOM</button><span id="session-code"></span></footer>
   </main>
   <footer class="page-footer">FINAL ANSWER <span>•</span> YOUR PHONE. YOUR CHOICE.</footer>
+  <dialog id="exit-dialog" aria-labelledby="exit-title" aria-describedby="exit-warning">
+    <strong id="exit-code"></strong>
+    <h2 id="exit-title"></h2>
+    <p id="exit-warning"></p>
+    <div>
+      <button id="exit-cancel" type="button" data-native-button autofocus></button>
+      <button id="exit-confirm" type="button" data-native-button></button>
+    </div>
+  </dialog>
 </body>
 </html>

@@ -6,10 +6,11 @@ const root=path.resolve(__dirname,'../../server/build/resources/main/web');
   const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined});
   try{
     const page=await browser.newPage({reducedMotion:'reduce'});
-    const errors=[];
+    const errors=[];let leaves=0;
     page.on('pageerror',e=>errors.push(e.stack||e.message));
     await page.route('**/*',async route=>{
       const name=new URL(route.request().url()).pathname;
+      if(name.endsWith('/leave')){leaves++;return route.fulfill({json:{}})}
       const file=path.join(root,name==='/'?'index.html':name);
       if(fs.existsSync(file)&&fs.statSync(file).isFile())await route.fulfill({path:file});else await route.abort();
     });
@@ -37,6 +38,27 @@ const root=path.resolve(__dirname,'../../server/build/resources/main/web');
         handle({type,payload:{...base,revision,modeSummary,...extra}});
       };
       deliver('AUTHENTICATED',1);
+    });
+    page.setDefaultTimeout(3500);
+    for(const [width,height] of [[320,568],[568,320],[390,844],[1280,720]]){
+      await page.setViewportSize({width,height});
+      await page.click('#lobby-exit');
+      await page.waitForSelector('#exit-cancel:focus');
+      for(const selector of ['#lobby-exit','#exit-confirm','#exit-cancel']){
+        const box=await page.locator(selector).boundingBox();
+        assert(box.x>=0&&box.y>=0&&box.x+box.width<=width&&box.y+box.height<=height,JSON.stringify({selector,width,box}));
+      }
+      if(process.env.ROOM_SHOTS)await page.screenshot({path:path.join(process.env.ROOM_SHOTS,'exit-'+width+'.jpg')});
+      await page.keyboard.press('Escape');
+      assert.equal(await page.locator('#exit-dialog[open]').count(),0);
+    }
+    await page.click('#lobby-exit');
+    await page.click('#exit-cancel');
+    await page.click('#lobby-exit');
+    await page.evaluate(()=>deliver('STATE',1,null,{phase:'STARTING'}));
+    assert.equal(await page.locator('#exit-dialog[open]').count(),0);
+    assert.equal(leaves,0);
+    await page.evaluate(()=>{
       deliver('MODE_SUMMARY',2,'first');
     });
     const overlay=page.locator('.round-score,.mode-rules');
@@ -115,6 +137,14 @@ const root=path.resolve(__dirname,'../../server/build/resources/main/web');
     assert.equal(await page.evaluate(()=>attempts),before+1);
     await page.clock.fastForward(10100);
     assert.equal(await page.locator('#disconnected-screen').getAttribute('data-signal'),'waiting');
+    await page.evaluate(()=>{connect();deliver('AUTHENTICATED',13)});
+    await page.clock.fastForward(300);
+    await page.click('#lobby-exit');
+    const left=page.waitForResponse(r=>r.url().endsWith('/leave'));
+    await page.click('#exit-confirm');
+    await left;
+    assert.equal(leaves,1);
+    assert.equal(await page.evaluate(()=>sessionStorage.getItem('finalanswer-session')),null);
     assert.deepEqual(errors,[]);
     console.log('PASS: stale snapshots, rules priority, disconnect, reconnect, keyboard close blackout, quiz confirmation, offline recovery and stalled authentication');
   }finally{await browser.close()}

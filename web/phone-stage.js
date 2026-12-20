@@ -17,7 +17,10 @@
   // ---------- lobby markup ----------
   const stage=document.createElement('div');stage.className='ps-lobby';stage.id='ps-lobby';
   stage.innerHTML=`<div class="ps-atmo" aria-hidden="true"><i class="ps-fog a"></i><i class="ps-fog b"></i><i class="ps-candle l"></i><i class="ps-candle r"></i></div><img class="ps-logo" src="/ui/join/logo.png" alt="Final Answer">
-    <div class="ps-top"><span class="ps-room"><small></small><b></b></span><i class="ps-sep"></i><span class="ps-count"><b>0</b><small>/ 8</small></span></div>
+    <div class="ps-top"><span class="ps-room"><small></small><b></b></span><i class="ps-sep"></i><span class="ps-count"><b>0</b><small>/ 8</small></span>
+      <button id="lobby-exit" hidden type="button" data-native-button aria-haspopup="dialog">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4H4v16h6M10 12h11m-5-5 5 5-5 5"/></svg>
+      </button></div>
     <div class="ps-hero" role="button" tabindex="0">
       <i class="ps-moon"></i><div class="ps-dust"></div>
       <div class="ps-swing"><div class="ps-cagebox"><i class="ps-chain"></i>
@@ -30,6 +33,7 @@
     <p class="ps-rostertitle"><span></span></p>
     <ul class="ps-roster"></ul>`;
   waiting.prepend(stage);
+  $('lobby-exit').onclick=()=>$('leave').click();
   const hero=stage.querySelector('.ps-hero'),img=stage.querySelector('.ps-body'),roster=stage.querySelector('.ps-roster');
   const embers=stage.querySelector('.ps-embers'),burst=stage.querySelector('.ps-burst');
   if(!calm)for(let i=0;i<(low?8:16);i++){const e=document.createElement('i');e.style.left=(8+Math.random()*84)+'%';e.style.animationDuration=(4+Math.random()*5)+'s';e.style.animationDelay=(-Math.random()*8)+'s';e.style.setProperty('--dx',(Math.random()*40-20).toFixed(0)+'px');embers.append(e);}
@@ -71,8 +75,12 @@
     const guests=(state.players||[]).filter(p=>!p.host),self=guests.find(p=>p.id===state.selfId);
     const ch=self?.characterId||'';
     if(ch&&ch!==lastChar){const first=!lastChar;lastChar=ch;img.src=FULL(ch);hero.classList.remove('arrive','drop');void hero.offsetWidth;hero.classList.add(first?'drop':'arrive');}
-    const key=JSON.stringify([state.code,state.selfId,state.maxPlayers,state.intro?1:0,state.hostConnected,guests.map(p=>[p.id,p.name,p.characterId,p.connectionStatus])]);
+    const key=JSON.stringify([state.phase,state.language,state.code,state.selfId,state.maxPlayers,state.intro?1:0,state.hostConnected,guests.map(p=>[p.id,p.name,p.characterId,p.connectionStatus])]);
     if(key===last)return;last=key;
+    const exit=$('lobby-exit');
+    exit.hidden=state.phase!=='LOBBY'||!!state.intro;
+    exit.title=T('Выйти из комнаты','Leave room');
+    exit.setAttribute('aria-label',exit.title);
     stage.querySelector('.ps-room small').textContent=T('КОМНАТА','ROOM');stage.querySelector('.ps-room b').textContent=state.code||'';
     stage.querySelector('.ps-count b').textContent=guests.length;stage.querySelector('.ps-count small').textContent='/ '+(state.maxPlayers||8);
     hero.setAttribute('aria-label',T('Встряхнуть клетку','Shake the cage'));
