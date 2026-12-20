@@ -165,6 +165,7 @@ function handle(event){const payload=event.payload||{};heartbeatWatch.acknowledg
      (verificationId&&event.type==='STATE'&&event.requestId===verificationId))clearSubmission();
   if(authenticated){
     render();
+    if(currentScreen==='waiting')$('waiting-screen').dispatchEvent(new Event('lobbyupdate'));
     // Only accepted snapshots may bring up a card. A previous summary can
     // remain in every snapshot well into the next game.
     if(currentScreen==='blackout'||currentScreen==='disconnected'||currentScreen==='join')return;

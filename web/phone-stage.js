@@ -30,7 +30,7 @@
     </div>
     <p class="ps-role"></p>
     <div class="ps-statusbox"><p class="ps-status"><i class="ps-flame"><svg viewBox="0 0 12 18" aria-hidden="true"><defs><radialGradient id="psfl" cx="50%" cy="72%" r="60%"><stop offset="0" stop-color="#fff6d0"/><stop offset=".35" stop-color="#ffd06a"/><stop offset=".7" stop-color="#ff8a2a"/><stop offset="1" stop-color="#e2450f"/></radialGradient></defs><path d="M6 .5C7.6 4 11 6.6 11 11.2A5 5 0 0 1 1 11.2C1 8.6 2.6 7.2 3.4 5.6c.3 1.6 1 2.4 1.8 2.8C4.9 5.6 5.4 3 6 .5z" fill="url(#psfl)"/></svg></i><span></span></p><p class="ps-hint"></p></div>
-    <p class="ps-rostertitle"><span></span></p>
+    <p class="ps-rostertitle" role="status"><span></span></p>
     <ul class="ps-roster"></ul>`;
   waiting.prepend(stage);
   $('lobby-exit').onclick=()=>$('leave').click();
@@ -69,7 +69,24 @@
   hero.addEventListener('click',poke);hero.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)poke();}});
 
   // ---------- paint from the controller state ----------
-  let last='',lastChar='',lastRoster='';const seen=new Set();
+  let last='',lastChar='',lastRoom='';
+  const seats=new Map();
+  const hint=stage.querySelector('.ps-hint');
+  hint.setAttribute('role','status');
+  let hintTimer,defaultHint='';
+  function inspectGuest(event){
+    const guest=event.target.closest('.ps-guest:not(.empty)');
+    if(!guest||stage.classList.contains('starting'))return;
+    if(event.type==='keydown'){
+      if(event.key!=='Enter'&&event.key!==' ')return;
+      event.preventDefault();
+    }
+    clearTimeout(hintTimer);
+    hint.textContent=guest.title;
+    hintTimer=setTimeout(()=>{hint.textContent=defaultHint;},4000);
+  }
+  roster.addEventListener('click',inspectGuest);
+  roster.addEventListener('keydown',inspectGuest);
   function paint(){
     if(typeof state==='undefined'||!state||body.dataset.view!=='waiting')return;
     const guests=(state.players||[]).filter(p=>!p.host),self=guests.find(p=>p.id===state.selfId);
@@ -86,23 +103,60 @@
     hero.setAttribute('aria-label',T('Встряхнуть клетку','Shake the cage'));
     const nm=self?.name||'';const pb=stage.querySelector('.ps-plate b');pb.textContent=nm;pb.style.fontSize=nm.length>12?'clamp(12px,3.2vw,15px)':nm.length>8?'clamp(13px,3.8vw,17px)':'';
     stage.querySelector('.ps-role').textContent=ch&&NAMES[ch]?T(NAMES[ch][0],NAMES[ch][1]):'';
-    stage.querySelector('.ps-rostertitle span').textContent=T('ИГРОКИ В КОМНАТЕ','PLAYERS IN THE ROOM');
-    const status=state.intro?T('Шоу начинается','The show is starting'):state.hostConnected===false?T('Ведущий переподключается','The host is reconnecting'):T('Ждём ведущего','Waiting for the host');
-    stage.querySelector('.ps-status span').textContent=status;stage.classList.toggle('starting',!!state.intro);stage.classList.toggle('offline',state.hostConnected===false&&!state.intro);
-    stage.querySelector('.ps-hint').textContent=state.intro?T('Смотри на главный экран','Watch the main screen'):T('Нажми на клетку, чтобы встряхнуть её','Tap the cage to rattle it');
-    // roster: everyone, you first; new arrivals pop in
+    const online=guests.filter(p=>p.connectionStatus==='ONLINE').length;
+    const free=Math.max(0,(state.maxPlayers||8)-guests.length);
+    const heading=T('На связи ','Online ')+online+'/'+guests.length+
+      (free?T(' · Свободно ',' · Free ')+free:'');
+    const title=stage.querySelector('.ps-rostertitle span');
+    if(title.textContent!==heading)title.textContent=heading;
+    const starting=!!state.intro||state.phase==='STARTING';
+    const status=starting?T('Шоу начинается','The show is starting'):state.hostConnected===false?T('Ведущий переподключается','The host is reconnecting'):T('Ждём ведущего','Waiting for the host');
+    stage.querySelector('.ps-status span').textContent=status;
+    stage.classList.toggle('starting',starting);
+    stage.classList.toggle('offline',state.hostConnected===false&&!starting);
+    clearTimeout(hintTimer);
+    hint.textContent=defaultHint=starting?T('Смотри на главный экран','Watch the main screen'):T('Нажми на клетку, чтобы встряхнуть её','Tap the cage to rattle it');
+
+    // Keep portrait nodes and animation state when only connectivity changes.
+    if(lastRoom!==state.code){seats.clear();roster.replaceChildren();lastRoom=state.code;}
     const order=[...guests].sort((a,b)=>(b.id===state.selfId)-(a.id===state.selfId));
-    const rosterKey=JSON.stringify([state.code,state.maxPlayers,state.selfId,order.map(p=>[p.id,p.name,p.connectionStatus,p.characterId])]);
-    if(rosterKey===lastRoster)return;
-    lastRoster=rosterKey;
-    roster.replaceChildren();
-    for(const p of order){const li=document.createElement('li');li.className='ps-guest';
-      if(p.id===state.selfId)li.classList.add('me');if(p.connectionStatus!=='ONLINE')li.classList.add('away');
-      if(!seen.has(p.id)){li.classList.add('new');seen.add(p.id);}
-      const face=document.createElement('img');face.alt='';face.src=FACE(p.characterId);const nm=document.createElement('span');nm.textContent=p.id===state.selfId?T('ВЫ','YOU'):p.name;
-      li.append(face,nm);roster.append(li);}
-    const free=(state.maxPlayers||8)-order.length,show=Math.min(free,(4-order.length%4)%4||(order.length?0:4));
-    for(let i=0;i<show;i++){const li=document.createElement('li');li.className='ps-guest empty';li.append(document.createElement('i'));const sp=document.createElement('span');sp.textContent=T('свободно','free');li.append(sp);roster.append(li);}
+    const present=new Set(order.map(p=>p.id));
+    for(const [id,node] of seats)if(!present.has(id)){node.remove();seats.delete(id);}
+    order.forEach((p,index)=>{
+      let li=seats.get(p.id);
+      if(!li){
+        li=document.createElement('li');
+        li.className='ps-guest new';
+        const img=document.createElement('img');img.alt='';
+        li.append(img,document.createElement('span'));
+        seats.set(p.id,li);
+      }
+      const mine=p.id===state.selfId,away=p.connectionStatus!=='ONLINE';
+      li.setAttribute('role','button');li.tabIndex=starting?-1:0;
+      li.setAttribute('aria-disabled',String(starting));
+      li.classList.toggle('me',mine);
+      li.classList.toggle('away',away);
+      const face=li.firstElementChild,label=li.lastElementChild;
+      if(face.getAttribute('src')!==FACE(p.characterId))face.src=FACE(p.characterId);
+      const name=mine?T('ВЫ','YOU'):p.name;
+      if(label.textContent!==name)label.textContent=name;
+      li.title=p.name+' · '+(away?T('Нет связи','Offline'):T('На связи','Online'));
+      li.setAttribute('aria-label',li.title);
+      if(roster.children[index]!==li)roster.insertBefore(li,roster.children[index]||null);
+    });
+    const total=order.length+Math.min(free,(4-order.length%4)%4||(order.length?0:4));
+    while(roster.children.length>total)roster.lastElementChild.remove();
+    for(let i=order.length;i<total;i++){
+      let empty=roster.children[i];
+      if(!empty){
+        empty=document.createElement('li');empty.className='ps-guest empty';
+        empty.append(document.createElement('i'),document.createElement('span'));
+        roster.append(empty);
+      }
+      empty.lastElementChild.textContent=T('свободно','free');
+    }
   }
-  setInterval(()=>{paint();wake();},250);
+  function refresh(){paint();wake();}
+  waiting.addEventListener('lobbyupdate',refresh);
+  refresh();
 })();
