@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {DropCourse,COUNT,END,POOL,TERMINAL,inPool,HEIGHT} from './drop-course';
-import {makeGate,buildValley,terrain,sectors,cloudDeck,landing} from './drop-art';
+import {makeGate,buildValley,terrain,sectors,cloudDeck,landing,landmarks} from './drop-art';
 import {RaceSound} from './sound';
 import {t} from './i18n';
 import type {RaceApp} from './race';
@@ -147,7 +147,7 @@ export class Dropper {
     this.scene.background=new THREE.Color(0x110e1b);
     this.clouds=cloudDeck(this.scene.background);
     this.scene.add(this.clouds);
-    this.scene.fog=new THREE.FogExp2(0x180f20,.017);
+    this.scene.fog=new THREE.Fog(0x180f20,7,48);
     const skyLight=new THREE.HemisphereLight(0xfff6e8,0x9cadcf,1.85);
     skyLight.position.set(0,0,1);this.scene.add(skyLight);
     this.scene.add(this.camera,this.keyLight);
@@ -157,6 +157,7 @@ export class Dropper {
     const palettes=await terrain(this.renderer,this.course.level);
     progress(.38);
     buildValley(this.scene,palettes,this.course.level);
+    landmarks(this.scene,palettes,this.course.level,this.waterTime);
     const sandstone=palettes[this.course.level?this.course.level-1:2][0].clone();
     sandstone.vertexColors=false;
     const trim=new THREE.MeshStandardMaterial({color:0xb88c56,roughness:.48,metalness:.32});

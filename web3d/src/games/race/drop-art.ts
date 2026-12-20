@@ -347,3 +347,76 @@ export function landing(scene:THREE.Scene,mat:THREE.Material,radius:number,depth
   ground.computeVertexNormals();
   scene.add(new THREE.Mesh(ground,mat));
 }
+
+// Landmarks are outside the maximum diagonal reach of the player.
+// Batch each material for the entire course, including mixed multiplayer routes.
+export function landmarks(scene:THREE.Scene,palettes:THREE.Material[][],level:number,time:{value:number}){
+  const water:Parts=[],arches:Parts=[],ice:Parts=[];
+  for(let i=0;i<12;i++){
+    const theme=level?level-1:Math.floor(i/4);
+    const angle=i*2.4+.68,z=-i*16;
+    if(theme===0){
+      const curtain=new THREE.PlaneGeometry(3.2,33,12,32);
+      const p=curtain.attributes.position;
+      for(let j=0;j<p.count;j++){
+        const u=p.getX(j),v=16.5-p.getY(j);
+        p.setXYZ(j,u*(1+.024*v),11.8-2.55*(1-Math.exp(-v*.3))+.09*Math.sin(u*11+v),z+4-v);
+      }
+      water.push(curtain.rotateZ(angle));
+    }else if(theme===1){
+      // Three stone vaults, with a continuous walkway above the piers.
+      const slab=(x:number,y:number,d:number,w:number,h:number,l:number)=>{
+        const geo=new THREE.BoxGeometry(w,h,l);
+        const uv=geo.attributes.uv;
+        for(let j=0;j<uv.count;j++)uv.setXY(j,uv.getX(j)*(j<8?l:w)/4,uv.getY(j)*(j>=8&&j<16?l:h)/4);
+        arches.push(geo.translate(x,y,d).rotateZ(angle));
+      };
+      for(let k=-1;k<=1;k++){
+        const arc=new THREE.TorusGeometry(2.35,.42,6,20,Math.PI);
+        arches.push(arc.rotateX(Math.PI/2).translate(5*k,9.7,z-7).rotateZ(angle));
+      }
+      for(const x of [-7.5,-2.5,2.5,7.5]){
+        slab(x,9.7,z-12,1.08,1.9,14);
+        slab(x,9.7,z-7,1.45,2.3,.52);
+      }
+      slab(0,9.7,z-4.3,17,2.2,.72);
+      slab(0,8.7,z-3.78,17,.24,.4);
+    }else{
+      for(let k=0;k<11;k++){
+        const length=3+4*Math.abs(Math.sin(k*21+i));
+        const shard=new THREE.ConeGeometry(.38+.45*Math.abs(Math.cos(i+k)),length,5);
+        shard.rotateX(Math.PI/2).rotateY(.42*Math.sin(k*4)).rotateX(.34);
+        ice.push(shard.translate((k-5)*.81,9.67+.26*Math.cos(k),z-6+Math.sin(k*5)*2).rotateZ(angle));
+        ice.push(shard.clone().rotateZ(Math.PI));
+      }
+    }
+  }
+  if(arches.length){
+    const stone=palettes[1][1].clone();stone.vertexColors=false;
+    batch(scene,arches,stone);
+  }
+  if(ice.length)batch(scene,ice,new THREE.MeshStandardMaterial({
+    color:0x83ceff,flatShading:true,roughness:.2,emissive:0x154267
+  }));
+  if(water.length)batch(scene,water,new THREE.ShaderMaterial({
+    uniforms:{time},transparent:true,side:THREE.DoubleSide,depthWrite:false,
+    vertexShader:`varying vec2 v;varying float distanceToEye;
+      void main(){v=uv;vec4 p=modelViewMatrix*vec4(position,1.);distanceToEye=-p.z;gl_Position=projectionMatrix*p;}`,
+    fragmentShader:`varying vec2 v;varying float distanceToEye;uniform float time;
+      float hash(vec2 p){return fract(sin(dot(p,vec2(23.23,63.31)))*4375.81);}
+      float noise(vec2 p){
+        vec2 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);
+        return mix(mix(hash(i),hash(i+vec2(1.,0.)),u.x),
+                   mix(hash(i+vec2(0.,1.)),hash(i+1.),u.x),u.y);
+      }
+      void main(){
+        float x=v.x+.009*sin(25.*v.y+time*3.);
+        float f=v.y*13.+time*4.;
+        float ribbon=.55*noise(vec2(x*19.,f*1.6))+.45*noise(vec2(x*57.,f*4.));
+        float mist=smoothstep(.0,.11,v.y)*(1.-smoothstep(.88,1.,v.y));
+        float edge=smoothstep(0.,.16,min(v.x,1.-v.x));
+        float alpha=mist*edge*(.23+.6*ribbon)*(1.-smoothstep(25.,57.,distanceToEye));
+        gl_FragColor=vec4(mix(vec3(.24,.62,.65),vec3(.86,.99,1.),ribbon),alpha);
+      }`
+  }));
+}
