@@ -5,10 +5,21 @@ const messages={get ROOM_NOT_FOUND(){return faT('КОМНАТА НЕ НАЙДЕ�
 const explanation=code=>messages[code]||String(code||faT('Ошибка соединения. Попробуйте ещё раз.', 'Connection error. Please try again.')).replaceAll('_',' ');
 let credentials=null,ws=null,state=null,authenticated=false,generation=0,retries=0,retryTimer=null,heartbeat=null,pending=null,pendingTimer=null,currentScreen='',questionKey='',serverTime=0,receivedAt=0,stopped=false,reconnectAt=0;
 const pings=new Map();
+let submissionId=null,verificationId=null;
+function clearSubmission(){
+  clearTimeout(pendingTimer);
+  pending=null;
+  submissionId=verificationId=null;
+}
+function dropSocket(){
+  const socket=ws;
+  lost(generation);
+  socket?.close();
+}
 const impostorPhoneAudio=createImpostorPhoneAudio();
 const heartbeatWatch=createResponseWatchdog({onTimeout:()=>{
   if(!authenticated||stopped||document.hidden)return;
-  const socket=ws;lost(generation);socket?.close();
+  dropSocket();
 }});
 function ping(){
   if(!authenticated)return;
@@ -48,6 +59,7 @@ try{credentials=JSON.parse(sessionStorage.getItem('finalanswer-session')||'null'
 function id(){return Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(16)).join('');}
 function show(name){
   if(currentScreen===name)return;
+  if(currentScreen==='question')clearSubmission();
   // Overlays are attached to the body, outside the screens that show() hides.
   window.FA_MODE_RULES?.dismiss();
   if(name!=='waiting')window.FA_ROUND_SCORE?.dismiss();
@@ -57,20 +69,29 @@ function save(){try{if(credentials)sessionStorage.setItem('finalanswer-session',
 function send(type,payload={},requestId=id()){if(ws?.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type,requestId,payload}));return requestId;}
 function now(){return serverTime+performance.now()-receivedAt;}
 function sessionFields(){return {roomCode:credentials.code,gameId:state.gameId,questionId:state.question.id};}
-function stop(){systemBreach.reset();lastCommand.suspend();impostorPhoneAudio.suspend();reconnectAt=0;cursed.reset();cards.reset();forgotten.reset();finalSecond.reset();rareMinds.reset();thinkOrDie.reset();suspicion.reset();impostor.reset();finalVoting.reset();stopped=true;generation++;authenticated=false;clearTimeout(retryTimer);clearTimeout(pendingTimer);clearInterval(heartbeat);heartbeatWatch.clear();if(ws){ws.close();ws=null;}}
+function stop(){systemBreach.reset();lastCommand.suspend();impostorPhoneAudio.suspend();reconnectAt=0;cursed.reset();cards.reset();forgotten.reset();finalSecond.reset();rareMinds.reset();thinkOrDie.reset();suspicion.reset();impostor.reset();finalVoting.reset();stopped=true;generation++;authenticated=false;clearTimeout(retryTimer);clearSubmission();clearInterval(heartbeat);heartbeatWatch.clear();if(ws){ws.close();ws=null;}}
 function end(code){stop();credentials=null;save();state=null;pending=null;$('session-footer').hidden=true;show('join');$('join-error').textContent=explanation(code);status(faT('СОЕДИНЕНИЕ ЗАВЕРШЕНО', 'THE CONNECTION HAS ENDED'),true);}
-function lost(version){lastCommand.suspend();if(version!==generation||stopped)return;impostorPhoneAudio.suspend();cursed.suspend();suspicion.reset();impostor.suspend();finalVoting.reset();authenticated=false;generation++;clearInterval(heartbeat);heartbeatWatch.clear();clearTimeout(pendingTimer);pending=null;status(faT('СВЯЗЬ ПОТЕРЯНА', 'CONNECTION LOST'),true);show('disconnected');$('retry').hidden=false;
+function lost(version){if(version!==generation||stopped)return;lastCommand.suspend();impostorPhoneAudio.suspend();cursed.suspend();suspicion.reset();impostor.suspend();finalVoting.reset();authenticated=false;generation++;clearInterval(heartbeat);heartbeatWatch.clear();clearSubmission();status(faT('СВЯЗЬ ПОТЕРЯНА', 'CONNECTION LOST'),true);show('disconnected');$('retry').hidden=false;
   reconnectAt=0;
+  if(!navigator.onLine){waitForNetwork();return;}
   if(++retries>12){signalPhase('manual');$('disconnect-message').textContent=faT('Не удалось переподключиться. Ваше место сохранено на эту сессию — попробуйте снова, когда вернётся связь.', 'We could not reconnect. Your seat is reserved for this session; try again when the connection returns.');return;}
   const delay=Math.min(15000,500*2**Math.min(retries-1,5))+Math.random()*200;
   reconnectAt=performance.now()+delay;signalPhase('waiting',delay);
   $('disconnect-message').textContent=faT('Сигнал пропал. Возвращаем вас на место…', 'The signal dropped. Reconnecting to your seat…');
   retryTimer=setTimeout(connect,delay);
 }
+function waitForNetwork(){
+  clearTimeout(retryTimer);
+  reconnectAt=0;
+  signalPhase('manual');
+  $('retry').hidden=false;
+  $('disconnect-message').textContent=faT('Нет сети. Вернём вас в игру, как только связь восстановится.', 'You’re offline. We’ll reconnect when your network returns.');
+}
 function connect(){if(!credentials)return;reconnectAt=0;updateReconnect();stopped=false;clearTimeout(retryTimer);clearInterval(heartbeat);heartbeatWatch.clear();const version=++generation;if(ws){ws.onclose=null;ws.close();}authenticated=false;
   status(faT('ПОДКЛЮЧАЕМСЯ К ШОУ', 'CONNECTING TO THE SHOW'),true);show('disconnected');signalPhase('connecting');$('disconnect-message').textContent=faT('Восстанавливаем ваше место…', 'Restoring your seat…');
+  if(!navigator.onLine){waitForNetwork();return;}
   const socket=new WebSocket(`${location.protocol==='https:'?'wss':'ws'}://${location.host}/ws`);ws=socket;
-  const authTimeout=setTimeout(()=>{if(version===generation&&!authenticated)socket.close();},10000);
+  const authTimeout=setTimeout(()=>{if(version===generation&&!authenticated)dropSocket();},10000);
   socket.onopen=()=>{if(version!==generation){socket.close();return;}send('AUTH',{roomCode:credentials.code,token:credentials.token});};
   socket.onmessage=e=>{if(version!==generation)return;try{handle(JSON.parse(e.data));}catch{status(faT('Не удалось прочитать ответ сервера. Переподключаемся…', 'Could not read a server update. Reconnecting…'),true);socket.close();}};
   socket.onclose=e=>{clearTimeout(authTimeout);if(version!==generation)return;if(e.code===4001){end('SESSION_REPLACED');return;}if(e.code===4002){end(e.reason);return;}lost(version);};
@@ -90,6 +111,7 @@ function handle(event){const payload=event.payload||{};heartbeatWatch.acknowledg
   if(event.type==='ERROR'||event.type==='ANSWER_REJECTED'){
     const code=payload.code;
     if(['SESSION_ENDED','ROOM_NOT_FOUND','AUTH_REQUIRED'].includes(code)){end(code);return;}
+    if(event.type==='ANSWER_REJECTED'&&event.requestId&&event.requestId!==submissionId)return;
     if(currentScreen==='breach'){systemBreach.render();if(authenticated&&code!=='RATE_LIMITED')send('SYNC');return;}
     if(currentScreen==='lastcommand'){lastCommand.render();if(authenticated&&code!=='RATE_LIMITED')send('SYNC');return;}
     if(currentScreen==='cursed'){cursed.render();if(authenticated)send('SYNC');return;}
@@ -99,7 +121,21 @@ function handle(event){const payload=event.payload||{};heartbeatWatch.acknowledg
     if(currentScreen==='suspicion'){suspicion.render();return;}
     if(currentScreen==='final'){finalVoting.render();return;}
     if(currentScreen==='impostor'){impostor.render();return;}
-    pending=null;clearTimeout(pendingTimer);$('answer-status').textContent=explanation(code);status(explanation(code),true);if(event.type==='ANSWER_REJECTED'&&code!=='RATE_LIMITED')send('SYNC');return;
+    if((submissionId&&event.requestId===submissionId)||event.type==='ANSWER_REJECTED'){
+      if(pending!==null&&(code==='ANSWER_ALREADY_SUBMITTED'||code==='ANSWER_TOO_LATE')){
+        clearTimeout(pendingTimer);
+        verifySubmission();
+      }else{
+        clearSubmission();
+        updateClock();
+        updateButtons();
+        if(code!=='RATE_LIMITED')send('SYNC');
+      }
+      $('answer-status').textContent=explanation(code);
+      return;
+    }
+    if(pending===null)status(explanation(code),true);
+    return;
   }
   if(event.type==='AUTHENTICATED'){
     authenticated=true;retries=0;pending=null;status(faT('ПОДКЛЮЧЕНО · ВАШЕ МЕСТО ЗА ВАМИ', 'CONNECTED · YOUR SEAT IS SECURE'));
@@ -124,7 +160,8 @@ function handle(event){const payload=event.payload||{};heartbeatWatch.acknowledg
   }
   serverTime=state.serverTime;receivedAt=performance.now();
   if(pings.has(event.requestId)){serverTime+=Math.min(1000,(receivedAt-pings.get(event.requestId))/2);pings.delete(event.requestId);}
-  if(event.type==='ANSWER_ACCEPTED'||state.hasSubmittedAnswer){pending=null;clearTimeout(pendingTimer);}
+  if(state.hasSubmittedAnswer||state.phase!=='ANSWERING'||
+     (verificationId&&event.type==='STATE'&&event.requestId===verificationId))clearSubmission();
   if(authenticated){
     render();
     // Only accepted snapshots may bring up a card. A previous summary can
@@ -220,7 +257,7 @@ function render(){
     $('correct-answer').textContent='';$('result-score').textContent=`QUESTION ${state.questionNumber} / ${state.questionCount}`;return;
   }
   show('question');const q=state.question,key=state.gameId+':'+state.questionNumber+':'+q.id;
-  if(questionKey!==key){questionKey=key;pending=null;clearTimeout(pendingTimer);$('question-text').textContent=q.text;$('answers').replaceChildren();q.answers.forEach((answer,index)=>{const button=document.createElement('button'),number=document.createElement('span'),text=document.createElement('span');button.type='button';button.className='answer';button.dataset.index=String(index);number.className='number';number.textContent=String(index+1);text.textContent=answer;button.append(number,text);button.addEventListener('click',()=>submit(index));$('answers').append(button);});}
+  if(questionKey!==key){questionKey=key;clearSubmission();$('question-text').textContent=q.text;$('answers').replaceChildren();q.answers.forEach((answer,index)=>{const button=document.createElement('button'),number=document.createElement('span'),text=document.createElement('span');button.type='button';button.className='answer';button.dataset.index=String(index);number.className='number';number.textContent=String(index+1);text.textContent=answer;button.append(number,text);button.addEventListener('click',()=>submit(index));$('answers').append(button);});}
   $('question-progress').max=Math.max(1,state.questionCount||1);$('question-progress').value=Math.max(0,(state.questionNumber||1)-1);
   $('question-number').textContent=`QUESTION ${String(state.questionNumber).padStart(2,'0')} / ${state.questionCount}`;
 
@@ -291,7 +328,22 @@ function updateClock(){if(currentScreen!=='question'||!state)return;
   if($('answer-receipt-value').textContent!==view.receipt)$('answer-receipt-value').textContent=view.receipt;
   if(view.remaining===0)updateButtons();
 }
-function submit(index){if(!authenticated||state.phase!=='ANSWERING'||state.hasSubmittedAnswer||pending!==null||now()>=state.deadline)return;pending=index;render();send('SUBMIT_ANSWER',{...sessionFields(),answerIndex:index});pendingTimer=setTimeout(()=>{pending=null;send('SYNC');$('answer-status').textContent=faT('Проверяем, принят ли ответ…', 'Checking whether your answer was received…');updateButtons();},5000);}
+function submit(index){
+  if(!authenticated||currentScreen!=='question'||state.phase!=='ANSWERING'||
+     state.hasSubmittedAnswer||pending!==null||now()>=state.deadline)return;
+  if(ws?.readyState!==WebSocket.OPEN){dropSocket();return;}
+  pending=index;
+  render();
+  submissionId=send('SUBMIT_ANSWER',{...sessionFields(),answerIndex:index});
+  // SYNC follows the submission on the same ordered socket. Unrelated broadcasts
+  // can still describe the moment before the player tapped their choice.
+  pendingTimer=setTimeout(verifySubmission,1500);
+}
+function verifySubmission(){
+  verificationId=send('SYNC');
+  $('answer-status').textContent=faT('Проверяем, принят ли ответ…', 'Checking whether your answer was received…');
+  pendingTimer=setTimeout(dropSocket,4000);
+}
 $('join-form').addEventListener('submit',async event=>{event.preventDefault();if($('join-button').disabled)return;
   $('join-error').textContent='';const code=$('room-code').value.trim().toUpperCase(),name=$('nickname').value.trim();
   if(!/^[A-HJ-NP-Z2-9]{6}$/.test(code)){$('join-error').textContent=faT('НЕВЕРНЫЙ КОД — введите шестизначный код комнаты.', 'INVALID CODE — enter the six-character room code.');$('room-code').focus();return;}
@@ -310,12 +362,22 @@ $('room-code').addEventListener('input',event=>{
 });
 $('retry').addEventListener('click',()=>{retries=0;connect();});
 $('leave').addEventListener('click',async()=>{const saved=credentials;stop();credentials=null;save();state=null;pending=null;questionKey='';$('session-footer').hidden=true;show('join');status(faT('ВАШЕ МЕСТО ЖДЁТ', 'YOUR SEAT IS WAITING'));if(saved)try{await fetch(`/rooms/${encodeURIComponent(saved.code)}/leave`,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({token:saved.token})});}catch{/* Disconnect still preserves the seat until the server expires it. */}});
-window.addEventListener('online',()=>{if(credentials&&!authenticated){retries=0;connect();}});
+function resumeConnection(){
+  if(!credentials||stopped||!navigator.onLine)return;
+  if(authenticated){send('SYNC');ping();return;}
+  if(currentScreen==='disconnected'&&$('disconnected-screen').dataset.signal==='connecting')return;
+  retries=0;
+  connect();
+}
+window.addEventListener('online',resumeConnection);
+window.addEventListener('pageshow',event=>{if(event.persisted)resumeConnection();});
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){heartbeatWatch.clear();return;}
-  if(credentials){if(authenticated){send('SYNC');ping();}else{retries=0;connect();}}
+  resumeConnection();
 });
-window.addEventListener('offline',()=>{if(credentials&&authenticated){const socket=ws;lost(generation);socket?.close();}});
+window.addEventListener('offline',()=>{if(!credentials||stopped)return;
+  if(authenticated||$('disconnected-screen').dataset.signal==='connecting')dropSocket();
+  else waitForNetwork();});
 setInterval(()=>{if(currentScreen==='breach')systemBreach.tick();updateReconnect();if(currentScreen==='waiting'&&state?.phase==='STARTING')render();updateClock();if(currentScreen==='suspicion')suspicion.tick();if(currentScreen==='impostor')impostor.tick();if(currentScreen==='final')finalVoting.tick();},100);
 if(credentials?.code&&credentials?.token)connect();else show('join');
 

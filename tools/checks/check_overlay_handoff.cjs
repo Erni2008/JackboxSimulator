@@ -18,6 +18,10 @@ const root=path.resolve(__dirname,'../../server/build/resources/main/web');
       localStorage.setItem('finalanswer-lang','ru');
       window.attempts=0;
       window.WebSocket=class{
+        static OPEN=1;
+        readyState=1;
+        sent=[];
+        send(data){this.sent.push(JSON.parse(data))}
         constructor(){window.socket=this;attempts++}
         close(){this.onclose?.({code:1006})}
       };
@@ -59,7 +63,59 @@ const root=path.resolve(__dirname,'../../server/build/resources/main/web');
     assert.equal(await page.locator('.rs-close').count(),1,'Deferred score after web game');
     await page.evaluate(()=>show('blackout'));
     assert.equal(await overlay.count(),0);
+    await page.clock.install();
+    await page.evaluate(()=>{
+      const start=Date.now();
+      window.quiz={phase:'ANSWERING',gameId:'test',questionNumber:1,questionCount:3,
+        answeringStartedAt:start,deadline:start+60000,serverTime:start,
+        question:{id:'q',text:'Choose',answers:['One','Two','Three','Four']}};
+      deliver('STATE',9,null,quiz);
+      submit(0);submit(1);
+    });
+    const enabled=page.locator('#answers button:enabled');
+    assert.equal(await page.evaluate(()=>socket.sent.filter(m=>m.type==='SUBMIT_ANSWER').length),1);
+    await page.clock.fastForward(1600);
+    await page.evaluate(()=>{
+      window.checkId=socket.sent.at(-1).requestId;
+      deliver('ROOM_UPDATED',10,null,quiz);
+      handle({type:'ANSWER_REJECTED',requestId:'old',payload:{code:'INVALID_ANSWER'}});
+    });
+    assert.equal(await enabled.count(),0);
+    await page.evaluate(()=>handle({type:'STATE',requestId:checkId,payload:{...state}}));
+    assert.equal(await enabled.count(),4);
+    await page.evaluate(()=>{
+      submit(2);
+      handle({type:'ANSWER_REJECTED',requestId:socket.sent.at(-1).requestId,payload:{code:'RATE_LIMITED'}});
+    });
+    assert.equal(await enabled.count(),4);
+    await page.evaluate(()=>submit(3));
+    await page.clock.fastForward(1600);
+    await page.evaluate(()=>deliver('STATE',11,null,{...quiz,hasSubmittedAnswer:true,currentAnswer:3}));
+    await page.clock.fastForward(4100);
+    assert.equal(await page.locator('#answer-receipt-value').textContent(),'04 · Four');
+    assert.equal(await enabled.count(),0);
+    await page.evaluate(()=>{
+      deliver('STATE',12,null,{...quiz,questionNumber:2});
+      submit(0);
+    });
+    await page.clock.fastForward(1600);
+    await page.clock.fastForward(4100);
+    assert.equal(await page.locator('#disconnected-screen').getAttribute('data-signal'),'waiting');
+    await page.context().setOffline(true);
+    await page.waitForSelector('[data-signal="manual"]');
+    const before=await page.evaluate(()=>attempts);
+    await page.clock.fastForward(20000);
+    assert.equal(await page.evaluate(()=>attempts),before);
+    await page.context().setOffline(false);
+    await page.waitForFunction(()=>attempts>0&&$('disconnected-screen').dataset.signal==='connecting');
+    await page.evaluate(()=>{
+      dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
+      socket.close=()=>{};
+    });
+    assert.equal(await page.evaluate(()=>attempts),before+1);
+    await page.clock.fastForward(10100);
+    assert.equal(await page.locator('#disconnected-screen').getAttribute('data-signal'),'waiting');
     assert.deepEqual(errors,[]);
-    console.log('PASS: stale snapshots, rules priority, disconnect, reconnect, keyboard close and blackout');
+    console.log('PASS: stale snapshots, rules priority, disconnect, reconnect, keyboard close blackout, quiz confirmation, offline recovery and stalled authentication');
   }finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});
