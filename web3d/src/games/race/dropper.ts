@@ -1,8 +1,7 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {DropCourse,COUNT,END,POOL,TERMINAL} from './drop-course';
-import {makeGate,buildWalls,sectors} from './drop-art';
+import {makeGate,buildValley,terrain,sectors} from './drop-art';
 import {RaceSound} from './sound';
 import {t} from './i18n';
 import type {RaceApp} from './race';
@@ -22,11 +21,11 @@ export class Dropper {
   renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
   private avatar=new THREE.Group();
   private cast=new Map<string,THREE.Group>();
-  private keyLight=new THREE.PointLight(0xffbf84,95,40,1.7);
+  private keyLight=new THREE.PointLight(0xffedda,22,40,1.7);
   private rows=new Map<string,HTMLButtonElement>();
   private slice=new THREE.Plane(new THREE.Vector3(0,0,-1),0);
   private portals:THREE.Group[]=[];
-  private railLight=new THREE.MeshBasicMaterial({color:gold});
+  private lookX=0;private lookY=0;
   private gateLight=new THREE.PointLight(gold,48,18,1.6);
   private sector=-1;
   private impact=0;
@@ -103,6 +102,10 @@ export class Dropper {
       this.jump=true;this.pointer=e.pointerId;canvas.setPointerCapture(e.pointerId);ox=e.clientX;oy=e.clientY;
     };
     canvas.onpointermove=e=>{
+      if(e.pointerType==='mouse'&&this.pointer===-1){
+        this.lookX=e.clientX/innerWidth-.5;
+        this.lookY=e.clientY/innerHeight-.5;
+      }
       if(e.pointerId!==this.pointer)return;
       const dx=e.clientX-ox,dy=e.clientY-oy,k=1/Math.max(34,Math.hypot(dx,dy));
       this.dragX=dx*k;this.dragY=dy*k;
@@ -115,45 +118,19 @@ export class Dropper {
 
   async load(progress:(f:number)=>void){
     this.scene.background=new THREE.Color(0x110e1b);
-    this.scene.fog=new THREE.FogExp2(0x180f20,.022);
+    this.scene.fog=new THREE.FogExp2(0x180f20,.017);
     this.scene.add(new THREE.HemisphereLight(0xffebce,0x899cff,1.5));
     this.scene.add(this.camera,this.keyLight);
     const rim=new THREE.DirectionalLight(0xffead5,1.35);
     rim.position.set(1,2,4);this.scene.add(rim);
-    const texture=(name:string)=>{
-      const map=new THREE.TextureLoader().load('tex/'+name+'/diffuse.jpg');
-      map.colorSpace=THREE.SRGBColorSpace;map.wrapS=map.wrapT=THREE.RepeatWrapping;
-      return map;
-    };
-    buildWalls(this.scene,texture);
-    const steel:THREE.BufferGeometry[]=[], lights:THREE.BufferGeometry[]=[];
-    const box=(list:THREE.BufferGeometry[],x:number,y:number,d:number,w:number,h:number,l:number)=>{
-      list.push(new THREE.BoxGeometry(w,h,l).translate(x,y,-d));
-    };
-    for(const x of [-5.7,5.7])for(const y of [-5.7,5.7]){
-      box(steel,x,y,END/2,.52,.52,END+35);
-      for(let d=-8;d<END;d+=4)box(lights,x*.965,y*.965,d,.22,.22,1.5);
-    }
-    const braces:THREE.BufferGeometry[]=[];
-    for(let d=-8;d<END;d+=8)for(const sign of [-1,1]){
-      box(braces,0,sign*5.91,d,12,.2,.4);
-      box(braces,sign*5.91,0,d,.2,12,.4);
-      for(const pos of [-3,3]){
-        box(lights,pos,sign*5.78,d,1,.12,.19);
-        box(lights,sign*5.78,pos,d,.12,1,.19);
-      }
-    }
-    this.scene.add(new THREE.Mesh(mergeGeometries(braces),new THREE.MeshStandardMaterial({color:0x372b34})));
-    const metal=texture('rusty_metal_02');
-    const rust=new THREE.MeshStandardMaterial({map:metal,color:0xbbaba6});
-    const trim=new THREE.MeshStandardMaterial({color:0x665158,roughness:.48,metalness:.3});
-    this.scene.add(new THREE.Mesh(mergeGeometries(steel),rust),new THREE.Mesh(mergeGeometries(lights),this.railLight));
+    const palettes=terrain();
+    buildValley(this.scene,palettes);
+    const sandstone=palettes[1][0];
     const lamps=sectors.map(s=>new THREE.MeshBasicMaterial({color:s.light}));
     this.renderer.localClippingEnabled=true;
-    const plate=rust.clone();
-    for(const mat of [plate,trim,...lamps])mat.clippingPlanes=[this.slice];
+    for(const mat of palettes.flat())mat.clippingPlanes=[this.slice];
     for(const g of this.course.gates){
-      const portal=makeGate(g,plate,trim,lamps[g.sector]);
+      const portal=makeGate(g,palettes[g.sector]);
       this.portals.push(portal);
       this.scene.add(portal);
     }
@@ -172,13 +149,13 @@ export class Dropper {
     this.cursor.renderOrder=5;
     this.arrow.renderOrder=6;
     this.scene.add(this.arrow,this.cursor,this.avatar);
-    const ledge=new THREE.Mesh(new THREE.BoxGeometry(5,6.1,.6),rust);
+    const ledge=new THREE.Mesh(new THREE.BoxGeometry(5,5.3,.6),sandstone);
     ledge.position.set(0,-2.95,-.3);
     const lip=new THREE.Mesh(new THREE.BoxGeometry(5,.12,.08),lamps[0]);
-    lip.position.set(0,.04,0);
+    lip.position.set(0,-.35,0);
     this.platform.add(ledge,lip);
     this.scene.add(this.platform);
-    const floor=new THREE.Mesh(new THREE.PlaneGeometry(12,12),rust);
+    const floor=new THREE.Mesh(new THREE.PlaneGeometry(12,12),sandstone);
     floor.position.z=-END-.06;this.scene.add(floor);
     const exit=new THREE.Mesh(new THREE.PlaneGeometry(POOL*2,POOL*2),new THREE.ShaderMaterial({
       uniforms:{time:this.waterTime},
@@ -265,7 +242,11 @@ export class Dropper {
     }
     if(!spectator)write('dname',t('Удары ','Hits ')+c.misses);
     if(!spectator){
-      if(c.depth===END&&!this.finishSeconds)this.finishSeconds=elapsed;
+      if(c.depth===END&&!this.finishSeconds){
+        this.finishSeconds=elapsed;
+        this.snd.splash();
+        this.hud.classList.add('splash');
+      }
       this.feedback=Math.max(0,this.feedback-dt);
       if(c.misses!==misses){
         this.feedback=0;
@@ -282,7 +263,7 @@ export class Dropper {
     const count=Math.ceil(-elapsed);
     if(count>=0&&count<=3&&count!==this.lastCount){this.snd.countdown(count===0);this.lastCount=count;}
     const note=elapsed<0?(spectator?t('Следим за лидером','Following leader'):
-      t('Облетай балки и попади в воду · свайп или WASD','Dodge beams and land in water · drag or WASD'))+' · '+count:
+      t('Облетай острова и попади в воду · свайп или WASD','Dodge islands and land in water · drag or WASD'))+' · '+count:
       c.depth===END?t('Финиш! Ждём остальных','Finished! Waiting for others'):
       c.pause>0?t('Удар! Возврат','Hit! Resetting'):
       !spectator&&!c.practice&&!c.depth?t('Прыжок · касание или пробел','Jump · tap or Space'):
@@ -295,11 +276,12 @@ export class Dropper {
     if(zone!==this.sector){
       this.sector=zone;
       const palette=sectors[zone];
-      this.railLight.color.setHex(palette.light);
+      (this.scene.background as THREE.Color).setHex(palette.fog);
       this.gateLight.color.setHex(palette.light);
+      this.gateLight.intensity=10;
       this.scene.fog!.color.setHex(palette.fog);
       this.hud.style.setProperty('--sector','#'+palette.light.toString(16).padStart(6,'0'));
-      write('dzone',[t('I  ·  Колодец','I  ·  The Well'),t('II  ·  Каркас','II  ·  Scaffold'),t('III  ·  Водосброс','III  ·  Spillway')][zone]);
+      write('dzone',[t('I  ·  Кроны','I  ·  Canopy'),t('II  ·  Руины','II  ·  Ruins'),t('III  ·  Геода','III  ·  Geode')][zone]);
     }
     if(c.misses!==misses)this.impact=.38;
     this.impact=Math.max(0,this.impact-dt);
@@ -326,6 +308,14 @@ export class Dropper {
       this.camera.fov=fov;this.camera.updateProjectionMatrix();
     }
     this.camera.position.set(first?c.x:0,first?-c.y:0,back-depth);
+    const peek=first&&!depth&&!this.reduced;
+    if(peek&&this.pointer!==-1){
+      this.lookX=this.dragX*.5;
+      this.lookY=this.dragY*.5;
+    }
+    const follow=1-Math.exp(-18*dt);
+    this.camera.rotation.x+=((peek?.26-this.lookY*.65:0)-this.camera.rotation.x)*follow;
+    this.camera.rotation.y+=((peek?-this.lookX*.85:0)-this.camera.rotation.y)*follow;
     this.avatar.position.set(c.x,-c.y,-depth);
     const banking=Math.max(-.55,Math.min(.55,(this.lastX-c.x)*.055/Math.max(.008,dt)));
     this.avatar.rotation.z+=((this.reduced?0:banking)-this.avatar.rotation.z)*(1-Math.exp(-11*dt));
@@ -338,7 +328,7 @@ export class Dropper {
     }
     this.keyLight.position.set(c.x*.5,c.y*-.5,4-depth);
     const g=c.gates[c.cleared];
-    this.cursor.visible=depth<END;
+    this.cursor.visible=depth<END&&(!first||depth>0);
     const aligned=g?g.fits(c.x,c.y,depth):Math.max(Math.abs(c.x),Math.abs(c.y))<=POOL-.32;
     this.hud.classList.toggle('aligned',aligned);
     this.arrow.visible=false;

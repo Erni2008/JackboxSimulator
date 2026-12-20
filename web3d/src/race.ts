@@ -57,7 +57,7 @@ const go = async (ch: string) => {
     const app=new Dropper(document.getElementById('stage')!,ch,SKIN);
     await app.load(f=>fill.style.width=Math.round(f*100)+'%');
     load.hidden=true;app.start();(window as any).__race=app;
-    document.getElementById('again')!.onclick=()=>location.assign('?map=5&char='+ch+'&lang='+LANG);
+    document.getElementById('again')!.onclick=()=>location.assign('?map=5&char='+ch+'&lang='+LANG+(app.course.practice?'&practice=1':''));
     return;
   }
   const app = new RaceApp(document.getElementById('stage')!, ch, map);

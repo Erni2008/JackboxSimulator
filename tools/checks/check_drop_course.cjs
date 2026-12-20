@@ -42,3 +42,13 @@ assert.deepEqual([dive.speed,Math.round(dive.depth*10)],[15,75]);
 dive.depth=207.9;dive.cleared=12;dive.x=4;
 dive.step(1/120,0,0);
 assert.deepEqual([dive.depth,dive.speed,dive.misses],[0,0,1]);
+
+const slide=new DropCourse(31);
+slide.gates[0].blocks.splice(0,99,{x:0,y:0,d:10,w:2,h:4,l:2});
+slide.depth=10;slide.speed=20;slide.x=1.34;
+slide.step(1/120,-1,1);
+assert(slide.x>=1.32&&slide.y>0&&slide.depth>10&&slide.misses===0);
+slide.x=1.27;slide.depth=8.99;
+slide.step(1/120,1,0);
+assert.equal(slide.misses,1);
+console.log('PASS: side slide and swept top impact');

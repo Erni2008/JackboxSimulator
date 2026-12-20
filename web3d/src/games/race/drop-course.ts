@@ -20,9 +20,9 @@ export class DropGate {
         {x:v,y:u*sign,d:this.depth-offset,w:h,h:w,l});
     };
     const flip=seed&1?1:-1;
-    // Stagger the corner stacks, cantilevers, central girder and outer ledges.
+    // Vary the silhouettes and heights of the four outer islands.
     for(const a of [-1,1])for(const b of [-1,1])
-      add(a*4.45,b*4.45,11+(a+b)*.7,3.1,3.1,1.3+(seed%3)*.65);
+      add(a*4.45,b*4.45,10+(a*flip+b)*1.4,2.6+a*.5,2.6+b*.5,1.3+(seed%3)*.65);
     if(this.sector===1){
       // A broken staircase leaves several lanes around the central stack.
       for(let j=-4;j<=4;j++){
@@ -41,6 +41,11 @@ export class DropGate {
       }
       add(-1.6,0,2,5.2,3.2,2);
       add(4.9,0,1.5,2.2,5,1);
+      return;
+    }
+    if(index%2){
+      for(let j=-3;j<=3;j++)add(-Math.abs(j)*.45,j*1.6,2+Math.abs(j),1.6,1.6,1.5);
+      add(4.9,0,6,2.2,6,2);
       return;
     }
     add(-3.55,flip*1.6,7,4.9,1.6,1.2);
@@ -79,6 +84,7 @@ export class DropCourse {
   get checkpoint(){return Math.min(2,Math.floor(this.cleared/4));}
   step(dt:number,dx:number,dy:number){
     if(this.depth>=END)return;
+    const oldX=this.x,oldY=this.y;
     const gain=dt*11.5/Math.max(1,Math.hypot(dx,dy));
     this.x=Math.max(-5.5,Math.min(5.5,this.x+gain*dx));
     this.y=Math.max(-5.5,Math.min(5.5,this.y+gain*dy));
@@ -94,9 +100,20 @@ export class DropCourse {
       return;
     }
     for(const b of gate.blocks){
-      if(previous<=b.d+b.l/2&&this.depth>=b.d-b.l/2&&hits(b,this.x,this.y)){
-        this.crash();return;
+      const top=b.d-b.l/2;
+      if(previous>b.d+b.l/2||this.depth<top)continue;
+      if(previous<=top){
+        // Sample the crossing, even if the player leaves the edge by the end of the tick.
+        const u=(top-previous)/(this.depth-previous);
+        if(hits(b,oldX+(this.x-oldX)*u,oldY+(this.y-oldY)*u)){
+          this.crash();return;
+        }
       }
+      if(!hits(b,this.x,this.y))continue;
+      if(hits(b,oldX,oldY)){this.crash();return;}
+      if(!hits(b,oldX,this.y))this.x=oldX;
+      else if(!hits(b,this.x,oldY))this.y=oldY;
+      else {this.x=oldX;this.y=oldY;}
     }
     if(this.depth<gate.depth)return;
     if(Math.hypot(this.x-gate.x,this.y-gate.y)<=1){

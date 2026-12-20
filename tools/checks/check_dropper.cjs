@@ -87,6 +87,9 @@ const root=path.resolve(__dirname,'../../web');
       c.depth=77.4;c.cleared=4;c.speed=34;c.step(1/120,0,0);
       return c.depth===64&&c.misses===1;
     }));
+    await page.evaluate(()=>{__race.course.depth=208;});
+    await page.click('#again');
+    await page.waitForFunction(()=>window.__race?.course.practice&&__race.course.depth===0);
     assert.deepEqual(errors,[]);
     console.log('PASS: 3 sizes, keyboard, impacts, full restart, obstacles and finish');
   }finally{await browser.close()}
