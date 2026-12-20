@@ -21,13 +21,13 @@ export class Dropper {
   renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
   private avatar=new THREE.Group();
   private cast=new Map<string,THREE.Group>();
-  private keyLight=new THREE.PointLight(0xffedda,22,40,1.7);
+  private keyLight=new THREE.PointLight(0xffedda,9,40,1.7);
   private rows=new Map<string,HTMLButtonElement>();
   private slice=new THREE.Plane(new THREE.Vector3(0,0,-1),0);
   private portals:THREE.Group[]=[];
   private lookX=0;private lookY=0;
-  private gateLight=new THREE.PointLight(gold,48,18,1.6);
   private sector=-1;
+  private skies=sectors.map(s=>new THREE.Color(s.fog));
   private impact=0;
   private feedback=0;
   private finishSeconds=0;
@@ -107,9 +107,15 @@ export class Dropper {
         this.lookY=e.clientY/innerHeight-.5;
       }
       if(e.pointerId!==this.pointer)return;
-      const dx=e.clientX-ox,dy=e.clientY-oy,k=1/Math.max(34,Math.hypot(dx,dy));
-      this.dragX=dx*k;this.dragY=dy*k;
-      ox=e.clientX-this.dragX*34;oy=e.clientY-this.dragY*34;
+      const dx=e.clientX-ox,dy=e.clientY-oy;
+      const distance=Math.hypot(dx,dy);
+      const radius=e.pointerType==='touch'?28:34;
+      const strength=Math.min(1,Math.max(0,(distance-1.5)/(radius-1.5)));
+      const scale=strength/Math.max(1,distance);
+      this.dragX=dx*scale;this.dragY=dy*scale;
+      if(distance>radius){
+        ox=e.clientX-this.dragX*radius;oy=e.clientY-this.dragY*radius;
+      }
     };
     canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>{
       if(e.pointerId===this.pointer){this.pointer=-1;this.dragX=this.dragY=0;}
@@ -125,7 +131,8 @@ export class Dropper {
     rim.position.set(1,2,4);this.scene.add(rim);
     const palettes=terrain();
     buildValley(this.scene,palettes);
-    const sandstone=palettes[1][0];
+    const sandstone=palettes[1][0].clone();
+    sandstone.vertexColors=false;
     const lamps=sectors.map(s=>new THREE.MeshBasicMaterial({color:s.light}));
     this.renderer.localClippingEnabled=true;
     for(const mat of palettes.flat())mat.clippingPlanes=[this.slice];
@@ -145,7 +152,7 @@ export class Dropper {
       color:0xffe6c1,transparent:true,opacity:.46,depthWrite:false,blending:THREE.AdditiveBlending
     }));
     this.streaks.visible=!this.reduced;
-    this.scene.add(this.streaks,this.gateLight);
+    this.scene.add(this.streaks);
     this.cursor.renderOrder=5;
     this.arrow.renderOrder=6;
     this.scene.add(this.arrow,this.cursor,this.avatar);
@@ -273,13 +280,13 @@ export class Dropper {
     write('dt',Math.min(90,left)+t(' с','s'));
     write('ddepth',Math.floor(c.depth)+' / '+END+t(' м',' m'));
     const zone=c.checkpoint;
+    const sky=this.scene.background as THREE.Color;
+    const transition=Math.min(1,Math.max(0,(c.depth-zone*64)/12));
+    sky.copy(this.skies[Math.max(0,zone-1)]).lerp(this.skies[zone],transition*transition*(3-2*transition));
+    this.scene.fog!.color.copy(sky);
     if(zone!==this.sector){
       this.sector=zone;
       const palette=sectors[zone];
-      (this.scene.background as THREE.Color).setHex(palette.fog);
-      this.gateLight.color.setHex(palette.light);
-      this.gateLight.intensity=10;
-      this.scene.fog!.color.setHex(palette.fog);
       this.hud.style.setProperty('--sector','#'+palette.light.toString(16).padStart(6,'0'));
       write('dzone',[t('I  ·  Кроны','I  ·  Canopy'),t('II  ·  Руины','II  ·  Ruins'),t('III  ·  Геода','III  ·  Geode')][zone]);
     }
@@ -321,7 +328,6 @@ export class Dropper {
     this.avatar.rotation.z+=((this.reduced?0:banking)-this.avatar.rotation.z)*(1-Math.exp(-11*dt));
     this.lastX=c.x;
     this.streaks.position.z=back-depth+(depth%19);
-    this.gateLight.position.set(0,0,3-(c.gates[c.cleared]?.depth??END));
     for(const [id,body] of this.cast){
       body.visible=id===this.character;
       if(body.visible)body.userData.mixer?.update(dt);

@@ -8,37 +8,73 @@ export const sectors=[
   {light:0x83fffa,fog:0x948be3}
 ];
 
-// Generate repeatable stone, sod and mineral tiles once, including mipmaps for distant islands.
-function tile(base:number,seed:number){
-  const data=new Uint8Array(32*32*4);
-  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)>>>8)/16777216;
-  const cells=Array.from({length:64},()=>random()*.23);
-  for(let y=0;y<32;y++)for(let x=0;x<32;x++){
-    const i=4*(x+y*32);
-    const edge=x===0||y===0?.68:x===31||y===31?1.12:1;
-    const gain=(.74+cells[(x>>2)+(y>>2)*8]+random()*.22)*edge;
-    for(let j=0;j<3;j++)data[i+j]=Math.min(255,((base>>(16-j*8))&255)*gain);
-    data[i+3]=255;
+// Four blocks per repeat in each direction. The map is generated once at load.
+function tile(zone:number,layer:number){
+  const colors=[
+    [[0x573427,0x714431,0x89553a,0xa3704b,0xc29266],
+     [0x447235,0x58903d,0x78ac43,0x91c950,0xb2d960],
+     [0x275437,0x39703b,0x50923b,0x69aa42,0x97c654]],
+    [[0x673839,0x8b4640,0xb36249,0xc87954,0xe29b62],
+     [0xa15a36,0xc2814b,0xe3aa64,0xf5c985,0xffdfa4],
+     [0x874737,0xb86a42,0xd78b50,0xe9a75b,0xffcb80]],
+    [[0x262540,0x39335e,0x534579,0x6a5599,0x8870ba],
+     [0x246e99,0x33a0bf,0x5cd1d9,0x8beee5,0xd2fff9],
+     [0x443570,0x594599,0x765fc8,0x987ae6,0xc5acff]]
+  ][zone][layer];
+  let seed=colors[0];
+  const rand=(n:number)=>((seed=Math.imul(seed,1664525)+1013904223>>>0)>>>8)%n;
+  const data=new Uint8Array(64*64*4);
+  const patches=new Uint8Array(64*64).fill(2);
+  for(let i=0;i<740;i++){
+    const u=rand(64),v=rand(64),w=1+rand(4),h=1+rand(3);
+    const tone=rand(7)===0?rand(2)*4:1+rand(3);
+    for(let j=0;j<h;j++)for(let k=0;k<w;k++)
+      patches[((v+j)%64)*64+(u+k)%64]=tone;
   }
-  const map=new THREE.DataTexture(data,32,32);
+  for(let y=0;y<64;y++)for(let x=0;x<64;x++){
+    const u=x%16,v=y%16,i=y*64+x;
+    let tone=patches[i],gain=.95+rand(9)*.01;
+    if(zone===0){
+      if(layer===0&&rand(43)===0)tone=4;
+      if(layer>0&&rand(26)===0)tone=rand(2)?4:0;
+    }else if(zone===1){
+      const seam=(x+8*Math.floor(y/8))%16;
+      if(!seam||y%8===0)gain*=.61;
+      else if(seam===1||y%8===7)gain*=1.13;
+      else if(rand(4))tone=2;
+    }else{
+      const vein=(x+Math.abs(y%24-12)+Math.floor(y/4)+patches[i]*2)%19;
+      if(vein<2&&tone>=2)tone=layer?4:3;
+      else if(vein<5)gain*=.78;
+    }
+    if(!u||!v)gain*=.87;
+    else if(u===15||v===15)gain*=1.06;
+    for(let k=0;k<3;k++)data[i*4+k]=Math.min(255,((colors[tone]>>(16-k*8))&255)*gain);
+    data[i*4+3]=255;
+  }
+  const map=new THREE.DataTexture(data,64,64);
   map.colorSpace=THREE.SRGBColorSpace;
   map.wrapS=map.wrapT=THREE.RepeatWrapping;
   map.magFilter=THREE.NearestFilter;map.minFilter=THREE.NearestMipmapLinearFilter;
   map.generateMipmaps=true;map.needsUpdate=true;
-  return new THREE.MeshLambertMaterial({map});
+  return new THREE.MeshLambertMaterial({map,vertexColors:true});
 }
 export function terrain(){
-  return [[0x966347,0x82c941,0x477f37],[0xa35a40,0xffcb78,0xda7944],
-    [0x51417c,0x78edee,0x8e66cc]].map((row,i)=>row.map(c=>tile(c,i+c)));
+  return [0,1,2].map(zone=>[0,1,2].map(layer=>tile(zone,layer)));
 }
 type Parts=THREE.BufferGeometry[];
 function block(x:number,y:number,z:number,w:number,h:number,l:number){
   const geo=new THREE.BoxGeometry(w,h,l);
-  const uv=geo.attributes.uv;
+  const uv=geo.attributes.uv, pos=geo.attributes.position;
+  const shades=[];
   for(let i=0;i<uv.count;i++){
     const u=i<8?l:w,v=i>=8&&i<16?l:h;
-    uv.setXY(i,uv.getX(i)*Math.max(1,Math.round(u)),uv.getY(i)*Math.max(1,Math.round(v)));
+    uv.setXY(i,(uv.getX(i)*u+Math.floor(x))/4,(uv.getY(i)*v+Math.floor(y+z))/4);
+    // Bake a darker underside and two distinct side values into the vertices.
+    const light=i>=16?(i<20?1:.42):(i<8?.81:.68)*(pos.getZ(i)>0?1:.68);
+    shades.push(light,light,light);
   }
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(shades,3));
   return geo.translate(x,y,z);
 }
 function batch(group:THREE.Object3D,parts:Parts,mat:THREE.Material){
@@ -50,12 +86,18 @@ export function makeGate(g:DropGate,mats:THREE.Material[]){
   const group=new THREE.Group(),layers:Parts[]=[[],[],[]];
   for(const {x,y,d,w,h,l} of g.blocks){
     const top=-d+l/2;
-    const cap=Math.min(.32,l*.32);
-    layers[0].push(block(x,-y,-d-cap/2,w,h,l-cap));
-    layers[1].push(block(x,-y,top-cap/2,w,h,cap));
-    // Cut stone inset into the top surface, inside the collision bounds.
-    const inset=Math.min(.16,w*.15,h*.15);
-    layers[2].push(block(x,-y,top-.012,w-inset*2,h-inset*2,.032));
+    const cap=Math.min(.25,l*.3);
+    const base=block(x,-y,-d-cap/2,w,h,l-cap);
+    const edge=block(x,-y,top-cap/2,w,h,cap);
+    // Only the four side faces of the rim and the exposed base faces are needed.
+    const indices=Array.from(base.index!.array);
+    base.setIndex([...indices.slice(0,24),...indices.slice(30)]);
+    edge.setIndex(indices.slice(0,24));
+    const surface=block(x,-y,top-cap/2,w,h,cap);
+    surface.setIndex(indices.slice(24,30));
+    layers[0].push(base);
+    layers[1].push(surface);
+    layers[2].push(edge);
   }
   layers.forEach((parts,i)=>batch(group,parts,mats[i]));
   return group;
