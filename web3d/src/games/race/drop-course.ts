@@ -7,14 +7,30 @@ export type Block={x:number,y:number,d:number,w:number,h:number,l:number,outline
 export const HALF=.3, HEIGHT=1.7;
 const EPS=1e-8;
 
-// Nonuniform angular spacing gives each footprint its own convex silhouette.
-// Collision planes are expanded by the square cross section of the diver.
+// Fracture the perimeter, then take its convex hull. Keep four axial
+// extrema so the broad-phase bounds remain exact for the swept body.
 export function carve(b:Block,seed:number){
-  const points:Point[]=[];
-  for(let i=0;i<12;i++){
-    const angle=(i+(i%3?.32*Math.sin(seed+i*13):0))*Math.PI/6;
-    points.push({x:Math.cos(angle)*b.w/2,y:Math.sin(angle)*b.h/2});
+  const samples:Point[]=[];
+  for(let i=0;i<24;i++){
+    const angle=i*Math.PI/12;
+    const r=i%6===0?1:.64+.43*(.5+.5*Math.sin(seed*17+i*37.47));
+    samples.push({x:Math.cos(angle)*r*b.w/2,y:Math.sin(angle)*r*b.h/2});
   }
+  samples.sort((a,b)=>a.x-b.x||a.y-b.y);
+  function chain(list:Point[]){
+    const result:Point[]=[];
+    for(const p of list){
+      while(result.length>1){
+        const a=result[result.length-2],q=result[result.length-1];
+        if((q.x-a.x)*(p.y-a.y)-(q.y-a.y)*(p.x-a.x)>EPS)break;
+        result.pop();
+      }
+      result.push(p);
+    }
+    result.pop();
+    return result;
+  }
+  const points=chain(samples).concat(chain(samples.reverse()));
   b.outline=points;
   b.faces=points.map((p,i)=>{
     const q=points[(i+1)%points.length],len=Math.hypot(q.x-p.x,q.y-p.y);

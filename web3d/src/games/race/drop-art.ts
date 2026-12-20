@@ -5,7 +5,7 @@ import type {Block,DropGate} from './drop-course';
 export const sectors=[
   {light:0xbafa70,fog:0x9adaff},
   {light:0xffcc79,fog:0xf9ceb0},
-  {light:0x83fffa,fog:0x948be3}
+  {light:0x83fffa,fog:0x88c4e6}
 ];
 
 // Four blocks per repeat in each direction. The map is generated once at load.
@@ -83,7 +83,7 @@ export async function terrain(renderer:THREE.WebGLRenderer){
   await Promise.race([Promise.all(names.map(load)),new Promise(resolve=>setTimeout(resolve,2400))]);
   closed=true;
   const ids=[[0,1,1],[3,2,2],[4,4,4]];
-  const tint=[[0xffdda8,0xacffaf,0x93d463],[0xc6997a,0xffd69a,0xda915a],[0x8c7ea6,0x7ceeff,0x927acb]];
+  const tint=[[0xffdda8,0xacffaf,0x93d463],[0xc6997a,0xffd69a,0xda915a],[0x7094bf,0x9feaff,0x539dcb]];
   return ids.map((row,zone)=>row.map((id,layer)=>{
     const maps=packs.get(names[id]);
     if(!maps)return tile(zone,layer);
@@ -93,7 +93,7 @@ export async function terrain(renderer:THREE.WebGLRenderer){
       map,normalMap,normalScale:new THREE.Vector2(strength,strength),
       roughnessMap:arm,roughness:zone===2?.48:1,aoMap:arm,aoMapIntensity:.74,
       vertexColors:true,color:tint[zone][layer],
-      emissive:zone===2&&layer===1?0x0b4352:0,emissiveMap:zone===2&&layer===1?map:null
+      emissive:zone===2&&layer===1?0x185581:0,emissiveMap:zone===2&&layer===1?map:null
     });
   }));
 }
@@ -103,15 +103,17 @@ function rockMesh(b:Block,casters:Block[],part:number){
   const outline=b.outline!,n=outline.length,top=-b.d+b.l/2;
   const pos:number[]=[],uv:number[]=[],colors:number[]=[],indices:number[]=[];
   const rings=part===1?6:1;
-  const lip=Math.min(.18,b.l*.22);
+  const lip=Math.min(.32,b.l*.28);
   for(let j=0;j<=rings;j++)for(let i=0;i<n;i++){
     const p=outline[i],r=part===1?j/rings:1;
     const x=b.x+p.x*r,y=b.y+p.y*r;
-    const seam=top-lip*(1+.35*Math.sin(i*19+b.d));
-    const z=part===1?top:part===2?(j?seam:top):(j?top-b.l:seam);
+    const seam=top-lip*(1+.48*Math.sin(i*6.97+b.d));
+    // A low relief on the interior leaves the collision rim unchanged.
+    const relief=.058*Math.sin(3*x+y)*Math.cos(y*4-b.d)*Math.sin(Math.PI*r);
+    const z=part===1?top+relief:part===2?(j?seam:top):(j?top-b.l:seam);
     pos.push(x,-y,z);
-    if(part===1)uv.push(x/4,-y/4);
-    else uv.push((p.x+p.y*.63)/3,z/3);
+    if(part===1)uv.push(x/3.3,-y/3.3);
+    else uv.push((p.x+p.y*.63)/2.5,z/2.5);
     let shade=part===1?1-.19*r**6:part===2?.82:.74-.34*j;
     if(part===1)for(const other of casters){
       const gap=-top-other.d-other.l/2;
@@ -119,6 +121,7 @@ function rockMesh(b:Block,casters:Block[],part:number){
       const dx=(x+gap*.25-other.x)*2/other.w,dy=(y-gap*.5-other.y)*2/other.h;
       shade=Math.min(shade,.46+.54*THREE.MathUtils.smoothstep(dx*dx+dy*dy,.65,1.3));
     }
+    if(part!==1)shade*=.87+.13*Math.cos(i*13.8+b.d);
     colors.push(shade,shade,shade+.055*(1-shade));
     if(j<rings){
       const a=j*n+i,c=j*n+(i+1)%n;
@@ -151,11 +154,45 @@ export function makeGate(g:DropGate,mats:THREE.Material[],previous?:DropGate){
   return group;
 }
 
+// Wrap each stretch of the descent in a continuous eroded cliff. Evaluate
+// the same profile at shared section boundaries to avoid cracks in the rock.
+function gorge(zone:number){
+  const cols=96,rows=66;
+  const pos:number[]=[],uv:number[]=[],colors:number[]=[],indices:number[]=[];
+  for(let j=0;j<=rows;j++){
+    const d=(zone*rows+j)*1.25-16;
+    for(let i=0;i<=cols;i++){
+      const a=i/cols*Math.PI*2;
+      const strata=Math.sin(.69*d+2*Math.sin(3*a)+.45*Math.sin(9*a));
+      const ridge=1.8*Math.sin(5*a+d*.048)+1.2*Math.cos(11*a-d*.036)+.52*Math.cos(23*a+d*.16);
+      const cut=Math.pow(.5+.5*Math.sin(a*2+d*.028),3);
+      const r=14.1+ridge+cut*7+strata*.61+.37*Math.sin(31*a+d*1.63);
+      pos.push(r*Math.cos(a),r*Math.sin(a),-d);
+      uv.push(14*i/cols,-d/6);
+      const shade=.68-.065*ridge+.12*strata;
+      colors.push(shade*.79,shade*.9,shade);
+      if(i<cols&&j<rows){
+        const k=j*(cols+1)+i;
+        indices.push(k,k+1,k+cols+1,k+1,k+cols+2,k+cols+1);
+      }
+    }
+  }
+  const geom=new THREE.BufferGeometry();
+  geom.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  geom.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  geom.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  geom.setIndex(indices);geom.computeVertexNormals();
+  return geom;
+}
+
 // Distant cliffs and trees remain outside the flight envelope.
 export function buildValley(scene:THREE.Scene,palettes:THREE.Material[][],level:number){
   for(let zone=0;zone<3;zone++){
     const parts:Parts[]=[[],[],[]];
     const theme=level?level-1:zone;
+    const stone=palettes[2][0].clone();
+    stone.color.setHex([0x8eaa88,0xe29b6e,0x80b9f4][theme]);
+    scene.add(new THREE.Mesh(gorge(zone),stone));
     function crag(layer:number,x:number,y:number,z:number,w:number,h:number,l:number,seed:number){
       const geo=new THREE.IcosahedronGeometry(1,1);
       const p=geo.attributes.position,uv=geo.attributes.uv,colors=[];
@@ -171,10 +208,10 @@ export function buildValley(scene:THREE.Scene,palettes:THREE.Material[][],level:
       geo.computeVertexNormals();
       parts[layer].push(geo);
     }
-    for(let j=0;j<36;j++){
-      const a=j*2.39996+zone,r=15+j*7%14;
-      const x=Math.cos(a)*r,y=Math.sin(a)*r,z=8-zone*68-j*2,w=3+j%4;
-      crag(0,x,y,z-6,w,w*.86,9,j);
+    for(let j=0;j<28;j++){
+      const a=j*2.39996+zone,r=13.8+j*7%5;
+      const x=Math.cos(a)*r,y=Math.sin(a)*r,z=8-zone*76-j*2.7,w=3+j%3;
+      crag(0,x,y,z-8,w*1.06,w,13,j);
       crag(1,x,y,z,w*.94,w*.8,3,j+7);
       if(theme===0){
         for(let k=0;k<4;k++){
