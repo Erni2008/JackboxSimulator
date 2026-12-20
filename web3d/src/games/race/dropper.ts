@@ -125,11 +125,14 @@ export class Dropper {
   async load(progress:(f:number)=>void){
     this.scene.background=new THREE.Color(0x110e1b);
     this.scene.fog=new THREE.FogExp2(0x180f20,.017);
-    this.scene.add(new THREE.HemisphereLight(0xffebce,0x899cff,1.5));
+    const skyLight=new THREE.HemisphereLight(0xfff6e8,0x9cadcf,1.85);
+    skyLight.position.set(0,0,1);this.scene.add(skyLight);
     this.scene.add(this.camera,this.keyLight);
-    const rim=new THREE.DirectionalLight(0xffead5,1.35);
+    const rim=new THREE.DirectionalLight(0xfff0de,2.25);
     rim.position.set(1,2,4);this.scene.add(rim);
-    const palettes=terrain();
+    progress(.08);
+    const palettes=await terrain(this.renderer);
+    progress(.38);
     buildValley(this.scene,palettes);
     const sandstone=palettes[1][0].clone();
     sandstone.vertexColors=false;
@@ -137,7 +140,7 @@ export class Dropper {
     this.renderer.localClippingEnabled=true;
     for(const mat of palettes.flat())mat.clippingPlanes=[this.slice];
     for(const g of this.course.gates){
-      const portal=makeGate(g,palettes[g.sector]);
+      const portal=makeGate(g,palettes[g.sector],this.course.gates[g.index-1]);
       this.portals.push(portal);
       this.scene.add(portal);
     }

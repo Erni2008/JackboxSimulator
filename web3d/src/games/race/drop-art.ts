@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import type {DropGate} from './drop-course';
+import type {Block,DropGate} from './drop-course';
 
 export const sectors=[
   {light:0xbafa70,fog:0x9adaff},
@@ -59,8 +59,71 @@ function tile(zone:number,layer:number){
   map.generateMipmaps=true;map.needsUpdate=true;
   return new THREE.MeshLambertMaterial({map,vertexColors:true});
 }
-export function terrain(){
-  return [0,1,2].map(zone=>[0,1,2].map(layer=>tile(zone,layer)));
+// Reuse the race texture sets. Keep procedural tiles available for slow or failed loads.
+export async function terrain(renderer:THREE.WebGLRenderer){
+  const loader=new THREE.TextureLoader();
+  const anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+  const names=['forest_ground_04','leafy_grass','castle_brick_07','mossy_brick','rock_face_03'];
+  const packs=new Map<string,THREE.Texture[]>();
+  let closed=false;
+  async function load(name:string){
+    const files=await Promise.allSettled(['diffuse','nor_gl','arm'].map(f=>loader.loadAsync(`tex/${name}/${f}.jpg`)));
+    const textures=files.flatMap(f=>f.status==='fulfilled'?[f.value]:[]);
+    if(closed||textures.length!==3){
+      textures.forEach(t=>t.dispose());
+      return;
+    }
+    textures[0].colorSpace=THREE.SRGBColorSpace;
+    for(const t of textures){
+      t.anisotropy=anisotropy;
+      t.wrapS=t.wrapT=THREE.RepeatWrapping;
+    }
+    packs.set(name,textures);
+  }
+  await Promise.race([Promise.all(names.map(load)),new Promise(resolve=>setTimeout(resolve,2400))]);
+  closed=true;
+  const ids=[[0,1,1],[3,2,2],[4,4,4]];
+  const tint=[[0xffdda8,0xe6ffac,0x93d463],[0xc6997a,0xffd69a,0xda915a],[0x8c7ea6,0x7ceeff,0x927acb]];
+  return ids.map((row,zone)=>row.map((id,layer)=>{
+    const maps=packs.get(names[id]);
+    if(!maps)return tile(zone,layer);
+    const [map,normalMap,arm]=maps;
+    const strength=zone===0?.68:.95;
+    return new THREE.MeshStandardMaterial({
+      map,normalMap,normalScale:new THREE.Vector2(strength,strength),
+      roughnessMap:arm,roughness:zone===2?.48:1,aoMap:arm,aoMapIntensity:.74,
+      vertexColors:true,color:tint[zone][layer],
+      emissive:zone===2&&layer===1?0x0b4352:0,emissiveMap:zone===2&&layer===1?map:null
+    });
+  }));
+}
+
+// Project the boxes towards the sun once, in world space. A small penumbra
+// and edge darkening keep the silhouette readable at fast falling speeds.
+function litTop(b:Block,casters:Block[]){
+  const {w,h,x,y,d,l}=b;
+  const depth=d-l/2;
+  const geo=new THREE.PlaneGeometry(w,h,Math.ceil(w*4),Math.ceil(h*4)).translate(x,-y,-depth);
+  const pos=geo.attributes.position,uv=geo.attributes.uv;
+  const colors=[];
+  for(let i=0;i<pos.count;i++){
+    const px=pos.getX(i),py=pos.getY(i);
+    uv.setXY(i,px/4,py/4);
+    let shadow=0;
+    for(const other of casters){
+      const gap=depth-other.d-other.l/2;
+      if(gap<=0||gap>18)continue;
+      const dx=Math.abs(px+gap*.25-other.x)-other.w/2;
+      const dy=Math.abs(py+gap*.5+other.y)-other.h/2;
+      const blur=.16+.045*gap;
+      shadow=Math.max(shadow,THREE.MathUtils.clamp(.5-Math.max(dx,dy)/blur,0,1));
+    }
+    const edge=Math.min(w/2-Math.abs(px-x),h/2-Math.abs(py+y));
+    const k=edge<.01?.78:1;
+    colors.push(k*(1-.64*shadow),k*(1-.57*shadow),k*(1-.43*shadow));
+  }
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  return geo;
 }
 type Parts=THREE.BufferGeometry[];
 function block(x:number,y:number,z:number,w:number,h:number,l:number){
@@ -82,9 +145,11 @@ function batch(group:THREE.Object3D,parts:Parts,mat:THREE.Material){
   group.add(new THREE.Mesh(mergeGeometries(parts),mat));
   for(const geo of parts)geo.dispose();
 }
-export function makeGate(g:DropGate,mats:THREE.Material[]){
+export function makeGate(g:DropGate,mats:THREE.Material[],previous?:DropGate){
   const group=new THREE.Group(),layers:Parts[]=[[],[],[]];
-  for(const {x,y,d,w,h,l} of g.blocks){
+  const casters=[...(previous?.blocks??[]),...g.blocks];
+  for(const b of g.blocks){
+    const {x,y,d,w,h,l}=b;
     const top=-d+l/2;
     const cap=Math.min(.25,l*.3);
     const base=block(x,-y,-d-cap/2,w,h,l-cap);
@@ -93,8 +158,7 @@ export function makeGate(g:DropGate,mats:THREE.Material[]){
     const indices=Array.from(base.index!.array);
     base.setIndex([...indices.slice(0,24),...indices.slice(30)]);
     edge.setIndex(indices.slice(0,24));
-    const surface=block(x,-y,top-cap/2,w,h,cap);
-    surface.setIndex(indices.slice(24,30));
+    const surface=litTop(b,casters);
     layers[0].push(base);
     layers[1].push(surface);
     layers[2].push(edge);
