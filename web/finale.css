@@ -1,0 +1,73 @@
+/* A personal curtain call. The standings remain on the host's screen. */
+body[data-view=finished] :is(.g-stage,.ambient),
+body[data-view=finished]::before,body[data-view=finished]::after,
+body[data-view=finished] #finished-screen::before,
+body[data-view=finished] #finished-screen::after{display:none!important;content:none!important}
+html body[data-view=finished]{
+  background:linear-gradient(#130b1199,#070309b8),url('/ui/join/bg_portrait.jpg') center/cover!important;
+  display:block!important;box-sizing:border-box;overflow:auto!important;
+  padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))!important;
+}
+html body[data-view=finished] main{
+  box-sizing:border-box;width:100%!important;max-width:980px!important;padding:0!important;margin:auto!important;
+  background:none!important;box-shadow:none!important;border:none!important
+}
+body[data-view=finished] #finished-screen:not([hidden]){min-height:calc(100dvh - 28px);justify-content:safe center}
+body[data-view=finished] #finished-screen>.finale-scene{
+  --light:#ffc475;--ink:#ffe1ad;
+  display:grid!important;grid-template-columns:minmax(0,1fr);align-items:center;justify-items:center;
+  width:100%;text-align:center;isolation:isolate
+}
+body[data-view=finished] #finished-screen[data-outcome=interrupted]>.finale-scene{
+  --light:#8bb5dd;--ink:#d5e5f7
+}
+.finale-stage{
+  position:relative;display:grid;place-items:end center;
+  height:clamp(150px,43svh,440px);width:min(100%,440px);isolation:isolate;
+}
+.finale-light{position:absolute;inset:0;pointer-events:none;z-index:-1;
+  background:radial-gradient(ellipse at 50% 62%,color-mix(in srgb,var(--light) 44%,transparent),transparent 66%)}
+.finale-light::before{
+  content:"";position:absolute;inset:0 10% 4%;clip-path:polygon(40% 0,60% 0,100% 100%,0 100%);
+  background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--light) 19%,transparent) 70%,transparent);
+}
+#finale-actor{
+  position:absolute;bottom:7%;height:88%;width:92%;object-fit:contain;object-position:center bottom;
+  filter:drop-shadow(0 8px 7px #000b);user-select:none
+}
+.finale-plinth{
+  z-index:-1;position:absolute;bottom:1%;width:78%;height:12%;border-radius:50%;
+  border:1px solid #a47746;
+  background:radial-gradient(ellipse,#0c0706 20%,#42291a 60%,#b07b41 64%,#261409 67%);
+  box-shadow:0 5px #1a100b,0 6px #865931,0 12px 14px #000a
+}
+.finale-copy{position:relative;width:min(100%,460px);min-width:0;margin:36px 0 8px;
+  padding:30px 16px 22px;box-sizing:border-box;border:1px solid #a97849;
+  box-shadow:inset 0 0 0 5px #140b0b,inset 0 0 0 6px #a977435e,0 14px 36px #000a;
+  background:linear-gradient(145deg,#301a14f2,#10090af7 76%)}
+.finale-crest{position:absolute;width:116px;left:50%;top:-14px;transform:translateX(-50%)}
+#finished-screen #finale-player{font:600 13px/1.4 Body,sans-serif;letter-spacing:.13em;color:var(--light);overflow-wrap:anywhere;margin:0}
+#finished-screen #finale-title{
+  font:700 clamp(29px,8.2vw,48px)/1.08 Gothic,Georgia,serif;color:var(--ink);
+  text-align:center;letter-spacing:0;text-wrap:balance;text-shadow:0 2px 4px #000;margin:10px 0 14px
+}
+#finished-screen #finish-message{font:500 15px/1.45 Body,sans-serif;color:#e5cdb6;max-width:34ch;margin:auto;text-wrap:balance}
+@media(min-aspect-ratio:4/3){
+  html body[data-view=finished]{background-image:linear-gradient(#0c080775,#080505c9),url('/ui/join/bg_wide.jpg')!important}
+  body[data-view=finished] #finished-screen>.finale-scene{grid-template-columns:45% minmax(0,1fr);gap:3%}
+  .finale-stage{height:min(75svh,470px)}
+  .finale-copy{margin:0}
+  #finished-screen #finale-title{font-size:clamp(26px,4.7vw,46px)}
+}
+@media(prefers-reduced-motion:no-preference){
+  body:not([data-reduced-motion=true],[data-effects=false]) #finale-actor{animation:finale-bow 1.15s ease-out both;transform-origin:50% 94%}
+  body:not([data-reduced-motion=true],[data-effects=false]) .finale-light{animation:finale-rise .75s ease-out both}
+  body:not([data-reduced-motion=true],[data-effects=false]) .finale-copy{animation:finale-rise .48s .18s ease-out both}
+}
+@keyframes finale-bow{
+  0%{opacity:0;transform:translateY(-10px)}
+  35%{opacity:1;transform:none}
+  62%{transform:rotate(-5deg) translateY(3px)}
+  100%{transform:none}
+}
+@keyframes finale-rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}

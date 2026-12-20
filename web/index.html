@@ -60,12 +60,13 @@
   <script src="/phone-result.js?v=1" defer></script>
   <link rel="stylesheet" href="/phone-dark.css?v=2">
   <script src="/phone-dark.js?v=3" defer></script>
-  <script src="/app.js?v=signal-3" defer></script>
+  <script src="/app.js?v=curtain-4" defer></script>
   <script src="/arena-pro.js?v=4" defer></script>
   <link rel="stylesheet" href="/phone-stage.css?v=12">
   <script src="/phone-stage.js?v=10" defer></script>
   <link rel="stylesheet" href="/phone-join.css?v=6">
   <link rel="stylesheet" href="/signal.css?v=1">
+  <link rel="stylesheet" href="/finale.css?v=1">
   <script src="/phone-join.js?v=6" defer></script>
   <script src="/action-motion.js?v=1" defer></script>
 </head>
@@ -269,7 +270,19 @@
       <p id="result-score" class="muted"></p><p class="whisper">Stay close. The show isn't over.</p>
     </section>
     <section id="finished-screen" class="screen" hidden>
-      <p class="eyebrow">END OF THE SHOW</p><h1>Still with us?</h1><p id="finish-message" class="muted"></p>
+      <div class="finale-scene">
+        <div class="finale-stage" aria-hidden="true">
+          <div class="finale-light"></div>
+          <img id="finale-actor" alt="" draggable="false">
+          <div class="finale-plinth"></div>
+        </div>
+        <div class="finale-copy">
+          <img class="finale-crest" src="/ui/join/crest.png" alt="">
+          <p id="finale-player"></p>
+          <h1 id="finale-title"></h1>
+          <p id="finish-message" role="status"></p>
+        </div>
+      </div>
       <p id="final-score" class="correct-answer"></p>
       <p class="eyebrow">THE FINAL STANDINGS</p><ol id="final-standings" class="final-standings" aria-label="Final points ranking"></ol><p class="whisper">Your host can create a new room for another game.</p>
     </section>

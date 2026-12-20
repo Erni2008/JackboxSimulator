@@ -165,7 +165,25 @@ function render(){
     }}return;
   }
   if(state.phase==='GAME_FINISHED'){
-    show('finished');$('finish-message').textContent=state.finishReason==='COMPLETED'?faT('Вы прошли все вопросы. Спасибо за игру.', 'You made it through every question. Thank you for playing.'):faT('Шоу окончено: пропала связь с ведущим.', 'The show ended because the host connection was lost.');$('final-score').textContent=`${self?.score||0} POINTS`;renderFinalStandings();return;
+    show('finished');
+    const complete=state.finishReason==='COMPLETED';
+    $('finished-screen').dataset.outcome=complete?'complete':'interrupted';
+    $('finale-title').textContent=complete?faT('Шоу окончено','End of the show'):faT('Шоу прервано','Show interrupted');
+    $('finish-message').textContent=complete
+      ?faT('Спасибо за игру! Итоги на общем экране.','Thanks for playing! See the results on the shared screen.')
+      :faT('Связь с ведущим потеряна. Партия завершена.','The host disconnected. This game has ended.');
+    $('finale-player').textContent=self?.name||'FINAL ANSWER';
+    const actor=$('finale-actor');
+    const character=self?.characterId;
+    const fallback='/ui/join/skull.png';
+    const src=/^(skeleton|ghost|pumpkin|zombie|voodoo|dracula|plague_doctor|puppeteer)$/.test(character)
+      ?`/portraits/full/${character}.png`:fallback;
+    if(actor.dataset.source!==src){
+      actor.dataset.source=src;
+      actor.onerror=()=>{actor.onerror=null;actor.src=fallback;};
+      actor.src=src;
+    }
+    $('final-score').textContent=`${self?.score||0} POINTS`;renderFinalStandings();return;
   }
   renderLifeRoster();
   if(isGhost(self)&&!state.question){
