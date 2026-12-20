@@ -28,6 +28,9 @@ const root=path.resolve(__dirname,'../../web');
       if(process.env.ROOM_SHOTS)await page.screenshot({path:path.join(process.env.ROOM_SHOTS,'drop-'+width+'.jpg')});
     }
     for(const sector of [0,1,2]){
+      await page.goto('http://game.test/race/index.html?map=5&char=pumpkin&lang=ru&level='+(sector+1));
+      await page.waitForFunction(()=>window.__race);
+      await page.evaluate(()=>{const a=__race;a.renderer.setAnimationLoop(null);a.localStart=0;a.previous=5000;});
       for(const width of [844,390]){
         await page.setViewportSize({width,height:width===844?390:844});
         await page.waitForTimeout(70);
@@ -49,7 +52,9 @@ const root=path.resolve(__dirname,'../../web');
       c.depth=202;c.cleared=12;a.frame(a.previous+16);
     });
     if(process.env.ROOM_SHOTS)await page.screenshot({path:path.join(process.env.ROOM_SHOTS,'pool.jpg')});
-    await page.evaluate(()=>{__race.course.cleared=0;__race.course.depth=6;});
+    await page.goto('http://game.test/race/index.html?map=5&char=pumpkin&lang=ru&level=1');
+    await page.waitForFunction(()=>window.__race);
+    await page.evaluate(()=>{const a=__race;a.renderer.setAnimationLoop(null);a.localStart=0;a.previous=5000;a.course.depth=6;});
     await page.setViewportSize({width:1280,height:720});
     const session=await page.context().newCDPSession(page);
     const touch=(type,x)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:x?[{x,y:200,id:1}]:[]});
@@ -70,7 +75,7 @@ const root=path.resolve(__dirname,'../../web');
         const g=c.gates[c.cleared];
         c.step(1/120,((g?.x??0)-c.x)*5,((g?.y??0)-c.y)*5);
         if(c.cleared===6&&c.misses===1){
-          c.x=0;c.y=0;c.depth=c.gates[6].depth-2.6;c.step(1/120,0,0);
+          c.x=0;c.y=0;c.depth=c.gates[6].depth-2;c.step(1/120,0,0);
           if(c.depth!==0||c.cleared!==0)throw Error('Classic restart');
         }
       }
@@ -82,6 +87,11 @@ const root=path.resolve(__dirname,'../../web');
     assert(await page.locator('#dend').isVisible());
     assert.equal(await page.locator('#dsummary span').count(),4);
     if(process.env.ROOM_SHOTS)await page.screenshot({path:path.join(process.env.ROOM_SHOTS,'abyss-finish.jpg')});
+    await page.click('#drop-next');
+    await page.waitForFunction(()=>window.__race?.course.level===2);
+    await page.selectOption('#drop-level','3');
+    await page.waitForFunction(()=>window.__race?.course.level===3);
+    await page.evaluate(()=>{__race.course.depth=208;});
     await page.click('#again');
     await page.waitForFunction(()=>window.__race?.course.depth===0);
     assert.equal(await page.locator('#dend').isVisible(),false);
@@ -90,7 +100,7 @@ const root=path.resolve(__dirname,'../../web');
     await page.waitForFunction(()=>window.__race?.course.practice);
     assert(await page.evaluate(()=>{
       const a=__race,c=a.course;
-      c.depth=77.4;c.cleared=4;c.speed=34;c.step(1/120,0,0);
+      c.depth=78;c.cleared=4;c.speed=34;c.step(1/120,0,0);
       return c.depth===64&&c.misses===1&&a.portals[0].children[0].material.map.isDataTexture;
     }));
     await page.evaluate(()=>{__race.course.depth=208;});

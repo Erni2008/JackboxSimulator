@@ -73,3 +73,26 @@ for(const reverse of [false,true]){
   assert(c.x>.7&&c.y>.7);
 }
 console.log('PASS: frame-rate consistency, reversal, corners, body clearance');
+for(const [level,seed] of [[1,4731],[2,28813],[3,70347]]){
+  const c=new DropCourse(seed,false,level);
+  for(let i=0;i<1200&&c.depth<END;i++){
+    const g=c.gates[c.cleared];
+    c.step(1/120,((g?.x??0)-c.x)*5,((g?.y??0)-c.y)*5);
+  }
+  assert.deepEqual([c.depth,c.misses],[END,0],'level '+level);
+}
+console.log('PASS: all three solo routes');
+
+const rock={x:0,y:0,d:10,w:4,h:4,l:2};
+mod.exports.carve(rock,15);
+assert(!mod.exports.hits(rock,2.1,2.1));
+assert(mod.exports.hits(rock,1,1));
+const graze=new DropCourse(3);
+graze.gates[0].blocks.splice(0,99,rock);
+graze.x=graze.y=2.1;graze.depth=8.95;graze.speed=34;
+graze.step(1/120,0,0);
+assert.equal(graze.misses,0);
+for(let i=0;i<6;i++)graze.step(1/120,-1,-1);
+assert(!mod.exports.hits(rock,graze.x,graze.y));
+assert.equal(graze.misses,0);
+console.log('PASS: clear rock corners and sloped side contact');

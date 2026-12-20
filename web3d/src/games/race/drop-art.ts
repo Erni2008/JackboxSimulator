@@ -98,48 +98,41 @@ export async function terrain(renderer:THREE.WebGLRenderer){
   }));
 }
 
-// Project the boxes towards the sun once, in world space. A small penumbra
-// and edge darkening keep the silhouette readable at fast falling speeds.
-function litTop(b:Block,casters:Block[]){
-  const {w,h,x,y,d,l}=b;
-  const depth=d-l/2;
-  const geo=new THREE.PlaneGeometry(w,h,Math.ceil(w*4),Math.ceil(h*4)).translate(x,-y,-depth);
-  const pos=geo.attributes.position,uv=geo.attributes.uv;
-  const colors=[];
-  for(let i=0;i<pos.count;i++){
-    const px=pos.getX(i),py=pos.getY(i);
-    uv.setXY(i,px/4,py/4);
-    let shadow=0;
-    for(const other of casters){
-      const gap=depth-other.d-other.l/2;
+// Rings follow the same footprint the physics engine sweeps against.
+function rockMesh(b:Block,casters:Block[],part:number){
+  const outline=b.outline!,n=outline.length,top=-b.d+b.l/2;
+  const pos:number[]=[],uv:number[]=[],colors:number[]=[],indices:number[]=[];
+  const rings=part===1?6:1;
+  const lip=Math.min(.18,b.l*.22);
+  for(let j=0;j<=rings;j++)for(let i=0;i<n;i++){
+    const p=outline[i],r=part===1?j/rings:1;
+    const x=b.x+p.x*r,y=b.y+p.y*r;
+    const seam=top-lip*(1+.35*Math.sin(i*19+b.d));
+    const z=part===1?top:part===2?(j?seam:top):(j?top-b.l:seam);
+    pos.push(x,-y,z);
+    if(part===1)uv.push(x/4,-y/4);
+    else uv.push((p.x+p.y*.63)/3,z/3);
+    let shade=part===1?1-.19*r**6:part===2?.82:.74-.34*j;
+    if(part===1)for(const other of casters){
+      const gap=-top-other.d-other.l/2;
       if(gap<=0||gap>18)continue;
-      const dx=Math.abs(px+gap*.25-other.x)-other.w/2;
-      const dy=Math.abs(py+gap*.5+other.y)-other.h/2;
-      const blur=.16+.045*gap;
-      shadow=Math.max(shadow,THREE.MathUtils.clamp(.5-Math.max(dx,dy)/blur,0,1));
+      const dx=(x+gap*.25-other.x)*2/other.w,dy=(y-gap*.5-other.y)*2/other.h;
+      shade=Math.min(shade,.46+.54*THREE.MathUtils.smoothstep(dx*dx+dy*dy,.65,1.3));
     }
-    const edge=Math.min(w/2-Math.abs(px-x),h/2-Math.abs(py+y));
-    const k=edge<.01?.78:1;
-    colors.push(k*(1-.64*shadow),k*(1-.57*shadow),k*(1-.43*shadow));
+    colors.push(shade,shade,shade+.055*(1-shade));
+    if(j<rings){
+      const a=j*n+i,c=j*n+(i+1)%n;
+      indices.push(a,c,a+n,c,c+n,a+n);
+    }
   }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
   geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  geo.setIndex(indices);geo.computeVertexNormals();
   return geo;
 }
 type Parts=THREE.BufferGeometry[];
-function block(x:number,y:number,z:number,w:number,h:number,l:number){
-  const geo=new THREE.BoxGeometry(w,h,l);
-  const uv=geo.attributes.uv, pos=geo.attributes.position;
-  const shades=[];
-  for(let i=0;i<uv.count;i++){
-    const u=i<8?l:w,v=i>=8&&i<16?l:h;
-    uv.setXY(i,(uv.getX(i)*u+Math.floor(x))/4,(uv.getY(i)*v+Math.floor(y+z))/4);
-    // Bake a darker underside and two distinct side values into the vertices.
-    const light=i>=16?(i<20?1:.42):(i<8?.81:.68)*(pos.getZ(i)>0?1:.68);
-    shades.push(light,light,light);
-  }
-  geo.setAttribute('color',new THREE.Float32BufferAttribute(shades,3));
-  return geo.translate(x,y,z);
-}
 function batch(group:THREE.Object3D,parts:Parts,mat:THREE.Material){
   if(!parts.length)return;
   group.add(new THREE.Mesh(mergeGeometries(parts),mat));
@@ -148,23 +141,9 @@ function batch(group:THREE.Object3D,parts:Parts,mat:THREE.Material){
 export function makeGate(g:DropGate,mats:THREE.Material[],previous?:DropGate){
   const group=new THREE.Group(),layers:Parts[]=[[],[],[]];
   const casters=[...(previous?.blocks??[]),...g.blocks];
-  for(const b of g.blocks){
-    const {x,y,d,w,h,l}=b;
-    const top=-d+l/2;
-    const cap=Math.min(.25,l*.3);
-    const base=block(x,-y,-d-cap/2,w,h,l-cap);
-    const edge=block(x,-y,top-cap/2,w,h,cap);
-    // Only the four side faces of the rim and the exposed base faces are needed.
-    const indices=Array.from(base.index!.array);
-    base.setIndex([...indices.slice(0,24),...indices.slice(30)]);
-    edge.setIndex(indices.slice(0,24));
-    const surface=litTop(b,casters);
-    layers[0].push(base);
-    layers[1].push(surface);
-    layers[2].push(edge);
-  }
+  for(const b of g.blocks)layers.forEach((parts,i)=>parts.push(rockMesh(b,casters,i)));
   layers.forEach((parts,i)=>batch(group,parts,mats[i]));
-  if(g.sector===0){
+  if((g.level?g.level-1:g.sector)===0){
     const blades=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide});
     blades.clippingPlanes=mats[0].clippingPlanes;
     group.add(new THREE.Mesh(grass(g),blades));
@@ -172,34 +151,41 @@ export function makeGate(g:DropGate,mats:THREE.Material[],previous?:DropGate){
   return group;
 }
 
-// Distant mesas stay outside the playable volume. Batch by region and material.
-export function buildValley(scene:THREE.Scene,palettes:THREE.Material[][]){
+// Distant cliffs and trees remain outside the flight envelope.
+export function buildValley(scene:THREE.Scene,palettes:THREE.Material[][],level:number){
   for(let zone=0;zone<3;zone++){
     const parts:Parts[]=[[],[],[]];
-    for(let j=0;j<36;j++){
-      const a=j*2.39996+zone,r=13+j*7%14;
-      const x=Math.round(Math.cos(a)*r),y=Math.round(Math.sin(a)*r);
-      const z=8-zone*68-j*2,w=4+j%6;
-      for(let k=0;k<4;k++){
-        const size=w-k;
-        parts[0].push(block(x,y,z-1-k*2,size,size,2));
+    const theme=level?level-1:zone;
+    function crag(layer:number,x:number,y:number,z:number,w:number,h:number,l:number,seed:number){
+      const geo=new THREE.IcosahedronGeometry(1,1);
+      const p=geo.attributes.position,uv=geo.attributes.uv,colors=[];
+      for(let k=0;k<p.count;k++){
+        const a=p.getX(k),b=p.getY(k),c=p.getZ(k);
+        const scale=.9+.13*Math.sin(a*8+b*12+c*4+seed);
+        p.setXYZ(k,x+a*w*scale,y+b*h*scale,z+c*l*scale);
+        uv.setXY(k,(a*w+c*l*.35)/4,(b*h+c*l*.3)/4);
+        const shade=.67+.31*c;
+        colors.push(shade,shade,shade);
       }
-      parts[1].push(block(x,y,z+.25,w,w,.5));
-      if(zone===0){
-        parts[0].push(block(x,y,z+2,1,1,3));
-        parts[2].push(block(x,y,z+4,4,4,2),block(x,y,z+5.5,2,2,1));
-      }else if(zone===1){
-        for(const s of [-1,1])parts[2].push(block(x+s*1.5,y,z+3,1,1,5));
-        parts[1].push(block(x,y,z+6,5,1,1));
-      }else for(let k=-1;k<=1;k++){
-        const height=6-Math.abs(k)*3;
-        parts[2].push(block(x+k,y,z+.5+height/2,.95,.95,height));
-      }
+      geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+      geo.computeVertexNormals();
+      parts[layer].push(geo);
     }
-    parts.forEach((p,i)=>batch(scene,p,palettes[zone][i]));
+    for(let j=0;j<36;j++){
+      const a=j*2.39996+zone,r=15+j*7%14;
+      const x=Math.cos(a)*r,y=Math.sin(a)*r,z=8-zone*68-j*2,w=3+j%4;
+      crag(0,x,y,z-6,w,w*.86,9,j);
+      crag(1,x,y,z,w*.94,w*.8,3,j+7);
+      if(theme===0){
+        for(let k=0;k<4;k++){
+          const tx=x+Math.sin(k*7)*2,ty=y+Math.cos(k*7)*2;
+          for(let t=0;t<3;t++)crag(2,tx,ty,z+2+t*1.1+k*.4,1.35-t*.32,1.35-t*.32,1.7,j+k+t);
+        }
+      }else for(let k=-1;k<=1;k++)crag(2,x+k*1.2,y,z+2,1,1,6-Math.abs(k)*3,j+k);
+    }
+    parts.forEach((p,i)=>batch(scene,p,palettes[theme][i]));
   }
 }
-
 // A single field of tapered grass for each island group, with no collision volume.
 function grass(g:DropGate){
   const vertices:number[]=[],colors:number[]=[];
@@ -208,10 +194,10 @@ function grass(g:DropGate){
   for(const b of g.blocks){
     const z=-b.d+b.l/2;
     for(let n=0;n<Math.ceil((b.w+b.h)*6);n++){
-      const side=n%2===0;
-      const sign=rand()>.5?1:-1;
-      const x=b.x+(side?sign*(b.w/2-.04-rand()*.13):(rand()-.5)*b.w);
-      const y=-b.y+(side?(rand()-.5)*b.h:sign*(b.h/2-.04-rand()*.13));
+      const points=b.outline!,i=n%points.length,a=points[i],p=points[(i+1)%points.length];
+      const u=rand(),r=.87+rand()*.12;
+      const x=b.x+(a.x+(p.x-a.x)*u)*r;
+      const y=-b.y-(a.y+(p.y-a.y)*u)*r;
       const tone=.55+rand()*.45;
       for(let j=0;j<5;j++){
         const angle=rand()*Math.PI*2;

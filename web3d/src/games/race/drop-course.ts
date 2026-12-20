@@ -1,11 +1,31 @@
 // Shaft coordinates: x right, y down on screen, depth away from the camera.
 export const SPACING = 16, COUNT = 12, END = SPACING * (COUNT + 1);
 export const GRAVITY=15, TERMINAL=34, POOL=1.95;
-export type Block={x:number,y:number,d:number,w:number,h:number,l:number};
+type Point={x:number,y:number};
+type Face=Point&{limit:number};
+export type Block={x:number,y:number,d:number,w:number,h:number,l:number,outline?:Point[],faces?:Face[]};
 export const HALF=.3, HEIGHT=1.7;
 const EPS=1e-8;
+
+// Nonuniform angular spacing gives each footprint its own convex silhouette.
+// Collision planes are expanded by the square cross section of the diver.
+export function carve(b:Block,seed:number){
+  const points:Point[]=[];
+  for(let i=0;i<12;i++){
+    const angle=(i+(i%3?.32*Math.sin(seed+i*13):0))*Math.PI/6;
+    points.push({x:Math.cos(angle)*b.w/2,y:Math.sin(angle)*b.h/2});
+  }
+  b.outline=points;
+  b.faces=points.map((p,i)=>{
+    const q=points[(i+1)%points.length],len=Math.hypot(q.x-p.x,q.y-p.y);
+    const x=(q.y-p.y)/len,y=(p.x-q.x)/len;
+    return {x,y,limit:x*p.x+y*p.y};
+  });
+}
 export function hits(b:Block,x:number,y:number){
-  return Math.abs(x-b.x)<b.w/2+HALF-EPS&&Math.abs(y-b.y)<b.h/2+HALF-EPS;
+  const u=x-b.x,v=y-b.y;
+  return Math.abs(u)<b.w/2+HALF-EPS&&Math.abs(v)<b.h/2+HALF-EPS&&
+    (!b.faces||b.faces.every(f=>u*f.x+v*f.y<f.limit+HALF*(Math.abs(f.x)+Math.abs(f.y))-EPS));
 }
 export function inPool(x:number,y:number){
   return Math.max(Math.abs(x),Math.abs(y))<=POOL-HALF+EPS;
@@ -16,17 +36,21 @@ export class DropGate {
   get sector(){return Math.floor(this.index/4);}
   get depth(){return (this.index+1)*SPACING;}
   readonly blocks:Block[]=[];
-  constructor(readonly index:number,readonly x:number,readonly y:number,seed:number){
+  constructor(readonly index:number,readonly x:number,readonly y:number,seed:number,readonly level=0){
     const sign=(x||y)<0?-1:1;
     const add=(u:number,v:number,offset:number,w:number,h:number,l:number)=>{
-      this.blocks.push(x?{x:u*sign,y:v,d:this.depth-offset,w,h,l}:
-        {x:v,y:u*sign,d:this.depth-offset,w:h,h:w,l});
+      const rock=x?{x:u*sign,y:v,d:this.depth-offset,w,h,l}:
+        {x:v,y:u*sign,d:this.depth-offset,w:h,h:w,l};
+      carve(rock,seed%997+this.blocks.length*23);
+      this.blocks.push(rock);
     };
     const flip=seed&1?1:-1;
     // Vary the silhouettes and heights of the four outer islands.
     for(const a of [-1,1])for(const b of [-1,1])
       add(a*4.45,b*4.45,10+(a*flip+b)*1.4,2.6+a*.5,2.6+b*.5,1.3+(seed%3)*.65);
-    if(this.sector===1){
+    const pattern=this.level===1?[0,0,1][index%3]:this.level===2?[1,2,1,0][index%4]:
+      this.level===3?[2,0,2,1][index%4]:this.sector;
+    if(pattern===1){
       // A broken staircase leaves several lanes around the central stack.
       for(let j=-4;j<=4;j++){
         add(-Math.abs(j)*.8,j*flip,2+Math.abs(j)*.9,1.65,1,1.5);
@@ -35,7 +59,7 @@ export class DropGate {
       add(-5,0,5,2,12,1);
       return;
     }
-    if(this.sector===2){
+    if(pattern===2){
       // Split pillars and two offset shelves above the reservoir.
       for(const a of [-1,1]){
         add(0,a*3.8,4,1.5,4.4,2);
@@ -74,22 +98,22 @@ export class DropCourse {
   // Only count the current route. Retrying a sector cannot farm extra gates.
   private centered = new Set<number>();
   get perfect(){return this.centered.size;}
-  constructor(seed:number, readonly practice=false) {
+  constructor(seed:number, readonly practice=false,readonly level=0) {
     let side=seed%4;
     for(let i=0;i<COUNT;i++){
       seed=(Math.imul(seed,1664525)+1013904223)>>>0;
-      side=(side+(seed>>>31?1:3))&3;
+      if(level!==1||i%2===0)side=(side+(level===2||seed>>>31?1:3))&3;
       const r=2.35+(seed%5)*.11;
-      this.gates.push(new DropGate(i,[r,0,-r,0][side],[0,r,0,-r][side],seed));
+      this.gates.push(new DropGate(i,[r,0,-r,0][side],[0,r,0,-r][side],seed,level));
     }
   }
   speed=0;
   vx=0; vy=0;
-  // Sweep feet against boxes expanded by the body. After a wall contact,
+  // Sweep feet against convex prisms expanded by the body. After a wall contact,
   // keep the remaining tangential displacement and search for the next face.
   private sweep(dx:number,dy:number,dz:number){
-    for(let pass=0;pass<3;pass++){
-      let first=1,axis=0;
+    for(let pass=0;pass<5;pass++){
+      let first=1,axis=0,nx=0,ny=0;
       for(let i=Math.max(0,this.cleared-1);i<=this.cleared&&i<COUNT;i++){
         for(const b of this.gates[i].blocks){
           const top=b.d-b.l/2,bottom=b.d+b.l/2+HEIGHT;
@@ -99,13 +123,25 @@ export class DropCourse {
           const tx=dx?(-Math.sign(dx)*w-x)/dx:-Infinity;
           const ty=dy?(-Math.sign(dy)*h-y)/dy:-Infinity;
           const tz=(top-this.depth)/dz;
-          const enter=Math.max(tx,ty,tz);
+          let enter=Math.max(tx,ty,tz);
           if(enter>first)continue;
-          const exit=Math.min(dx?(Math.sign(dx)*w-x)/dx:Infinity,
+          let exit=Math.min(dx?(Math.sign(dx)*w-x)/dx:Infinity,
             dy?(Math.sign(dy)*h-y)/dy:Infinity,(bottom-this.depth)/dz);
+          let normalX=0,normalY=0;
+          if(b.faces)for(const f of b.faces){
+            const distance=f.limit+HALF*(Math.abs(f.x)+Math.abs(f.y))-x*f.x-y*f.y;
+            const rate=dx*f.x+dy*f.y;
+            if(Math.abs(rate)<EPS){
+              if(distance<=EPS){exit=-Infinity;break;}
+            }else if(rate>0)exit=Math.min(exit,distance/rate);
+            else if(distance/rate>enter){
+              enter=distance/rate;normalX=f.x;normalY=f.y;
+            }
+          }
+          if(enter>first)continue;
           if(exit<=Math.max(0,enter)+EPS)continue;
-          const face=enter < -EPS||tz===enter?3:tx>=ty?1:2;
-          if(enter<first||face===3||!axis){first=Math.max(0,enter);axis=face;}
+          const face=enter < -EPS||tz===enter?3:normalX||normalY?4:tx>=ty?1:2;
+          if(enter<first||face===3||!axis){first=Math.max(0,enter);axis=face;nx=normalX;ny=normalY;}
         }
       }
       this.x+=dx*first;this.y+=dy*first;this.depth+=dz*first;
@@ -113,7 +149,12 @@ export class DropCourse {
       if(!axis||first===1)return true;
       dx*=1-first;dy*=1-first;dz*=1-first;
       if(axis===1){dx=0;this.vx=0;}
-      else {dy=0;this.vy=0;}
+      else if(axis===2){dy=0;this.vy=0;}
+      else {
+        const inward=dx*nx+dy*ny,speed=this.vx*nx+this.vy*ny;
+        dx-=nx*inward;dy-=ny*inward;
+        this.vx-=nx*speed;this.vy-=ny*speed;
+      }
     }
     return true;
   }

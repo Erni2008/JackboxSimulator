@@ -27,6 +27,12 @@ export class Dropper {
   private portals:THREE.Group[]=[];
   private lookX=0;private lookY=0;
   private sector=-1;
+  private titles=[t('Зелёный каньон','Green Canyon'),t('Каменная спираль','Stone Spiral'),t('Ледяной разлом','Ice Rift')];
+  private levelUrl(level:number){
+    const query=new URLSearchParams(location.search);
+    query.set('map','5');query.set('char',this.character);query.set('level',String(level));
+    return '?'+query.toString();
+  }
   private clouds!:THREE.Mesh;
   private skies=sectors.map(s=>new THREE.Color(s.fog));
   private impact=0;
@@ -52,7 +58,10 @@ export class Dropper {
   surv={pending:null,apply:(run:any)=>{this.run=run;}};
   private hud=document.createElement('section');
   constructor(private host:HTMLElement,private character:string,private skin:string,private net?:RaceApp['net']){
-    this.course=new DropCourse(net?.seed??Math.floor(Math.random()*1e8),!net&&new URLSearchParams(location.search).has('practice'));
+    const query=new URLSearchParams(location.search);
+    const requested=Number(query.get('level'));
+    const level=net?0:[1,2,3].includes(requested)?requested:1;
+    this.course=new DropCourse(net?.seed??[0,4731,28813,70347][level],!net&&query.has('practice'),level);
     document.body.classList.add('dropping');
     this.hud.id='drop';
     this.hud.innerHTML=`<header><b>${t('БЕЗДНА','ABYSS')}</b><span id="dg"></span><strong id="dt"></strong></header>
@@ -60,6 +69,17 @@ export class Dropper {
       <div id="dzone"></div><div id="dcombo"></div><div id="dnote" role="status"></div><footer><span id="dname"></span><span id="ddepth"></span></footer>
       <div id="dend" hidden><h2></h2><div id="dsummary"></div><ol></ol></div>`;
     document.body.append(this.hud);
+    if(!net){
+      const select=document.createElement('select');
+      select.id='drop-level';
+      select.setAttribute('aria-label',t('Уровень','Level'));
+      this.titles.forEach((name,i)=>select.add(new Option((i+1)+' / 3  ·  '+name,String(i+1))));
+      select.value=String(level);
+      select.onchange=()=>location.assign(this.levelUrl(Number(select.value)));
+      select.onkeydown=e=>e.stopPropagation();
+      select.onblur=()=>this.keys.clear();
+      el('dzone').before(select);
+    }
     if(net?.spectator){
       const board=document.createElement('aside');
       this.hud.append(board);
@@ -136,14 +156,14 @@ export class Dropper {
     progress(.08);
     const palettes=await terrain(this.renderer);
     progress(.38);
-    buildValley(this.scene,palettes);
+    buildValley(this.scene,palettes,this.course.level);
     const sandstone=palettes[1][0].clone();
     sandstone.vertexColors=false;
     const lamps=sectors.map(s=>new THREE.MeshBasicMaterial({color:s.light}));
     this.renderer.localClippingEnabled=true;
     for(const mat of palettes.flat())mat.clippingPlanes=[this.slice];
     for(const g of this.course.gates){
-      const portal=makeGate(g,palettes[g.sector],this.course.gates[g.index-1]);
+      const portal=makeGate(g,palettes[this.course.level?this.course.level-1:g.sector],this.course.gates[g.index-1]);
       this.portals.push(portal);
       this.scene.add(portal);
     }
@@ -291,16 +311,19 @@ export class Dropper {
     write('dg',!spectator?Math.round(c.speed)+t(' м/с',' m/s'):c.cleared+' / '+COUNT);
     write('dt',Math.min(90,left)+t(' с','s'));
     write('ddepth',Math.floor(c.depth)+' / '+END+t(' м',' m'));
-    const zone=c.checkpoint;
+    const zone=c.level?c.level-1:c.checkpoint;
+    const choosing=c.level>0&&c.depth===0&&!c.pause;
+    if(c.level)el('drop-level').hidden=!choosing;
+    el('dzone').hidden=choosing;
     const sky=this.scene.background as THREE.Color;
-    const transition=Math.min(1,Math.max(0,(c.depth-zone*64)/12));
+    const transition=c.level?1:Math.min(1,Math.max(0,(c.depth-zone*64)/12));
     sky.copy(this.skies[Math.max(0,zone-1)]).lerp(this.skies[zone],transition*transition*(3-2*transition));
     this.scene.fog!.color.copy(sky);
     if(zone!==this.sector){
       this.sector=zone;
       const palette=sectors[zone];
       this.hud.style.setProperty('--sector','#'+palette.light.toString(16).padStart(6,'0'));
-      write('dzone',[t('I  ·  Кроны','I  ·  Canopy'),t('II  ·  Руины','II  ·  Ruins'),t('III  ·  Геода','III  ·  Geode')][zone]);
+      write('dzone',c.level?c.level+' / 3  ·  '+this.titles[zone]:[t('I  ·  Кроны','I  ·  Canopy'),t('II  ·  Руины','II  ·  Ruins'),t('III  ·  Геода','III  ·  Geode')][zone]);
     }
     if(c.misses!==misses)this.impact=.38;
     this.impact=Math.max(0,this.impact-dt);
@@ -402,6 +425,16 @@ export class Dropper {
         list.append(row);
       }
     }else list.textContent=t('Пройдено участков ','Sections cleared ')+this.course.cleared+' / '+COUNT;
+    if(!this.net&&won){
+      const current=this.course.level;
+      if(current<3){
+        const next=document.createElement('button');
+        next.id='drop-next';
+        next.textContent=t('Дальше · ','Next · ')+this.titles[current];
+        next.onclick=()=>location.assign(this.levelUrl(current+1));
+        panel.append(next);
+      }else panel.querySelector('h2')!.textContent=t('Финальный спуск пройден!','Final dive complete!');
+    }
     this.snd.finish(won);
     if(!this.net||this.net.spectator){
       const again=el('again');again.textContent=this.net?t('В лобби','Lobby'):t('Ещё раз','Play again');

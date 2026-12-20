@@ -199,3 +199,5 @@ body.intro-on #stage canvas{filter:saturate(.38) contrast(1.08) brightness(.92)}
   #drop.splash::after{content:"";position:absolute;inset:0;pointer-events:none;animation:drop-splash .55s ease-out both;background:radial-gradient(ellipse,#c8ffff99,#00bef7)}
   @keyframes drop-splash{from{opacity:.94}to{opacity:0}}
 }
+#drop-level{pointer-events:auto;font:inherit;color:#fff4d8;background:#102021ed;border:1px solid var(--sector);padding:8px 14px;border-radius:10px;max-width:90vw;margin-top:8px;cursor:pointer}
+#dend #drop-next{background:#96efce;color:#0c2024;border-color:#def9ff;margin-bottom:10px}
