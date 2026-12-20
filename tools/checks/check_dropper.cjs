@@ -58,7 +58,7 @@ const root=path.resolve(__dirname,'../../web');
       c.x=c.y=0;c.depth=15.99;c.gates[0].x=3;
       c.step(1/120,0,0);
       if(c.depth!==0||c.misses!==1)throw Error('Missing collision');
-      for(let i=0;i<4000&&c.depth<208;i++){
+      for(let i=0;i<4000&&c.depth<207.84;i++){
         const g=c.gates[c.cleared];
         c.step(1/120,g?(g.x-c.x)*5:0,g?(g.y-c.y)*5:0);
         if(c.cleared===6&&c.misses===1){
@@ -67,10 +67,13 @@ const root=path.resolve(__dirname,'../../web');
         }
       }
       a.frame(a.previous+16);
+      a.frame(a.previous+16);
       return [c.depth,c.cleared,c.misses];
     });
     assert.deepEqual(result,[208,12,2]);
     assert(await page.locator('#dend').isVisible());
+    assert.equal(await page.locator('#dsummary span').count(),4);
+    if(process.env.ROOM_SHOTS)await page.screenshot({path:path.join(process.env.ROOM_SHOTS,'abyss-finish.jpg')});
     await page.click('#again');
     await page.waitForFunction(()=>window.__race?.course.depth===0);
     assert.equal(await page.locator('#dend').isVisible(),false);

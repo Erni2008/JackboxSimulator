@@ -185,3 +185,13 @@ body.intro-on #stage canvas{filter:saturate(.38) contrast(1.08) brightness(.92)}
  #dzone{margin-top:4px}
  #dnote:not(:empty){margin-top:4px;padding:4px 8px}
 }
+#dcombo{display:none;position:absolute;bottom:max(15%,64px);padding:6px 14px;background:#071e21dd;border:1px solid #78ffe29e;border-radius:20px;letter-spacing:.08em;text-transform:uppercase;color:#b1ffed;font-size:13px}
+#dcombo.show{display:block}
+@media(prefers-reduced-motion:no-preference){
+ #dcombo.show{animation:drop-streak .64s ease-out both}
+ @keyframes drop-streak{from{transform:translateY(7px) scale(.93);opacity:0}20%,75%{opacity:1}to{transform:translateY(-8px);opacity:0}}
+}
+#drop.aligned #dpath i.passed{box-shadow:0 0 8px var(--sector)}
+#dsummary:not(:empty){display:flex;justify-content:center;flex-wrap:wrap;width:min(560px,100%);gap:8px;margin-top:8px}
+#dsummary span{flex:1 0 108px;text-align:center;padding:10px 6px;background:#2e2129;border:1px solid #8e6856;border-radius:7px;font:500 13px system-ui}
+#dsummary b{display:block;font:700 20px Georgia;letter-spacing:.03em;margin-bottom:4px}

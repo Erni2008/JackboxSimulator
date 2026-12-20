@@ -39,6 +39,10 @@ export class DropGate {
 export class DropCourse {
   x = 0; y = 0; depth = 0; cleared = 0; misses = 0; pause = 0;
   gates: DropGate[] = [];
+  streak=0; best=0;
+  // Only count the current route. Retrying a sector cannot farm extra gates.
+  private centered = new Set<number>();
+  get perfect(){return this.centered.size;}
   constructor(seed:number) {
     let angle = seed % 360 * Math.PI / 180;
     for (let i=0;i<COUNT;i++) {
@@ -63,11 +67,18 @@ export class DropCourse {
     gate.pose(this.depth);
     if(this.depth<gate.depth)return;
     if(gate.fits(this.x,this.y)){
+      if(Math.hypot(this.x-gate.x,this.y-gate.y)<=gate.half*.44){
+        this.centered.add(this.cleared);
+        this.streak++;
+        this.best=Math.max(this.best,this.streak);
+      }else this.streak=0;
       this.cleared++;
       return;
     }
     this.misses++;
     this.cleared=this.checkpoint*4;
+    this.streak=0;
+    for(const id of this.centered)if(id>=this.cleared)this.centered.delete(id);
     this.depth=this.cleared*SPACING;
     this.x=this.y=0;
     this.gates[this.cleared].pose(this.depth);

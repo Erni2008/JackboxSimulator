@@ -29,6 +29,8 @@ export class Dropper {
   private gateLight=new THREE.PointLight(gold,48,18,1.6);
   private sector=-1;
   private impact=0;
+  private feedback=0;
+  private finishSeconds=0;
   private streaks!:THREE.LineSegments;
   private reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   private lastX=0;
@@ -49,8 +51,8 @@ export class Dropper {
     this.hud.id='drop';
     this.hud.innerHTML=`<header><b>${t('БЕЗДНА','ABYSS')}</b><span id="dg"></span><strong id="dt"></strong></header>
       <div id="dpath">${this.course.gates.map(()=>'<i></i>').join('')}</div>
-      <div id="dzone"></div><div id="dnote" role="status"></div><footer><span id="dname"></span><span id="ddepth"></span></footer>
-      <div id="dend" hidden><h2></h2><ol></ol></div>`;
+      <div id="dzone"></div><div id="dcombo"></div><div id="dnote" role="status"></div><footer><span id="dname"></span><span id="ddepth"></span></footer>
+      <div id="dend" hidden><h2></h2><div id="dsummary"></div><ol></ol></div>`;
     document.body.append(this.hud);
     if(net?.spectator){
       const board=document.createElement('aside');
@@ -231,14 +233,27 @@ export class Dropper {
       }
     }
     if(!spectator)write('dname',t('Удары ','Hits ')+c.misses);
-    if(c.misses!==misses){this.snd.hit(0);navigator.vibrate?.(25);}
-    else if(c.cleared>before)this.snd.checkpoint();
+    if(!spectator){
+      if(c.depth===END&&!this.finishSeconds)this.finishSeconds=elapsed;
+      this.feedback=Math.max(0,this.feedback-dt);
+      if(c.misses!==misses){
+        this.feedback=0;
+        this.snd.hit(0);
+        navigator.vibrate?.(25);
+      }else if(c.cleared>before){
+        if(c.cleared===4||c.cleared===8)this.snd.checkpoint();
+        else this.snd.diveGate(c.streak);
+        this.feedback=c.streak ? .64 : 0;
+        if(c.streak)write('dcombo',t('В центр!','Bullseye!')+(c.streak>1?' ×'+c.streak:''));
+      }
+      el('dcombo').classList.toggle('show',this.feedback>0);
+    }
     const count=Math.ceil(-elapsed);
     if(count>=0&&count<=3&&count!==this.lastCount){this.snd.countdown(count===0);this.lastCount=count;}
     const note=elapsed<0?(spectator?t('Следим за лидером','Following leader'):
       t('Лети в проёмы · веди пальцем или WASD','Aim for gaps · drag or WASD'))+' · '+count:
       c.depth===END?t('Финиш! Ждём остальных','Finished! Waiting for others'):
-      c.pause>0?t('Удар! Возврат','Hit! Resetting'):c.cleared&&c.cleared%4===0&&c.depth-c.cleared*16<7?t('Чекпоинт','Checkpoint'):'';
+      c.pause>0?t('Удар! Возврат','Hit! Resetting'):(c.cleared===4||c.cleared===8)&&c.depth-c.cleared*16<7?t('Чекпоинт','Checkpoint'):'';
     if(el('dnote').textContent!==note)el('dnote').textContent=note;
     write('dg',c.cleared+' / '+COUNT);
     write('dt',Math.min(90,left)+t(' с','s'));
@@ -281,6 +296,7 @@ export class Dropper {
     this.keyLight.position.set(c.x*.5,c.y*-.5,4-depth);
     const g=c.gates[c.cleared];
     this.cursor.visible=!!g;
+    this.hud.classList.toggle('aligned',!!g&&g.fits(c.x,c.y));
     this.arrow.visible=false;
     if(g){
       this.cursor.position.set(c.x,-c.y,-g.depth+.38);
@@ -306,6 +322,20 @@ export class Dropper {
     const panel=el('dend');panel.hidden=false;
     const won=this.net?['SAVED','GHOST_FINISHED'].includes(this.run?.players?.[this.net.selfId]?.status):this.course.depth===END;
     panel.querySelector('h2')!.textContent=this.net?.spectator?t('Итоги спуска','Dive results'):won?t('Ты выбрался!','You escaped!'):t('Время вышло','Time’s up');
+    if(!this.net?.spectator){
+      const summary=el('dsummary');
+      const c=this.course;
+      const stats=[
+        [t('В центр','Bullseyes'),c.perfect+' / '+c.cleared],
+        [t('Лучшая серия','Best streak'),'×'+c.best],
+        [t('Удары','Hits'),String(c.misses)]
+      ];
+      if(this.finishSeconds)stats.push([t('Время','Time'),this.finishSeconds.toFixed(2)+t(' с',' s')]);
+      for(const [name,value] of stats){
+        const stat=document.createElement('span'),number=document.createElement('b');
+        number.textContent=value;stat.append(number,name);summary.append(stat);
+      }
+    }
     const list=panel.querySelector('ol')!;
     if(this.net){
       const scores=this.run.players;
@@ -314,7 +344,7 @@ export class Dropper {
         row.textContent=(scores[p.id]?.place||'—')+'  ·  '+p.name;
         list.append(row);
       }
-    }else list.textContent=t('Ворота ','Gates ')+this.course.cleared+' / '+COUNT+' · '+t('Удары ','Hits ')+this.course.misses;
+    }else list.textContent=t('Пройдено ворот ','Gates cleared ')+this.course.cleared+' / '+COUNT;
     this.snd.finish(won);
     if(!this.net||this.net.spectator){
       const again=el('again');again.textContent=this.net?t('В лобби','Lobby'):t('Ещё раз','Play again');

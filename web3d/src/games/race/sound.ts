@@ -71,6 +71,12 @@ export class RaceSound {
   portal() {if (!this.ready || !this.can('portal', 300)) return; for (let i = 0; i < 5; i++) this.tone(400 + i * 180, 'sine', .25, .08, 1.6, i * .04); this.burst(.5, .15, 'bandpass', 600, 3000, 2);}
   crumble(dist: number) {const a = this.att(dist); if (!this.ready || a < .05 || !this.can('crumble', 120)) return; for (let i = 0; i < 4; i++) this.burst(.09, .2 * a, 'bandpass', 900 + Math.random() * 1500, 400, 2, i * .05);}
   splash() {if (!this.ready || !this.can('fall', 500)) return; this.burst(.9, .3, 'lowpass', 2000, 200); this.tone(500, 'sine', .7, .12, .25);}
+  diveGate(streak:number) {
+    if(!this.ready)return;
+    const note=[330,440,523,659,784,880,1047][Math.min(6,streak)];
+    this.tone(note,'triangle',.2,.11);
+    if(streak)this.tone(note*1.5,'sine',.26,.08,1,.06);
+  }
   checkpoint() {if (!this.ready) return; [659, 784, 988, 1319].forEach((f, i) => this.tone(f, 'triangle', .35, .12, 1, i * .08));}
   countdown(go: boolean) {if (!this.ready) return; go ? [523, 659, 784].forEach((f, i) => this.tone(f, 'square', .45, .09, 1, i * .03)) : this.tone(440, 'square', .18, .09);}
   private rumbleG?: GainNode;

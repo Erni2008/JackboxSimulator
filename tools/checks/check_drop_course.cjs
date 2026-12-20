@@ -24,3 +24,16 @@ for(let seed=1;seed<=256;seed++){
   assert.equal(c.misses,0,'seed '+seed);
 }
 console.log('PASS: 256 generated shafts, 3072 gates, 30 Hz steering');
+
+const practice=new DropCourse(17);
+for(let i=0;i<7;i++){
+  const g=practice.gates[i];
+  g.pose(g.depth);
+  practice.x=g.x;practice.y=g.y;practice.depth=g.depth-.01;
+  practice.step(1/120,0,0);
+}
+assert.deepEqual([practice.perfect,practice.streak,practice.best],[7,7,7]);
+practice.depth=127.99;practice.x=practice.y=5.5;
+practice.step(1/120,0,0);
+assert.deepEqual([practice.perfect,practice.streak,practice.best],[4,0,7]);
+console.log('PASS: streak resets, personal best retained, no duplicate gates');
