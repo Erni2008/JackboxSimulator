@@ -248,7 +248,15 @@ $('join-form').addEventListener('submit',async event=>{event.preventDefault();if
   $('join-button').disabled=true;const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),10000);
   try{const response=await fetch(`/rooms/${encodeURIComponent(code)}/join`,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({name,password:$('password').value,characterId:$('character').value}),signal:abort.signal});const data=await response.json();if(!response.ok)throw new Error(explanation(data.error));credentials={code:data.code,token:data.token,name};save();$('password').value='';retries=0;state=null;connect();}catch(error){$('join-error').textContent=error.name==='AbortError'?faT('СВЯЗЬ ПОТЕРЯНА — сервер не ответил.', 'CONNECTION LOST — the server did not respond.'):error.message||faT('Не удалось войти. Попробуйте ещё раз.', 'Unable to join. Please try again.');}finally{clearTimeout(timer);$('join-button').disabled=false;refreshCharacters();}
 });
-$('room-code').addEventListener('input',()=>{$('room-code').value=$('room-code').value.toUpperCase().replace(/[^A-Z2-9]/g,'');});
+$('room-code').addEventListener('input',event=>{
+  const field=event.target;
+  const clean=text=>text.toUpperCase().replace(/[^A-Z2-9]/g,'');
+  const value=clean(field.value);
+  if(value===field.value)return;
+  const cursor=clean(field.value.slice(0,field.selectionStart)).length;
+  field.value=value;
+  field.setSelectionRange(cursor,cursor);
+});
 $('retry').addEventListener('click',()=>{retries=0;connect();});
 $('leave').addEventListener('click',async()=>{const saved=credentials;stop();credentials=null;save();state=null;pending=null;questionKey='';$('session-footer').hidden=true;show('join');status(faT('ВАШЕ МЕСТО ЖДЁТ', 'YOUR SEAT IS WAITING'));if(saved)try{await fetch(`/rooms/${encodeURIComponent(saved.code)}/leave`,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({token:saved.token})});}catch{/* Disconnect still preserves the seat until the server expires it. */}});
 window.addEventListener('online',()=>{if(credentials&&!authenticated){retries=0;connect();}});

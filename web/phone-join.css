@@ -108,3 +108,60 @@ html body.pj-on #pj #join-button:active{transform:scale(.97)}
 .pj-sub b{white-space:nowrap;font-size:clamp(12px,3.8vw,15px);letter-spacing:clamp(.16em,1vw,.32em)}
 .pj-sub i{width:clamp(22px,9vw,44px)}
 @media (min-aspect-ratio:4/3){.pj-panel{width:100%!important}.pj{overflow:visible}}
+
+/* The room and logo keep their own space beside the form on wide displays. */
+html body.pj-on[data-view=join]{
+  padding:max(8px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))!important;
+  overflow-y:auto!important;display:block!important;
+}
+html body.pj-on[data-view=join] main{
+  margin:0 auto!important;width:100%!important;max-width:1120px!important;padding:0!important;
+  background:none!important;box-shadow:none!important;border:none!important;
+}
+html body.pj-on #join-screen>#pj.pj{
+  min-height:calc(var(--join-height,100dvh) - 16px);justify-content:safe center;
+  overflow:visible;padding:16px 10px 24px;
+}
+.pj .pj-panel{max-width:420px}
+.pj .pj-brand{max-width:100%}
+.pj .pj-logo{max-width:100%}
+.pj .pj-count{bottom:-25px;color:#cfb597;font-variant-numeric:tabular-nums}
+html body.pj-on #pj .pj-pass-toggle{
+  margin:2px 0 0;min-height:40px;line-height:1.2;color:#dec19b;cursor:pointer;
+  max-width:calc(100% - 48px);text-underline-offset:4px;
+}
+.pj-pass{margin:0}
+.pj .pj-cells span.bad{color:#ffaaa0;box-shadow:inset 0 0 0 2px #de6554}
+.pj.complete .pj-cells span.on:not(.cur){
+  background:linear-gradient(155deg,#59331e,#23130e 70%);color:#ffe2ae;
+  box-shadow:inset 0 0 0 1px #e6b57a,inset 0 1px 5px #f4ba7133;
+}
+.pj.ready .pj-go{animation:pj-armed .4s ease-out}
+@keyframes pj-armed{0%{scale:.98}52%{scale:1.025}100%{scale:1}}
+@media(min-width:660px) and (min-aspect-ratio:4/3){
+  html body.pj-on #join-screen>#pj.pj{
+    display:grid!important;grid-template-columns:1fr minmax(310px,42%);column-gap:5%;
+    grid-template-rows:auto auto;align-content:safe center;justify-items:center;
+  }
+  .pj .pj-brand{grid-row:1/3;grid-column:1;align-self:center}
+  .pj .pj-logo{width:min(44vw,500px)}
+  .pj .pj-panel,.pj .pj-go{grid-column:2}
+  .pj .pj-panel{margin:0}
+}
+html body.pj-on #join-screen>#pj.compact{padding:10px 6px 12px;min-height:calc(var(--join-height) - 16px)}
+.pj.compact .pj-brand,.pj.compact .pj-div{display:none}
+.pj.compact .pj-panel{width:100%;margin:0;padding:16px 18px 34px}
+.pj.compact .pj-label{font-size:12px;margin:3px 0 5px;line-height:1.2}
+.pj.compact .pj-label img{height:16px}
+.pj.compact .pj-cells span{height:40px;aspect-ratio:auto;font-size:23px!important}
+.pj.compact .pj-code{margin-bottom:10px}
+html body.pj-on #pj.compact :is(#nickname,#password){height:40px!important}
+html body.pj-on #pj.compact #join-button{height:46px!important;min-height:46px!important}
+.pj.compact .pj-go{margin-top:-23px;max-width:280px}
+.pj.compact .pj-crest{width:92px;top:-11px}
+.pj.compact .pj-c{width:46px;height:46px}
+@media(min-width:660px) and (min-aspect-ratio:4/3){
+  .pj.compact .pj-brand{display:block}
+  .pj.compact .pj-kicker{letter-spacing:.16em}
+}
+body:is([data-reduced-motion=true],[data-effects=false]) #pj *{animation:none!important;transition:none!important}

@@ -29,8 +29,8 @@
       <div class="pj-div" aria-hidden="true"><i></i><img src="${A}skull.png" alt=""><i></i></div>
       <label class="pj-label" for="nickname"><img src="${A}user.png" alt="">${T('Твой ник','Your nickname')}</label>
       <div class="pj-name"><span class="pj-count">0/${max}</span></div>
-      <button type="button" class="pj-pass-toggle" data-native-button>${T('Есть пароль?','Have a password?')}</button>
-      <div class="pj-pass" hidden></div>
+      <button type="button" class="pj-pass-toggle" aria-controls="pj-pass" aria-expanded="false" data-native-button>${T('Есть пароль?','Have a password?')}</button>
+      <div class="pj-pass" id="pj-pass" hidden></div>
       <div class="pj-err"></div>
     </div>
     <div class="pj-go"></div>`;
@@ -42,17 +42,62 @@
   code.setAttribute('aria-label',T('Код комнаты','Room code'));
   root.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target===code||e.target===nick||e.target===pass)){e.preventDefault();form.requestSubmit?.();}});
   const passBox=root.querySelector('.pj-pass'),toggle=root.querySelector('.pj-pass-toggle');
-  toggle.onclick=()=>{passBox.hidden=!passBox.hidden;toggle.classList.toggle('open',!passBox.hidden);if(!passBox.hidden)pass.focus();};
+  pass.setAttribute('aria-label',pass.placeholder);
+  for(const field of [code,nick,pass]){
+    field.setAttribute('form',form.id);
+    field.setAttribute('aria-describedby',err.id);
+  }
+  toggle.onclick=()=>{
+    passBox.hidden=!passBox.hidden;
+    toggle.setAttribute('aria-expanded',String(!passBox.hidden));
+    toggle.textContent=passBox.hidden?T('Есть пароль?','Have a password?'):T('Скрыть поле пароля','Hide password field');
+    if(!passBox.hidden)pass.focus();
+  };
+  // The visual viewport shrinks independently of CSS viewport units on iOS.
+  function fit(){
+    if(body.dataset.view!=='join')return;
+    const h=window.visualViewport?.height||innerHeight;
+    root.classList.toggle('compact',h<475);
+    root.style.setProperty('--join-height',h+'px');
+  }
+  window.visualViewport?.addEventListener('resize',fit);
+  window.addEventListener('resize',fit);
+  new MutationObserver(fit).observe(body,{attributes:true,attributeFilter:['data-view']});
+  fit();
 
   // the six cells mirror the real input, which lies invisibly over them (typing, paste and autofill just work)
   const cells=[...root.querySelectorAll('.pj-cells span')],count=root.querySelector('.pj-count');let prev='';
-  const sync=()=>{const v=code.value.toUpperCase(),focus=document.activeElement===code;
-    cells.forEach((c,i)=>{c.textContent=v[i]||'';c.classList.toggle('on',!!v[i]);c.classList.toggle('cur',focus&&i===Math.min(v.length,5));
-      if(v[i]&&v[i]!==prev[i]){c.classList.remove('pop');void c.offsetWidth;c.classList.add('pop');}});
-    prev=v;count.textContent=`${nick.value.length}/${max}`;
-    root.classList.toggle('ready',/^[A-HJ-NP-Z2-9]{6}$/.test(v)&&nick.value.trim().length>0);};
-  ['input','focus','blur','keyup'].forEach(e=>{code.addEventListener(e,sync);nick.addEventListener(e,sync);});
-  code.addEventListener('input',()=>{if(code.value.length===6&&!nick.value)setTimeout(()=>nick.focus(),120);});
-  setInterval(sync,500);sync();
+  const valid=/^[A-HJ-NP-Z2-9]{6}$/;
+  const sync=()=>{
+    const v=code.value.toUpperCase(),focus=document.activeElement===code;
+    const start=code.selectionStart??v.length,end=code.selectionEnd??start;
+    cells.forEach((c,i)=>{
+      if(v[i]!==prev[i]){
+        c.textContent=v[i]||'';
+        c.classList.toggle('on',!!v[i]);
+        c.classList.toggle('bad',!!v[i]&&!/^[A-HJ-NP-Z2-9]$/.test(v[i]));
+        c.classList.remove('pop');
+        if(v[i])c.classList.add('pop');
+      }
+      c.classList.toggle('cur',focus&&(start===end?i===Math.min(start,5):i>=start&&i<end));
+    });
+    prev=v;
+    const length=nick.value.length+'/'+max;
+    if(count.textContent!==length)count.textContent=length;
+    root.classList.toggle('complete',valid.test(v));
+    root.classList.toggle('ready',valid.test(v)&&nick.value.trim().length>0);
+  };
+  root.addEventListener('animationend',e=>{if(e.animationName==='pj-pop')e.target.classList.remove('pop');});
+  for(const event of ['input','focus','blur','keyup','change','click','select']){
+    code.addEventListener(event,sync);nick.addEventListener(event,sync);
+  }
+  document.addEventListener('selectionchange',()=>{if(document.activeElement===code)sync();});
+  code.addEventListener('input',()=>{
+    if(valid.test(code.value)&&!nick.value)setTimeout(()=>{
+      if(document.activeElement===code&&valid.test(code.value)&&code.selectionStart===6&&!nick.value)nick.focus();
+    },120);
+  });
+  window.addEventListener('pageshow',sync);
+  sync();
   new MutationObserver(()=>{if(err.textContent){const p=root.querySelector('.pj-panel');p.classList.remove('shake');void p.offsetWidth;p.classList.add('shake');}}).observe(err,{childList:true,characterData:true,subtree:true});
 })();
