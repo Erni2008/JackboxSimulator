@@ -1268,9 +1268,12 @@ public final class RoomService {
         long t=now();
         if(room.raceMap==5){
             if(room.raceSession==null||room.raceSession.ended||t<room.raceStart)return;
-            // Dropper depth is carried in the existing race Z channel.
+            // Match the fastest uninterrupted dive, allowing for clock jitter.
+            double seconds=(t-room.raceStart)/1000.0+.15;
+            double ramp=Math.min(seconds,34.0/15);
+            double maxDepth=7.5*ramp*ramp+34*(seconds-ramp);
             if(Math.abs(v[0])>6||Math.abs(v[1])>6||v[2]<0||v[2]>208||v[5]<0||v[5]>2
-                ||v[2]>(t-room.raceStart)*.015+1||v[5]*64>v[2]||v[7]>0&&(v[2]<208||v[5]!=2))return;
+                ||v[2]>maxDepth+1||v[5]*64>v[2]||v[7]>0&&(v[2]<208||v[5]!=2))return;
         }
         room.race.put(member.id,v);boolean changed=false;
         var rs=room.raceSession;

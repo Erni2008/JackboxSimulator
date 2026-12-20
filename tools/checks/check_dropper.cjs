@@ -33,7 +33,7 @@ const root=path.resolve(__dirname,'../../web');
           c.cleared=sector*4;c.depth=sector*64+9;
           a.frame(a.previous+16);
           const gate=c.gates[c.cleared],portal=a.portals[c.cleared];
-          return [a.sector,portal.position.x===gate.x&&portal.position.y===-gate.y&&portal.rotation.z===-gate.angle,
+          return [a.sector,portal.children.length===3&&gate.blocks.length===9,
             a.portals.filter(p=>p.visible).length,a.renderer.info.render.calls];
         },sector);
         assert.deepEqual(info.slice(0,3),[sector,true,3]);
@@ -55,14 +55,14 @@ const root=path.resolve(__dirname,'../../web');
     await page.keyboard.up('d');
     const result=await page.evaluate(()=>{
       const a=__race,c=a.course;
-      c.x=c.y=0;c.depth=15.99;c.gates[0].x=3;
+      c.x=c.y=0;c.depth=14;c.speed=20;
       c.step(1/120,0,0);
       if(c.depth!==0||c.misses!==1)throw Error('Missing collision');
-      for(let i=0;i<4000&&c.depth<207.84;i++){
+      for(let i=0;i<4000&&c.depth<207.7;i++){
         const g=c.gates[c.cleared];
-        c.step(1/120,g?(g.x-c.x)*5:0,g?(g.y-c.y)*5:0);
+        c.step(1/120,((g?.x??0)-c.x)*5,((g?.y??0)-c.y)*5);
         if(c.cleared===6&&c.misses===1){
-          c.x=5.5;c.y=5.5;c.depth=c.gates[6].depth-.01;c.step(1/120,0,0);
+          c.x=5.5;c.y=5.5;c.depth=c.gates[6].depth-2;c.step(1/120,0,0);
           if(c.depth!==64||c.cleared!==4)throw Error('Lost checkpoint');
         }
       }
@@ -78,6 +78,6 @@ const root=path.resolve(__dirname,'../../web');
     await page.waitForFunction(()=>window.__race?.course.depth===0);
     assert.equal(await page.locator('#dend').isVisible(),false);
     assert.deepEqual(errors,[]);
-    console.log('PASS: 3 sizes, keyboard, impacts, checkpoint, all 12 gates and finish');
+    console.log('PASS: 3 sizes, keyboard, impacts, checkpoint, 108 obstacles and finish');
   }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

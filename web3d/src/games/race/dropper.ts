@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {DropCourse,COUNT,END} from './drop-course';
+import {DropCourse,COUNT,END,POOL,TERMINAL} from './drop-course';
 import {makeGate,buildWalls,sectors} from './drop-art';
 import {RaceSound} from './sound';
 import {t} from './i18n';
@@ -24,6 +24,7 @@ export class Dropper {
   private cast=new Map<string,THREE.Group>();
   private keyLight=new THREE.PointLight(0xffbf84,95,40,1.7);
   private rows=new Map<string,HTMLButtonElement>();
+  private slice=new THREE.Plane(new THREE.Vector3(0,0,-1),0);
   private portals:THREE.Group[]=[];
   private railLight=new THREE.MeshBasicMaterial({color:gold});
   private gateLight=new THREE.PointLight(gold,48,18,1.6);
@@ -31,7 +32,7 @@ export class Dropper {
   private impact=0;
   private feedback=0;
   private finishSeconds=0;
-  private streaks!:THREE.LineSegments;
+  private streaks!:THREE.LineSegments<THREE.BufferGeometry,THREE.LineBasicMaterial>;
   private reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   private lastX=0;
   private cursor=new THREE.Mesh(new THREE.RingGeometry(.68,.81,32),new THREE.MeshBasicMaterial({color:0xffffff,depthTest:false,transparent:true}));
@@ -142,8 +143,11 @@ export class Dropper {
     const trim=new THREE.MeshStandardMaterial({color:0x665158,roughness:.48,metalness:.3});
     this.scene.add(new THREE.Mesh(mergeGeometries(steel),rust),new THREE.Mesh(mergeGeometries(lights),this.railLight));
     const lamps=sectors.map(s=>new THREE.MeshBasicMaterial({color:s.light}));
+    this.renderer.localClippingEnabled=true;
+    const plate=rust.clone();
+    for(const mat of [plate,trim,...lamps])mat.clippingPlanes=[this.slice];
     for(const g of this.course.gates){
-      const portal=makeGate(g,rust,trim,lamps[g.sector]);
+      const portal=makeGate(g,plate,trim,lamps[g.sector]);
       this.portals.push(portal);
       this.scene.add(portal);
     }
@@ -162,7 +166,16 @@ export class Dropper {
     this.cursor.renderOrder=5;
     this.arrow.renderOrder=6;
     this.scene.add(this.arrow,this.cursor,this.avatar);
-    const exit=new THREE.Mesh(new THREE.CircleGeometry(5.9,48),new THREE.MeshBasicMaterial({color:mint}));
+    const floor=new THREE.Mesh(new THREE.PlaneGeometry(12,12),rust);
+    floor.position.z=-END-.06;this.scene.add(floor);
+    const exit=new THREE.Mesh(new THREE.PlaneGeometry(POOL*2,POOL*2),new THREE.MeshBasicMaterial({color:0x00bdea}));
+    for(let i=1;i<=3;i++){
+      const r=POOL*i/3;
+      const outline=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(
+        [[-r,-r],[r,-r],[r,r],[-r,r]].map(([x,y])=>new THREE.Vector3(x,y,.02))),
+        new THREE.LineBasicMaterial({color:0xd9ffff}));
+      exit.add(outline);
+    }
     exit.position.z=-END;this.scene.add(exit);
     progress(.6);
     const characters=this.net?.spectator?[...new Set(this.net.roster.map(p=>p.char))]:[this.character];
@@ -251,11 +264,11 @@ export class Dropper {
     const count=Math.ceil(-elapsed);
     if(count>=0&&count<=3&&count!==this.lastCount){this.snd.countdown(count===0);this.lastCount=count;}
     const note=elapsed<0?(spectator?t('Следим за лидером','Following leader'):
-      t('Лети в проёмы · веди пальцем или WASD','Aim for gaps · drag or WASD'))+' · '+count:
+      t('Облетай балки и попади в воду · свайп или WASD','Dodge beams and land in water · drag or WASD'))+' · '+count:
       c.depth===END?t('Финиш! Ждём остальных','Finished! Waiting for others'):
       c.pause>0?t('Удар! Возврат','Hit! Resetting'):(c.cleared===4||c.cleared===8)&&c.depth-c.cleared*16<7?t('Чекпоинт','Checkpoint'):'';
     if(el('dnote').textContent!==note)el('dnote').textContent=note;
-    write('dg',c.cleared+' / '+COUNT);
+    write('dg',!spectator?Math.round(c.speed)+t(' м/с',' m/s'):c.cleared+' / '+COUNT);
     write('dt',Math.min(90,left)+t(' с','s'));
     write('ddepth',Math.floor(c.depth)+' / '+END+t(' м',' m'));
     const zone=c.checkpoint;
@@ -266,20 +279,20 @@ export class Dropper {
       this.gateLight.color.setHex(palette.light);
       this.scene.fog!.color.setHex(palette.fog);
       this.hud.style.setProperty('--sector','#'+palette.light.toString(16).padStart(6,'0'));
-      write('dzone',[t('I  ·  Колодец','I  ·  The Well'),t('II  ·  Пресс','II  ·  The Press'),t('III  ·  Турбина','III  ·  The Turbine')][zone]);
+      write('dzone',[t('I  ·  Колодец','I  ·  The Well'),t('II  ·  Каркас','II  ·  Scaffold'),t('III  ·  Водосброс','III  ·  Spillway')][zone]);
     }
     if(c.misses!==misses)this.impact=.38;
     this.impact=Math.max(0,this.impact-dt);
     this.hud.classList.toggle('impact',this.impact>0);
     for(let i=0;i<this.portals.length;i++){
-      const portal=this.portals[i],gate=c.gates[i];
+      const portal=this.portals[i];
       el('dpath').children[i].classList.toggle('passed',i<c.cleared);
       portal.visible=i>=c.cleared&&i<c.cleared+3;
-      if(!portal.visible)continue;
-      gate.pose(c.depth);
-      portal.position.set(gate.x,-gate.y,-gate.depth);
-      portal.rotation.z=-gate.angle;
     }
+    this.slice.constant=.05-c.depth;
+    const rush=this.reduced?0:c.speed/TERMINAL;
+    this.streaks.scale.z=1+rush;
+    this.streaks.material.opacity=.16+.55*rush;
     const depth=c.depth;
     const back=13/Math.min(1,this.camera.aspect);
     this.camera.position.set(0,0,back-depth);
@@ -295,15 +308,16 @@ export class Dropper {
     }
     this.keyLight.position.set(c.x*.5,c.y*-.5,4-depth);
     const g=c.gates[c.cleared];
-    this.cursor.visible=!!g;
-    this.hud.classList.toggle('aligned',!!g&&g.fits(c.x,c.y));
+    this.cursor.visible=depth<END;
+    const aligned=g?g.fits(c.x,c.y,depth):Math.max(Math.abs(c.x),Math.abs(c.y))<=POOL-.32;
+    this.hud.classList.toggle('aligned',aligned);
     this.arrow.visible=false;
-    if(g){
-      this.cursor.position.set(c.x,-c.y,-g.depth+.38);
-      const scale=(back+g.depth-depth)/back;
+    if(this.cursor.visible){
+      const target=g?g.threat(depth):END;
+      this.cursor.position.set(c.x,-c.y,-target+.38);
+      const scale=(back+target-depth)/back;
       this.cursor.scale.setScalar(scale);
-      const dx=g.x-c.x,dy=c.y-g.y;
-      const aligned=g.fits(c.x,c.y);
+      const dx=(g?.x??0)-c.x,dy=c.y-(g?.y??0);
       this.cursor.material.color.setHex(aligned?mint:0xff6047);
       if(!aligned){
         const angle=Math.atan2(dy,dx);
@@ -344,7 +358,7 @@ export class Dropper {
         row.textContent=(scores[p.id]?.place||'—')+'  ·  '+p.name;
         list.append(row);
       }
-    }else list.textContent=t('Пройдено ворот ','Gates cleared ')+this.course.cleared+' / '+COUNT;
+    }else list.textContent=t('Пройдено участков ','Sections cleared ')+this.course.cleared+' / '+COUNT;
     this.snd.finish(won);
     if(!this.net||this.net.spectator){
       const again=el('again');again.textContent=this.net?t('В лобби','Lobby'):t('Ещё раз','Play again');

@@ -26,7 +26,7 @@ const post=async(u,d)=>{const r=await fetch(BASE+u,{method:'POST',body:new URLSe
       const a=__race;
       function steer(){
         const c=a.course,g=c.gates[c.cleared];
-        a.dragX=g?(g.x-c.x)*3:0;a.dragY=g?(g.y-c.y)*3:0;
+        a.dragX=((g?.x??0)-c.x)*5;a.dragY=((g?.y??0)-c.y)*5;
         if(!a.run?.ended)requestAnimationFrame(steer);
       }
       steer();
