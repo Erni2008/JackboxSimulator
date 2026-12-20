@@ -756,8 +756,9 @@ export class RaceApp {
     const sec = c.sectionAt(this.me.z); if (sec && sec.name !== this.lastSection) {this.lastSection = sec.name; if (this.clock > COUNTDOWN + .5) this.toast(SECTION_NAMES[sec.name].toUpperCase());}
     this.boulderPool.forEach((o, i) => {const b = c.boulders[i]; o.visible = !!b; if (b) {o.position.set(b.x, b.y, b.z); o.rotation.order = 'YXZ'; o.rotation.y += (b.roll - o.rotation.y) * .25; o.rotation.x = b.spin; o.scale.setScalar(b.radius / 1.2 * o.userData.base);}});
     for (const [r, l] of this.looks) {
+      const direct = r === this.me && !this.net?.spectator && !r.bot && r.stun <= 0 && r.hook < 0;
       const hs = Math.hypot(r.vx, r.vz), want = r.stun > 0 ? 'stun' : !r.ground ? 'jump' : hs > .8 ? 'run' : 'idle';
-      if (want !== l.cur && l.acts[want]) {const a = l.acts[want]; const blend = r === this.me && !this.net?.spectator ? .025 : .06; a.reset().fadeIn(blend).play(); l.acts[l.cur]?.fadeOut(blend); l.cur = want;}
+      if (want !== l.cur && l.acts[want]) {const a = l.acts[want]; const blend = direct ? STEP : .06; a.reset().fadeIn(blend).play(); l.acts[l.cur]?.fadeOut(blend); l.cur = want;}
       if (l.acts.run) l.acts.run.timeScale = Math.max(.6, hs / 5.5);
       if (r === this.me && r.ground && l.prevVy < -4) {this.snd.land(Math.min(1, -l.prevVy / 14)); if (l.prevVy < -11) this.shake = Math.max(this.shake, Math.min(.35, -l.prevVy * .02));}
       if (r === this.me && !r.ground && l.prevVy <= .5 && r.vy > 8) {if (r.vy > 12) this.snd.spring(); else this.snd.jump();}
@@ -765,7 +766,7 @@ export class RaceApp {
       if (!r.ground && l.prevVy <= .5 && r.vy > 8) this.puff(r.x, r.y, r.z, .6); l.prevVy = r.vy; l.squash = Math.max(0, l.squash - dt * 2.2);
       const sy = 1 - l.squash, sxz = 1 / Math.sqrt(sy), ghost = r.character === 'ghost' ? .25 + Math.sin(c.time * 3 + r.slot) * .08 : 0;
       l.root.position.set(r.x, r.y + ghost, r.z); l.root.scale.set(sxz, sy, sxz); l.root.visible = !(r.safe > 0 && Math.sin(c.time * 30) > .2); // blinking = respawn grace
-      const yaw = r.facing; let d = yaw - l.root.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); l.root.rotation.y += d * (r === this.me && !this.net?.spectator ? 1 - Math.exp(-65 * dt) : Math.min(1, dt * 22));
+      const yaw = r.facing; let d = yaw - l.root.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); l.root.rotation.y += d * (direct && (r.ground || r.onProp) ? 1 : direct ? 1 - Math.exp(-65 * dt) : Math.min(1, dt * 22));
       l.mixer.update(dt);
       const bl = this.blobs.get(r); if (bl) {let gy = -99; for (const b of c.blocks) if (!b.gone && r.x >= b.x0 + b.offX && r.x <= b.x1 + b.offX && r.z >= b.z0 && r.z <= b.z1 && top(b, r.z) <= r.y + .05) gy = Math.max(gy, top(b, r.z)); bl.visible = gy > -50; const hgt = r.y - gy; bl.position.set(r.x, gy + .03, r.z); bl.scale.setScalar(Math.max(.4, 1 - hgt * .12)); (bl.material as THREE.MeshBasicMaterial).opacity = Math.max(.15, .55 - hgt * .06);}
     }
