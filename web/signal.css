@@ -1,0 +1,61 @@
+/* Keep the connection panel independent of the last game's layout. */
+html body[data-view=disconnected]{
+  box-sizing:border-box;min-height:100dvh;display:grid!important;place-items:safe center;
+  overflow:auto!important;padding:max(15px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(15px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))!important;
+  background:linear-gradient(#130b0ac4,#070405e6),url('/ui/join/bg_portrait.jpg') center/cover!important;
+}
+body[data-view=disconnected] :is(.masthead,.page-footer,.g-stage,.ambient,#connection),
+body[data-view=disconnected]::before,body[data-view=disconnected]::after{display:none!important}
+html body[data-view=disconnected] main{
+  box-sizing:border-box;width:min(100%,460px)!important;max-width:100%!important;
+  margin:auto!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;
+}
+body[data-view=disconnected] #disconnected-screen:not([hidden]){
+  box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr);align-items:center;
+  text-align:center;padding:clamp(16px,4vw,32px);border:1px solid #aa7348;border-radius:4px;
+  background:radial-gradient(ellipse at top,#49241677,transparent 58%),linear-gradient(#1b1010f5,#0e0909f7);
+  box-shadow:inset 0 0 0 5px #140b0b,inset 0 0 0 6px #b67a444d,0 16px 44px #000b;
+}
+.signal-lamp{position:relative;display:grid;place-items:center;isolation:isolate;margin:0 auto 12px;width:100%}
+.signal-lamp img{height:clamp(84px,19svh,175px);width:100%;object-fit:contain;filter:drop-shadow(0 6px 6px #000a)}
+.signal-lamp::before{content:"";position:absolute;inset:-12% 0;z-index:-1;background:radial-gradient(closest-side,#ffb44763,#f5741624 56%,transparent);animation:signal-light 2s ease-in-out infinite alternate}
+#disconnected-screen[data-signal=manual] .signal-lamp::before{opacity:.35;animation:none}
+#disconnected-screen .eyebrow{font:600 11px/1.5 Gothic,Georgia,serif;color:#dba86e;letter-spacing:.28em;margin:0}
+#disconnected-screen #signal-title{font:700 clamp(24px,6.6vw,36px)/1.15 Gothic,Georgia,serif;color:#ffe5bd;margin:6px 0 12px;text-wrap:balance;overflow-wrap:anywhere}
+#disconnected-screen #disconnect-message{font:500 15px/1.45 Body,sans-serif;margin:0;color:#f1ddc2;text-wrap:pretty}
+#disconnected-screen #reconnect-countdown:not(:empty){border:0;padding:0;margin:12px auto 0;background:none;font:600 14px/1.2 Body,sans-serif;letter-spacing:.04em;color:#ffca81}
+.signal-track{height:3px;overflow:hidden;background:#5e3e2e77;margin:16px auto;width:84%}
+.signal-track i{display:block;height:100%;background:linear-gradient(90deg,#9e492d,#ffda85);transform-origin:left}
+[data-signal=connecting] .signal-track i{width:42%;animation:signal-seek 1.15s ease-in-out infinite alternate}
+[data-signal=waiting] .signal-track i{animation:signal-wait var(--signal-delay) linear both}
+[data-signal=manual] .signal-track{height:1px}
+#disconnected-screen .reconnect-assurance{font:400 13px/1.45 Body,sans-serif;color:#c7af99;margin:0 auto 14px;text-wrap:balance}
+html body[data-view=disconnected] #disconnected-screen #retry{
+  display:flex;align-items:center;justify-content:center;box-sizing:border-box;
+  width:100%;max-width:300px;min-height:48px;height:auto;aspect-ratio:auto;margin:0 auto;padding:12px;
+  border:1px solid #bb8454!important;border-radius:4px!important;
+  background:linear-gradient(#8a3022,#501311)!important;box-shadow:inset 0 0 0 3px #370c0a,inset 0 0 0 4px #bf80555c;
+  font:700 16px/1.3 Gothic,Georgia,serif;color:#ffe6c4;letter-spacing:.09em;
+}
+#disconnected-screen #retry .fa-art{display:none}
+#disconnected-screen #retry:focus-visible{outline:2px solid #ffe6c4;outline-offset:3px}
+#disconnected-screen #retry:active{transform:translateY(2px)}
+@keyframes signal-light{from{opacity:.58;transform:scale(.88)}to{opacity:1;transform:scale(1.05)}}
+@keyframes signal-seek{from{transform:translateX(0)}to{transform:translateX(138%)}}
+@keyframes signal-wait{to{transform:scaleX(0)}}
+@media(min-aspect-ratio:4/3){
+  html body[data-view=disconnected]{background-image:linear-gradient(#130b0aad,#070405ce),url('/ui/join/bg_wide.jpg')!important}
+  html body[data-view=disconnected] main{width:min(100%,720px)!important}
+  body[data-view=disconnected] #disconnected-screen:not([hidden]){grid-template-columns:30% minmax(0,1fr);gap:4%}
+  .signal-lamp img{height:clamp(120px,37svh,235px)}
+}
+@media(max-height:490px){
+  body[data-view=disconnected] #disconnected-screen:not([hidden]){padding:14px}
+  #disconnected-screen .eyebrow{display:none}
+  #disconnected-screen #signal-title{font-size:23px;margin:0 0 6px}
+  #disconnected-screen #disconnect-message{font-size:13px}
+  .signal-track{margin:9px auto}
+  #disconnected-screen .reconnect-assurance{font-size:12px;margin-bottom:8px}
+}
+@media(prefers-reduced-motion:reduce){.signal-lamp::before,.signal-track i{animation:none!important}}
+body:is([data-reduced-motion=true],[data-effects=false]) .signal-lamp::before,body:is([data-reduced-motion=true],[data-effects=false]) .signal-track i{animation:none!important}

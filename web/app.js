@@ -15,9 +15,20 @@ function ping(){
   const requestId=id();pings.clear();pings.set(requestId,performance.now());
   send('PING',{},requestId);if(!document.hidden)heartbeatWatch.arm(requestId);
 }
+function signalPhase(phase,delay=0){
+  const screen=$('disconnected-screen');
+  screen.dataset.signal=phase;
+  $('signal-title').textContent=phase==='connecting'?faT('Подключение','Connecting'):
+    phase==='waiting'?faT('Связь прервалась','Signal lost'):faT('Нет соединения','No connection');
+  screen.style.setProperty('--signal-delay',delay+'ms');
+  updateReconnect();
+}
 function updateReconnect(){
   if(currentScreen!=='disconnected')return;
-  $('reconnect-countdown').textContent=reconnectAt>0?faT(`СЛЕДУЮЩАЯ ПОПЫТКА · ${Math.max(0,Math.ceil((reconnectAt-performance.now())/1000))} с`, `NEXT ATTEMPT · ${Math.max(0,Math.ceil((reconnectAt-performance.now())/1000))}s`):'';
+  const seconds=Math.max(0,Math.ceil((reconnectAt-performance.now())/1000));
+  const label=seconds?faT(`Повтор через ${seconds} с`,`Retry in ${seconds}s`):'';
+  const countdown=$('reconnect-countdown');
+  if(countdown.textContent!==label)countdown.textContent=label;
 }
 const systemBreach=createSystemBreachController({getState:()=>state,isAuthenticated:()=>authenticated,send,makeId:id,now});
 const lastCommand=createLastCommandController({getState:()=>state,isAuthenticated:()=>authenticated,send});
@@ -45,14 +56,14 @@ function stop(){systemBreach.reset();lastCommand.suspend();impostorPhoneAudio.su
 function end(code){stop();credentials=null;save();state=null;pending=null;$('session-footer').hidden=true;show('join');$('join-error').textContent=explanation(code);status(faT('СОЕДИНЕНИЕ ЗАВЕРШЕНО', 'THE CONNECTION HAS ENDED'),true);}
 function lost(version){lastCommand.suspend();if(version!==generation||stopped)return;impostorPhoneAudio.suspend();cursed.suspend();suspicion.reset();impostor.suspend();finalVoting.reset();authenticated=false;generation++;clearInterval(heartbeat);heartbeatWatch.clear();clearTimeout(pendingTimer);pending=null;status(faT('СВЯЗЬ ПОТЕРЯНА', 'CONNECTION LOST'),true);show('disconnected');$('retry').hidden=false;
   reconnectAt=0;
-  if(++retries>12){$('disconnect-message').textContent=faT('Не удалось переподключиться. Ваше место сохранено на эту сессию — попробуйте снова, когда вернётся связь.', 'We could not reconnect. Your seat is reserved for this session; try again when the connection returns.');return;}
+  if(++retries>12){signalPhase('manual');$('disconnect-message').textContent=faT('Не удалось переподключиться. Ваше место сохранено на эту сессию — попробуйте снова, когда вернётся связь.', 'We could not reconnect. Your seat is reserved for this session; try again when the connection returns.');return;}
   const delay=Math.min(15000,500*2**Math.min(retries-1,5))+Math.random()*200;
-  reconnectAt=performance.now()+delay;updateReconnect();
+  reconnectAt=performance.now()+delay;signalPhase('waiting',delay);
   $('disconnect-message').textContent=faT('Сигнал пропал. Возвращаем вас на место…', 'The signal dropped. Reconnecting to your seat…');
   retryTimer=setTimeout(connect,delay);
 }
 function connect(){if(!credentials)return;reconnectAt=0;updateReconnect();stopped=false;clearTimeout(retryTimer);clearInterval(heartbeat);heartbeatWatch.clear();const version=++generation;if(ws){ws.onclose=null;ws.close();}authenticated=false;
-  status(faT('ПОДКЛЮЧАЕМСЯ К ШОУ', 'CONNECTING TO THE SHOW'),true);show('disconnected');$('disconnect-message').textContent=faT('Восстанавливаем ваше место…', 'Restoring your seat…');
+  status(faT('ПОДКЛЮЧАЕМСЯ К ШОУ', 'CONNECTING TO THE SHOW'),true);show('disconnected');signalPhase('connecting');$('disconnect-message').textContent=faT('Восстанавливаем ваше место…', 'Restoring your seat…');
   const socket=new WebSocket(`${location.protocol==='https:'?'wss':'ws'}://${location.host}/ws`);ws=socket;
   const authTimeout=setTimeout(()=>{if(version===generation&&!authenticated)socket.close();},10000);
   socket.onopen=()=>{if(version!==generation){socket.close();return;}send('AUTH',{roomCode:credentials.code,token:credentials.token});};
