@@ -41,8 +41,68 @@
 @keyframes rs-medal{from{opacity:0;transform:scale(.3) rotate(-30deg)}to{opacity:1;transform:none}}
 @keyframes rs-crown{from{opacity:0;transform:translateY(-30px)}to{opacity:1;transform:none}}
 @keyframes rs-fade{from{opacity:0}to{opacity:1}}
-@keyframes rs-land{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}
+@keyframes rs-land{0%{transform:scale(1)}40%{transform:scale(1.12)}100%{transform:scale(1)}}
 @keyframes rs-flash{0%{background:color-mix(in srgb,var(--tier) 45%,#0007);box-shadow:0 0 24px color-mix(in srgb,var(--tier) 50%,transparent)}100%{background:#0007;box-shadow:none}}
 @keyframes rs-spark{from{transform:translate(0,0) scale(var(--s));opacity:1}to{transform:translate(var(--dx),var(--dy)) scale(0);opacity:0}}
 @keyframes rs-spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.round-score,.rs-card,.rs-medal,.rs-rays,.rs-sparks i{animation:none}}
+
+/* Personal result and overall standing share one copper-framed ledger. */
+.round-score{
+  text-align:center;box-sizing:border-box;grid-template-columns:minmax(0,1fr);
+  padding:max(20px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+  background:radial-gradient(ellipse at 50% 34%,#28110c8c,#080405eb 84%),url('/ui/join/bg_portrait.jpg') center/cover;
+  overflow:auto;overscroll-behavior:contain;
+}
+.round-score .rs-rays{position:fixed;inset:50% auto auto 50%;width:min(130vmin,720px);height:min(130vmin,720px);margin:max(-65vmin,-360px);opacity:.36}
+.round-score .rs-card{
+  box-sizing:border-box;width:min(100%,400px);min-width:0;
+  background:radial-gradient(ellipse at 50% 30%,#482319b0,transparent 58%),linear-gradient(180deg,#211314fa,#100a0afa)!important;
+  padding:30px 24px 20px!important;
+}
+.rs-identity{position:relative;width:124px;margin:20px auto 10px;display:grid;place-items:center}
+.rs-portrait{width:112px;height:112px;border-radius:50%;overflow:hidden;background:#160e0b;
+  box-shadow:0 0 0 2px var(--tier),0 0 0 6px #170e0b,0 0 0 7px var(--tier-dark),0 10px 24px #000b;
+  animation:rs-portrait-in .55s .12s both}
+.rs-portrait img{display:block;width:100%;height:100%;object-fit:cover}
+.rs-identity .rs-medal{margin:0}
+.rs-portrait:not([hidden])+.rs-medal{position:absolute;right:-33px;bottom:-4px;width:58px;height:58px}
+.rs-portrait:not([hidden])+.rs-medal b{font-size:30px}
+.rs-portrait:not([hidden])+.rs-medal small{font-size:7px;letter-spacing:.08em}
+.rs-portrait:not([hidden])+.rs-medal::after{width:32px;height:16px;top:-16px;margin-left:-16px}
+.rs-card .rs-player{font:600 19px/1.3 Gothic,Georgia,serif;color:#ffebcb;overflow-wrap:anywhere;margin-top:16px}
+.rs-player:empty{display:none}
+.rs-card .rs-winner{font-size:10px;letter-spacing:.18em}
+.rs-amount span{font-size:clamp(44px,9svh,76px);white-space:nowrap;line-height:1.1}
+.rs-large .rs-amount span{font-size:clamp(20px,6.6vw,32px)}
+.rs-long .rs-total b{font-size:17px}
+.rs-ledger{min-width:0}
+.rs-ledger .rs-total{margin:0;gap:8px;align-items:center;flex-wrap:wrap;padding:9px 5px}
+.rs-transfer{position:relative;margin:10px auto;width:1px;height:20px;background:#b98c584d}
+.rs-transfer i{position:absolute;top:-4px;left:-3px;width:7px;height:7px;transform:rotate(45deg);background:var(--tier);opacity:0}
+.rs-deposit .rs-transfer i{animation:rs-deposit .84s ease-in-out both}
+.rs-card .rs-overall{margin-top:12px;display:flex;align-items:center;justify-content:center;gap:12px;font:600 11px/1.4 Body,sans-serif;letter-spacing:.12em;color:#baa68d}
+.rs-overall strong{font-size:16px;color:#ffe4b6}
+.rs-card .rs-hint{color:#b29c88}
+@keyframes rs-portrait-in{from{opacity:0;transform:translateY(12px) scale(.86)}70%{transform:scale(1.055)}to{opacity:1;transform:none}}
+@keyframes rs-deposit{0%{opacity:0;transform:translateY(-8px) rotate(45deg)}32%{opacity:1;box-shadow:0 0 15px 3px var(--tier)}100%{opacity:0;transform:translateY(28px) rotate(225deg)}}
+@media(max-height:680px){
+  .round-score .rs-card{padding:24px 18px 16px!important}
+  .rs-identity{margin:12px auto 6px}
+  .rs-portrait{width:84px;height:84px}
+  .rs-portrait:not([hidden])+.rs-medal{right:-12px;width:48px;height:48px}
+  .rs-card .rs-player{margin-top:11px;font-size:16px}
+  .rs-transfer{height:12px;margin:6px auto}
+  .rs-card .rs-hint,.rs-card .rs-overall{margin-top:8px!important}
+}
+@media(orientation:landscape) and (max-height:560px){
+  .round-score{background-image:linear-gradient(#130b0ac9,#060405ef),url('/ui/join/bg_wide.jpg')}
+  .round-score .rs-card{display:grid;width:min(100%,680px);grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px;align-items:center}
+  .rs-card .rs-ledger{grid-column:2;grid-row:1/6}
+  .rs-card :is(.rs-eyebrow,.rs-mode,.rs-identity,.rs-player,.rs-winner){grid-column:1}
+  .rs-card .rs-hint{grid-column:1/-1}
+  .rs-card .rs-mode{font-size:11px}
+  .rs-card .rs-amount{margin-top:0!important}
+  .rs-large .rs-amount span{font-size:clamp(18px,3.8vw,30px)}
+}
+.round-score.rs-calm,.round-score.rs-calm *,.round-score.rs-calm *::after{animation:none!important;transition:none!important}
