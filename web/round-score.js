@@ -16,6 +16,7 @@
   function show(sum,selfId){
     const rows=sum.rows||[];const i=rows.findIndex(r=>r.playerId===selfId);if(i<0)return;const me=rows[i];
     let place=1;for(const r of rows)if(r.earned>me.earned)place++;
+    window.FA_MODE_RULES?.dismiss();
     dismiss?.();
     const overall=1+rows.filter(r=>r.total>me.total).length;
     const calm=matchMedia('(prefers-reduced-motion: reduce)').matches||
@@ -36,7 +37,10 @@
       <div class="rs-transfer" aria-hidden="true"><i></i></div>
       <div class="rs-total"><small>${faT('ВСЕГО','TOTAL')}</small><b>${fmt(before)}</b></div>
       <p class="rs-overall">${faT('ОБЩЕЕ МЕСТО','OVERALL RANK')} <strong>${overall} / ${rows.length}</strong></p>
-      </div><p class="rs-hint">${faT('коснитесь, чтобы закрыть','tap to close')}</p></div><div class="rs-sparks"></div>`;
+      </div><button class="rs-close" type="button" data-native-button>
+        <span>${faT('Закрыть','Close')}</span>
+        <svg aria-hidden="true" viewBox="0 0 32 32"><circle cx="16" cy="16" r="13"/><circle class="rs-time" cx="16" cy="16" r="13" pathLength="1"/><path d="M12 12L20 20M20 12L12 20"/></svg>
+      </button></div><div class="rs-sparks"></div>`;
     o.querySelector('.rs-player').textContent=me.name||'';
     const portrait=o.querySelector('.rs-portrait');
     if(/^(dracula|ghost|plague_doctor|pumpkin|puppeteer|skeleton|voodoo|zombie)$/.test(me.characterId)){
@@ -48,7 +52,10 @@
     }
     o.classList.toggle('rs-large',earned>99999);
     o.classList.toggle('rs-long',me.total>999999);
+    const previous=document.activeElement;
     document.body.append(o);
+    const button=o.querySelector('.rs-close');
+    button.focus({preventScroll:true});
     const span=o.querySelector('.rs-amount span'),tot=o.querySelector('.rs-total b'),amount=o.querySelector('.rs-amount'),sparks=o.querySelector('.rs-sparks');
     const t0=performance.now();
     let frame,landed=false,lastPoints=-1,lastTotal=-1;
@@ -85,18 +92,19 @@
     const close=(instant=false)=>{
       cancelAnimationFrame(frame);
       clearTimeout(timeout);
-      document.removeEventListener('keydown',escape);
+      document.removeEventListener('keydown',escape,true);
+      if(o.contains(document.activeElement)&&previous?.isConnected)previous.focus({preventScroll:true});
       if(instant||calm)remove();
       else if(!o.classList.contains('out')){
         o.classList.add('out');
         setTimeout(remove,360);
       }
     };
-    const escape=e=>{if(e.key==='Escape')close();};
+    const escape=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();}};
     const timeout=setTimeout(()=>close(),9000);
     const replace=()=>close(true);
     dismiss=replace;
-    document.addEventListener('keydown',escape);
+    document.addEventListener('keydown',escape,true);
     o.addEventListener('click',()=>close(),{once:true});
   }
   function burst(host,count){
@@ -105,7 +113,7 @@
       p.style.setProperty('--s',(.6+Math.random()*.9).toFixed(2));p.style.animationDelay=(Math.random()*.08).toFixed(2)+'s';host.append(p);}
     setTimeout(()=>host.replaceChildren(),1600);
   }
-  window.FA_ROUND_SCORE={event(e){
+  window.FA_ROUND_SCORE={dismiss:()=>dismiss?.(),event(e){
     const p=e&&e.payload;const sum=p&&p.modeSummary;if(!sum||!sum.id||p.host||p.webGame)return;
     if(shownNow.has(sum.id)||seen().includes(sum.id))return;
     // a phone that joins later must not get an old round's results

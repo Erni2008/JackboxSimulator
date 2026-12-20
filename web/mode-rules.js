@@ -66,6 +66,9 @@
   window.FA_MODE_RULES={event(e){
     const p=e&&e.payload||{};if(p.host)return;
     let mode=START[e.type];if(!mode&&e.type==='WEB_GAME_OPENED'&&p.webGame==='broken-elevator')mode='cage';
-    if(!mode||(read()[mode]||0)>=TIMES)return;bump(mode);show(mode);
-  },show};
+    if(!mode)return false;
+    window.FA_ROUND_SCORE?.dismiss();
+    if((read()[mode]||0)<TIMES){bump(mode);show(mode);}
+    return true;
+  },show,dismiss:()=>dismiss?.()};
 })();

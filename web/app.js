@@ -46,7 +46,12 @@ try{credentials=JSON.parse(sessionStorage.getItem('finalanswer-session')||'null'
 // host plays from the streaming PC: the desktop game opens /#seat=<base64url json> with a seat it already joined
 {const m=/^#seat=([A-Za-z0-9_-]+)$/.exec(location.hash);if(m){try{const seat=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));if(seat.code&&seat.token)credentials={code:String(seat.code),token:String(seat.token),name:String(seat.name||'')};}catch{}history.replaceState(null,'',location.pathname);try{sessionStorage.setItem('finalanswer-session',JSON.stringify(credentials));}catch{}}}
 function id(){return Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(16)).join('');}
-function show(name){if(currentScreen===name)return;if(currentScreen==='lastcommand')lastCommand.suspend();if(currentScreen==='impostor')impostor.hide();if(currentScreen==='cursed')cursed.suspend();if(currentScreen==='cards')cards.suspend();if(currentScreen==='room')forgotten.suspend();if(currentScreen==='fsec')finalSecond.suspend();if(currentScreen==='rm')rareMinds.suspend();if(currentScreen==='tod')thinkOrDie.suspend();currentScreen=name;document.body.dataset.view=name;if(!['cursed','impostor','suspicion','final'].includes(name))renderControllerPresentation(null);document.body.dataset.controller=name==='cursed'?'cursed':'';screens.forEach(s=>$(s+'-screen').hidden=s!==name);window.scrollTo(0,0);}
+function show(name){
+  if(currentScreen===name)return;
+  // Overlays are attached to the body, outside the screens that show() hides.
+  window.FA_MODE_RULES?.dismiss();
+  if(name!=='waiting')window.FA_ROUND_SCORE?.dismiss();
+  if(currentScreen==='lastcommand')lastCommand.suspend();if(currentScreen==='impostor')impostor.hide();if(currentScreen==='cursed')cursed.suspend();if(currentScreen==='cards')cards.suspend();if(currentScreen==='room')forgotten.suspend();if(currentScreen==='fsec')finalSecond.suspend();if(currentScreen==='rm')rareMinds.suspend();if(currentScreen==='tod')thinkOrDie.suspend();currentScreen=name;document.body.dataset.view=name;if(!['cursed','impostor','suspicion','final'].includes(name))renderControllerPresentation(null);document.body.dataset.controller=name==='cursed'?'cursed':'';screens.forEach(s=>$(s+'-screen').hidden=s!==name);window.scrollTo(0,0);}
 function status(text,offline=false){$('connection').textContent=text;$('connection').classList.toggle('offline',offline);}
 function save(){try{if(credentials)sessionStorage.setItem('finalanswer-session',JSON.stringify(credentials));else sessionStorage.removeItem('finalanswer-session');}catch{status(faT('Хранилище недоступно — не закрывайте эту вкладку.', 'Storage unavailable — keep this tab open.'),true);}}
 function send(type,payload={},requestId=id()){if(ws?.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type,requestId,payload}));return requestId;}
@@ -74,7 +79,6 @@ function connect(){if(!credentials)return;reconnectAt=0;updateReconnect();stoppe
 function handle(event){const payload=event.payload||{};heartbeatWatch.acknowledge(event.requestId);
   systemBreach.event(event);
   if(event.type==='SYSTEM_BREACH_ACTION_REJECTED'){if(authenticated)send('SYNC');return;}
-  window.FA_ROUND_SCORE?.event(event);window.FA_MODE_RULES?.event(event);
   cursed.event(event);cards.event(event);forgotten.event(event);finalSecond.event(event);rareMinds.event(event);thinkOrDie.event(event);suspicion.event(event);impostor.event(event);finalVoting.event(event);
   if(event.type==='THINK_OR_DIE_REJECTED'){if(authenticated&&!['RATE_LIMITED','TOD_TOO_FAST'].includes(event.payload?.code))send('SYNC');return;}
   if(event.type==='RARE_MINDS_REJECTED'){if(authenticated&&event.payload?.code!=='RATE_LIMITED')send('SYNC');return;}
@@ -103,6 +107,7 @@ function handle(event){const payload=event.payload||{};heartbeatWatch.acknowledg
   }
   if(!payload.roomId)return;
   if(state&&payload.revision<state.revision)return;
+  const returningFromWeb=!!state?.webGame&&!payload.webGame;
   const previousMatch=state?.impostor?.sessionId;
   const oldPhase=state?.impostor?.phase;
   state=payload; if(payload.language==='ru'||payload.language==='en'){try{sessionStorage.setItem('finalanswer-lang',payload.language);localStorage.setItem('finalanswer-lang',payload.language);}catch{}}
@@ -120,7 +125,24 @@ function handle(event){const payload=event.payload||{};heartbeatWatch.acknowledg
   serverTime=state.serverTime;receivedAt=performance.now();
   if(pings.has(event.requestId)){serverTime+=Math.min(1000,(receivedAt-pings.get(event.requestId))/2);pings.delete(event.requestId);}
   if(event.type==='ANSWER_ACCEPTED'||state.hasSubmittedAnswer){pending=null;clearTimeout(pendingTimer);}
-  if(authenticated)render();
+  if(authenticated){
+    render();
+    // Only accepted snapshots may bring up a card. A previous summary can
+    // remain in every snapshot well into the next game.
+    if(currentScreen==='blackout'||currentScreen==='disconnected'||currentScreen==='join')return;
+    if(currentScreen==='question'&&state.phase==='ANSWERING'){
+      window.FA_MODE_RULES?.dismiss();
+      window.FA_ROUND_SCORE?.dismiss();
+      return;
+    }
+    if(state.phase==='STARTING'||state.intro)window.FA_ROUND_SCORE?.dismiss();
+    const starting=window.FA_MODE_RULES?.event(event);
+    const lobbyReturn=(event.type==='AUTHENTICATED'||returningFromWeb)&&
+      currentScreen==='waiting'&&state.phase==='LOBBY'&&!state.intro;
+    if(!starting&&(event.type==='MODE_SUMMARY'||lobbyReturn)){
+      window.FA_ROUND_SCORE?.event(event);
+    }
+  }
 }
 let soulsHud=null;
 function render(){
