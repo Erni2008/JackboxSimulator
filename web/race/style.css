@@ -213,3 +213,31 @@ body.intro-on #stage canvas{filter:saturate(.38) contrast(1.08) brightness(.92)}
   #drop.splash::after{content:"";position:absolute;inset:0;pointer-events:none;animation:drop-splash .55s ease-out both;background:radial-gradient(ellipse,#c8ffff99,#00bef7)}
   @keyframes drop-splash{from{opacity:.94}to{opacity:0}}
 }
+#skins #inspect-runner{color:#ffdc95;border-color:#c09455;background:#39261d}
+#cast{margin:auto;box-sizing:border-box;width:min(460px,94vw);max-width:94vw;height:min(730px,94dvh);max-height:94dvh;padding:14px 18px 18px;color:#ffe4ae;border:1px solid #967349;border-radius:16px;background:linear-gradient(155deg,#30202a,#100e16 60%,#21151b);box-shadow:0 20px 70px #000b;text-align:center;touch-action:pan-y}
+#cast[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto auto;gap:8px}
+#cast::backdrop{background:#05040ae8}
+#cast header,#cast footer{display:flex;align-items:center;gap:10px}
+#cast header{font:600 10px/1.3 system-ui;letter-spacing:.18em;color:#e3ba84;text-align:left}
+#cast output{margin-left:auto;font-variant-numeric:tabular-nums}
+#cast button{min-width:42px;min-height:42px;color:inherit;background:#291c22;border:1px solid #82583f;border-radius:50%;font:24px/1 system-ui;cursor:pointer}
+#cast button:focus-visible{outline:2px solid #ffd08a;outline-offset:2px}
+#cast .turntable{position:relative;min-height:0;display:flex;align-items:center;justify-content:space-between;isolation:isolate;background:radial-gradient(ellipse,#78513c70,#3d2c3b66 44%,transparent 70%)}
+#cast canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1;cursor:grab;touch-action:none}
+#cast canvas:active{cursor:grabbing}
+#cast [role=status]{pointer-events:none}
+#cast h2{margin:0;font:700 clamp(20px,4vmin,30px)/1.1 Georgia,serif;overflow-wrap:anywhere}
+#cast small{color:#c6a998;font-size:12px}
+#cast footer button{font:600 14px/1.2 system-ui;flex:1;border-radius:8px}
+#cast footer button:last-child{flex:2;background:linear-gradient(#8c382d,#521719);border-color:#d6a165}
+#cast button:disabled{opacity:.55}
+@media(orientation:landscape) and (max-height:530px){
+  #cast[open]{width:min(720px,94vw);grid-template-columns:52% 1fr;grid-template-rows:auto 1fr auto auto;align-items:center;gap:12px}
+  #cast .turntable{grid-column:1;grid-row:1/5;align-self:stretch}
+  #cast header{letter-spacing:.08em}
+  #cast footer{flex-wrap:wrap}
+  #cast footer button{min-width:72px}
+}
+#skins{flex-wrap:wrap;justify-content:center;max-width:100%}
+#roster img{max-width:100%;width:100%}
+#roster button{min-width:0}

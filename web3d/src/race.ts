@@ -1,3 +1,4 @@
+import {showroom} from './games/race/showroom';
 import {Dropper} from './games/race/dropper';
 import {RaceApp, CHARACTERS, NAMES, SKIN} from './games/race/race';
 import {TRIALS} from './games/race/course';
@@ -69,7 +70,9 @@ const go = async (ch: string) => {
 };
 if (q.get('net') || q.get('host')) online();
 else if (q.get('char') && CHARACTERS.includes(q.get('char')!)) go(q.get('char')!);
-else for (const c of CHARACTERS) {const b = document.createElement('button'); b.innerHTML = `<img src="portraits/${c}.png" alt=""><span>${NAMES[c]}</span>`; b.onclick = () => go(c); document.getElementById('roster')!.appendChild(b);}
+else for (const c of CHARACTERS) {const b = document.createElement('button'); b.innerHTML = `<img src="gallery/${SKIN}-${c}.webp" alt=""><span>${NAMES[c]}</span>`; const portrait=b.querySelector('img')!;
+  portrait.onerror=()=>{portrait.onerror=null;portrait.src='portraits/'+c+'.png';};
+  b.onclick = () => go(c); document.getElementById('roster')!.appendChild(b);}
 for (const b of document.querySelectorAll<HTMLButtonElement>('#maps button')) {b.classList.toggle('on', Number(b.dataset.map) === map); b.onclick = () => {map = Number(b.dataset.map);document.body.classList.toggle('drop-picked',map===5); document.querySelectorAll('#maps button').forEach(x => x.classList.toggle('on', x === b));};}
 // test a single lane: pick it like the map (or ?t=N in the address); the choice goes into the URL the race reads
 const LANES: [string, string][] = [['Мельница','Windmill'],['Мясорубка','Meat grinder'],['Верх-низ','High-low'],['Провалы','Gaps'],['Узкие балки','Narrow beams'],['Маятники','Pendulums'],['Плоты','Rafts'],['Обвал пола','Crumbling floor'],['Трясина','Quagmire'],['Тараны','Rams'],['Батуты','Trampolines'],['Люки','Trapdoors'],['Транспортёр','Conveyor'],['Огненный пол','Fire floor'],['Молоты','Hammers'],['Змейка','Zigzag'],['Скат с бочками','Barrel ramp'],['Дождь с неба','Sky rain'],['Лабиринт','Maze'],['Ложные стены','Fake walls'],['Порталы','Portals'],['Гигантские шестерни','Giant gears'],['Смертельные ворота','Deadly gates'],['Ветряной коридор','Wind corridor'],['Катящийся валун','Rolling boulder'],['Переворачивающаяся комната','Tilting room'],['Крюки','Hooks'],['Ложный мост','False bridge'],['Безумные вагонетки','Mad minecarts']];
@@ -87,3 +90,4 @@ const LANES: [string, string][] = [['Мельница','Windmill'],['Мясор�
 for (const b of document.querySelectorAll<HTMLButtonElement>('#skins button')) {b.classList.toggle('on', b.dataset.skin === SKIN); b.onclick = () => {try {localStorage.setItem('race-skin', b.dataset.skin!);} catch {} location.reload();};}
 
 document.body.classList.toggle('drop-picked',map===5);
+if(!pick.hidden)showroom(CHARACTERS,NAMES,SKIN,go);

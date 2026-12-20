@@ -1,3 +1,5 @@
+import {dressRunner} from './runner-art';
+import {ripple} from './scarves';
 import {t as lx} from './i18n';
 import {RaceIntro} from './intro';
 // Obstacle race in the browser: built for phones (Poco X3 Pro / iPhone) — instanced scenery, 512px textures, one shadow map
@@ -19,7 +21,7 @@ export const NAMES: Record<string, string> = {skeleton: lx('Скелет', 'Skel
 const ord = (n: number) => n + (n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th');
 const LIMIT = 150, COUNTDOWN = 3.5, STEP = 1 / 120;
 
-type Look = {root: THREE.Object3D; mixer: THREE.AnimationMixer; acts: Record<string, THREE.AnimationAction>; cur: string; tag: HTMLDivElement; squash: number; prevVy: number};
+type Look = {root: THREE.Object3D; mixer: THREE.AnimationMixer; acts: Record<string, THREE.AnimationAction>; cur: string; tag: HTMLDivElement; squash: number; wind:number; bank:number; prevVy: number};
 
 export class RaceApp {
   readonly renderer: THREE.WebGLRenderer; readonly scene = new THREE.Scene(); readonly camera = new THREE.PerspectiveCamera(55, 1, .3, 900);
@@ -192,7 +194,17 @@ export class RaceApp {
 
   private async addLook(r: Runner) {
     const g = await this.model(`chars/${SKIN}/${r.character}.glb`);
-    const root = SkeletonUtils.clone(g.scene); root.traverse(o => {const m = o as THREE.Mesh; if (m.isMesh) {m.castShadow = true; m.frustumCulled = false; const mm = m.material as THREE.MeshStandardMaterial; mm.side = THREE.DoubleSide; mm.envMapIntensity = 1.6; mm.roughness = .6; mm.emissive = new THREE.Color(1, 1, 1); mm.emissiveMap = mm.map; mm.emissiveIntensity = .15;}});
+    const root = SkeletonUtils.clone(g.scene);
+    // Retargeting changes the clips and skin weights. Isolate runner instances
+    // even if two seats share a cached GLB.
+    const clips=g.animations.map(clip=>clip.clone());
+    root.traverse(node=>{
+      const skin=node as THREE.SkinnedMesh;
+      if(!skin.isSkinnedMesh)return;
+      skin.geometry=skin.geometry.clone();
+      skin.material=(skin.material as THREE.MeshStandardMaterial).clone();
+    });
+    dressRunner(root,r.character,this.net?!r.bot&&!(r as any).remote:r===this.runners[0],clips);
     const blob = new THREE.Mesh(this.shadowDisc, new THREE.MeshBasicMaterial({
       map: this.shadowMap, color: 0x000000, transparent: true, opacity: .55, depthWrite: false
     }));
@@ -200,10 +212,10 @@ export class RaceApp {
     this.scene.add(blob);
     this.blobs.set(r, blob);
     this.scene.add(root); const mixer = new THREE.AnimationMixer(root); const acts: Record<string, THREE.AnimationAction> = {};
-    for (const clip of g.animations) {const a = mixer.clipAction(clip); acts[clip.name] = a; if (clip.name === 'jump' || clip.name === 'stun') {a.setLoop(clip.name === 'stun' ? THREE.LoopRepeat : THREE.LoopOnce, Infinity); a.clampWhenFinished = true;}}
+    for (const clip of clips) {const a = mixer.clipAction(clip); acts[clip.name] = a; if (clip.name === 'jump' || clip.name === 'stun') {a.setLoop(clip.name === 'stun' ? THREE.LoopRepeat : THREE.LoopOnce, Infinity); a.clampWhenFinished = true;}}
     acts.idle?.play();
     const tag = document.createElement('div'); tag.className = 'tag' + ((this.net ? !(r as any).remote : !r.bot) ? ' me' : ''); tag.textContent = r.name; this.hud.appendChild(tag);
-    this.looks.set(r, {root, mixer, acts, cur: 'idle', tag, squash: 0, prevVy: 0});
+    this.looks.set(r, {root, mixer, acts, cur: 'idle', tag, squash: 0, wind:0, bank:0, prevVy: 0});
   }
 
   private async decorate(progress: (f: number) => void) {
@@ -767,12 +779,17 @@ export class RaceApp {
       if (l.acts.run) l.acts.run.timeScale = Math.max(.6, hs / 5.5);
       if (r === this.me && r.ground && l.prevVy < -4) {this.snd.land(Math.min(1, -l.prevVy / 14)); if (l.prevVy < -11) this.shake = Math.max(this.shake, Math.min(.35, -l.prevVy * .02));}
       if (r === this.me && !r.ground && l.prevVy <= .5 && r.vy > 8) {if (r.vy > 12) this.snd.spring(); else this.snd.jump();}
-      if (r.ground && l.prevVy < -6) {l.squash = Math.min(.3, -l.prevVy * .022); this.puff(r.x, r.y, r.z, Math.min(1.4, -l.prevVy / 9));}
+      if (r.ground && l.prevVy < -6) {l.squash = Math.min(.085, -l.prevVy * .006); this.puff(r.x, r.y, r.z, Math.min(1.4, -l.prevVy / 9));}
       if (!r.ground && l.prevVy <= .5 && r.vy > 8) this.puff(r.x, r.y, r.z, .6); l.prevVy = r.vy; l.squash = Math.max(0, l.squash - dt * 2.2);
       const sy = 1 - l.squash, sxz = 1 / Math.sqrt(sy), ghost = r.character === 'ghost' ? .25 + Math.sin(c.time * 3 + r.slot) * .08 : 0;
       l.root.position.set(r.x, r.y + ghost, r.z); l.root.scale.set(sxz, sy, sxz); l.root.visible = !(r.safe > 0 && Math.sin(c.time * 30) > .2); // blinking = respawn grace
       const yaw = r.facing; let d = yaw - l.root.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); l.root.rotation.y += d * (direct && (r.ground || r.onProp) ? 1 : direct ? 1 - Math.exp(-65 * dt) : Math.min(1, dt * 22));
       l.mixer.update(dt);
+      const response=1-Math.exp(-dt*8);
+      l.wind+=(hs-l.wind)*response;
+      l.bank+=(THREE.MathUtils.clamp(d*1.6,-1,1)*Math.min(1,hs/5)-l.bank)*response;
+      l.root.rotation.z=-l.bank*.095;
+      ripple(l.root,c.time+r.slot*.41,l.wind,l.bank);
       this.updateShadow(r);
     }
     // camera: behind and above the player, framed wider in portrait

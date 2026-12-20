@@ -1,3 +1,5 @@
+import {dressRunner} from './runner-art';
+import {ripple} from './scarves';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {DropCourse,COUNT,END,POOL,TERMINAL,inPool,HEIGHT} from './drop-course';
@@ -216,6 +218,7 @@ export class Dropper {
       try{
       const model=await new GLTFLoader().loadAsync('chars/'+this.skin+'/'+character+'.glb');
       const body=model.scene;
+      dressRunner(body,character,!this.net?.spectator,model.animations);
       body.rotation.x=.82;body.position.z=-.62;body.position.y=-.55;
       body.scale.setScalar(1.28);
       body.visible=false;
@@ -378,7 +381,10 @@ export class Dropper {
     this.streaks.position.z=back-depth+(depth%19);
     for(const [id,body] of this.cast){
       body.visible=id===this.character;
-      if(body.visible)body.userData.mixer?.update(dt);
+      if(body.visible){
+        body.userData.mixer?.update(dt);
+        if(!this.reduced)ripple(body,time*.001,Math.min(9,c.speed*.4),banking);
+      }
     }
     this.keyLight.position.set(c.x*.5,c.y*-.5,4-depth);
     const g=c.gates[c.cleared];
