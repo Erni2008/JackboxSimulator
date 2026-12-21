@@ -28,7 +28,7 @@ const base=(process.env.BASE||'http://127.0.0.1:18458')+'/race/?lang=ru';
         const game=window.__race;
         document.getElementById('intro-skip').click();
         const hero=game.looks.get(game.me).root;
-        return [game.course.map,game.course.only,!!hero.getObjectByName('kneeL'),!!game.firelight];
+        return [game.course.map,game.course.only,!!hero.getObjectByName('kneeL') && !!hero.getObjectByName('Ribbed rind'),!!game.firelight];
       });
       assert.equal(result[0],map);
       assert(result[1]&&result[2]&&result[3],'Incomplete preview '+i);

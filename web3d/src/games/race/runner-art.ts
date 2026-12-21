@@ -1,3 +1,4 @@
+import {costume} from './costume';
 import {bakeOcclusion} from './occlusion';
 import {articulate} from './stride';
 import {scarf} from './scarves';
@@ -175,7 +176,8 @@ export function dressRunner(root: THREE.Object3D, character: string, close=false
     mat.needsUpdate = true;
   });
   for(const skin of skins){
-    fittings(root,skin,character);
+    if(character!=="pumpkin")fittings(root,skin,character);
+    costume(skin,character,close);
     articulate(root,skin,character,clips);
     if(close)skin.geometry=refine(skin.geometry);
   }

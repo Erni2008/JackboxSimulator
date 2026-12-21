@@ -113,7 +113,7 @@ const go = async (ch: string) => {
 };
 if (q.get('net') || q.get('host')) online();
 else if (q.get('char') && CHARACTERS.includes(q.get('char')!)) go(q.get('char')!);
-else for (const c of CHARACTERS) {const b = document.createElement('button'); b.innerHTML = `<img src="gallery/${SKIN}-${c}.webp" alt=""><span>${NAMES[c]}</span>`; const portrait=b.querySelector('img')!;
+else for (const c of CHARACTERS) {const b = document.createElement('button'); b.innerHTML = `<img src="gallery/${SKIN}-${c}.webp?v=cast3" alt=""><span>${NAMES[c]}</span>`; const portrait=b.querySelector('img')!;
   portrait.onerror=()=>{portrait.onerror=null;portrait.src='portraits/'+c+'.png';};
   b.onclick = () => go(c); document.getElementById('roster')!.appendChild(b);}
 for (const b of document.querySelectorAll<HTMLButtonElement>('#maps button')) {b.classList.toggle('on', Number(b.dataset.map) === map); b.setAttribute('aria-pressed',String(Number(b.dataset.map)===map)); b.onclick = () => {map = Number(b.dataset.map); document.body.classList.toggle("drop-picked",map===5); document.querySelectorAll('#maps button').forEach(x => {x.classList.toggle('on', x === b);x.setAttribute('aria-pressed',String(x===b));});};}

@@ -56,10 +56,6 @@ export function fittings(root:T.Object3D, skin:T.SkinnedMesh, name:string){
     cord(pts,width,c);
   }
   switch(name){
-    case 'plague_doctor':
-      setting(-.018,1.135,.069,0x102630);
-      for(let i=0;i<5;i++)stud(-.055-i*.045,1.36+i*.014,.011,gold);
-      break;
     case 'voodoo':
       setting(-.18,1.096,.097,0x8e1215,0x431517);
       setting(.197,1.002,.075,0x351e15);
@@ -68,20 +64,17 @@ export function fittings(root:T.Object3D, skin:T.SkinnedMesh, name:string){
       }
       for(let i=0;i<6;i++)seam(.076+.047*Math.sin(i*.62),1.16+i*.043,-1.2,1,black);
       break;
-    case 'pumpkin':
-      cord([new T.Vector3(-.171,1.31,.036),new T.Vector3(-.201,1.365,.037),new T.Vector3(-.218,1.414,.027)],.017,0x52321b);
-      line(10,i=>[-.266-.014*Math.sin(i*.55),1.08+i*.024],1,.005,0x391711);
-      for(let i=0;i<6;i++)seam(-.266-.014*Math.sin(i),1.08+i*.043,-1.05,1,0x542414);
-      break;
-    case 'ghost':
-      for(const [x,y] of [[-.055,1.235],[.074,1.205]])stud(x,y,.032,0xfff9df);
-      break;
     case 'zombie':
       stud(.36,1.093,.018,0x301b10);
       stud(.355,1.103,.009,0xffedbd);
       for(let i=0;i<5;i++)seam(-.155+i*.043,1.329+i*.012,-.12,1,black);
       break;
     case 'skeleton':
+      for(let j=-3;j<=3;j++){
+        const x=-.047+.036*j,y=1.077+.004*j+.002*j*j;
+        const p=point(x,y);
+        if(p)add(new T.SphereGeometry(1,8,6).scale(.016,.022,.014),p,0xe3c699);
+      }
       line(9,i=>[-.185+.0115*i+.01*(i%2),1.466-.0185*i],1,.004,0x38211a);
       for(let i=0;i<5;i++)seam(-.185+.023*i,1.466-.037*i,-.56+(i%2)*.9,1,0x56402c);
       break;
@@ -94,11 +87,10 @@ export function fittings(root:T.Object3D, skin:T.SkinnedMesh, name:string){
       for(let i=0;i<5;i++)stud(-.134+i*.053,1.396-i*.008,.009,gold);
   }
   // Rear details remain visible from the chase camera.
-  if(['pumpkin','voodoo','zombie','puppeteer'].includes(name)){
+  if(['voodoo','zombie','puppeteer'].includes(name)){
     line(12,i=>[.055+.017*Math.sin(i*.38),.99+i*.032],-1,.006,0x392020);
     for(let i=0;i<8;i++)seam(.055+.017*Math.sin(i*.6),.99+i*.05,1.12+(i%2)*.31,-1,black);
-  }else if(name==='plague_doctor'){
-    setting(0,1.31,.046,ruby,brass,-1);
+
   }
   function attach(target:T.Bone){
     if(!parts.length)return;
@@ -108,18 +100,13 @@ export function fittings(root:T.Object3D, skin:T.SkinnedMesh, name:string){
   }
   attach(bone);
   const spine=skin.skeleton.bones.find(b=>b.name==='spine');
-  if(!spine || !['plague_doctor','dracula','pumpkin','puppeteer'].includes(name))return;
+  if(!spine || !['plague_doctor','puppeteer'].includes(name))return;
   local=spine.matrixWorld.clone().invert();
-  if(name==='pumpkin'){
-    for(let i=0;i<4;i++)seam(-.012,.46+i*.058,1.15,-1,0x512917);
-    line(11,i=>[-.012,.43+i*.022],-1,.006,black);
-  }else{
-    const width=name==='puppeteer'?.127:.167;
-    for(const depth of [.087,.139]){
-      line(15,i=>[width*(i-7)/7,.678+depth*((i-7)**2/49-1)],-1,.007,brass);
-    }
-    for(const x of [-width,width])stud(x,.678,.022,gold,-1);
-    setting(0,.543,.039,name==='plague_doctor'?0x0d6258:ruby,gold,-1);
+  const width=name==='puppeteer'?.127:.167;
+  for(const depth of [.087,.139]){
+    line(15,i=>[width*(i-7)/7,.678+depth*((i-7)**2/49-1)],-1,.007,brass);
   }
+  for(const x of [-width,width])stud(x,.678,.022,gold,-1);
+  setting(0,.543,.039,name==='plague_doctor'?0x0d6258:ruby,gold,-1);
   attach(spine);
 }
