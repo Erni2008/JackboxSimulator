@@ -1,7 +1,7 @@
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const assert=require('node:assert/strict');
 (async()=>{
- const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,args:['--mute-audio']});
+ const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,args:['--mute-audio','--enable-gpu','--use-angle=metal']});
  try{
   const p=await browser.newPage({hasTouch:true});
   p.setDefaultTimeout(3000);
@@ -9,6 +9,7 @@ const assert=require('node:assert/strict');
   p.on('pageerror',e=>errors.push(e.message));
   await p.addInitScript(()=>{Math.random=()=>.999});
   await p.goto((process.env.BASE||'http://127.0.0.1:18458')+'/crocodile/');
+  await p.waitForSelector("#game.real canvas",{timeout:10000});
   const teeth=p.locator('#teeth button');
   for(const [width,height] of [[1280,800],[844,390],[320,568],[390,844]]){
    await p.setViewportSize({width,height});
@@ -45,6 +46,14 @@ const assert=require('node:assert/strict');
   await p.tap('#choices button:first-child');
   await p.waitForSelector("#result",{state:"hidden"});
   assert.match(await p.innerText('#record'),/7/);
+  await p.evaluate(()=>{
+    const gl=document.querySelector('#game canvas').getContext('webgl2');
+    window.lose=gl.getExtension('WEBGL_lose_context');
+    window.lose.loseContext();
+  });
+  await p.waitForSelector('#game:not(.real) svg');
+  await p.evaluate(()=>window.lose.restoreContext());
+  await p.waitForSelector('#game.real canvas');
   assert.deepEqual(errors,[]);
   console.log('PASS layouts, touch, solo win, multiplayer bite, restart');
  }finally{await browser.close()}

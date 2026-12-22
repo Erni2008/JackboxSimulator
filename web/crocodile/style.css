@@ -64,3 +64,12 @@ button{padding:8px;font-size:12px}a{font-size:10px}#meter{display:none}
 #teeth button:disabled:after{content:'✓';position:absolute;inset:30% 0 auto;color:white;font-size:5cqw;text-shadow:0 1px 5px #196025;animation:clear .55s both}
 @keyframes clear{from{transform:translateY(0)}to{opacity:0;transform:translateY(-85%)}}
 @media(prefers-reduced-motion:reduce){#teeth button:disabled:after{display:none}}
+#game canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.real svg,.real #teeth button:before{display:none}
+.real #teeth button{width:12%;height:12%}
+.real #teeth button:enabled:hover{background:radial-gradient(#ffe97e55,transparent 70%)}
+body{background:radial-gradient(ellipse at 50% 43%,#416752 0%,#123b35 31%,#071e21 64%,#030f12)}
+#jungle i{filter:blur(5px);opacity:.28}
+h1{color:#f3dda2;letter-spacing:.035em;text-shadow:0 2px #a5793e,0 5px 16px #001919}
+.real canvas{filter:drop-shadow(0 16px 16px #0009)}
+.real #burst{top:8%;color:#ffe2ab}

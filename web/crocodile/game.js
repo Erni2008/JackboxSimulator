@@ -28,7 +28,7 @@ function start(){
   $('burst').textContent='';
   $('round').textContent=round;
   $('options').textContent='Игроки · '+players+' ▾';
-  $('guide').textContent=players===1?'Нажимай на зубы. Один из них захлопнет пасть!':'Нажимайте по очереди. Кого укусят, тот проиграл!';
+  $('guide').textContent=players===1?'Нажимай на нижние зубы. Один из них захлопнет пасть!':'Нажимайте на нижние зубы по очереди. Кого укусят, тот проиграл!';
   for(const tooth of teeth)tooth.disabled=false;
   for(const id of ['reset','options'])$(id).disabled=false;
   update();
@@ -101,3 +101,4 @@ for(let i=0;i<60;i++){
   $('jungle').append(el);
 }
 start();
+import('./model.js').then(({mount})=>mount($('game'),teeth)).catch(e=>console.warn('2D fallback',e));
