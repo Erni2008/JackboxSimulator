@@ -90,4 +90,4 @@ $('game').onpointermove=e=>{
   $('game').style.setProperty('--y',((e.clientY-box.top)/box.height-.5)*15+'px');
 };
 start();
-import('./model.js?v=case1').then(({mount})=>mount($('game'),teeth)).catch(e=>console.warn('2D fallback',e));
+import('./model.js?v=trap2').then(({mount})=>mount($('game'),teeth)).catch(e=>console.warn('2D fallback',e));
