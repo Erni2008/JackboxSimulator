@@ -10,84 +10,271 @@ const teeth=positions.map(([x,y],i)=>{
   if(i) $('meter').append(document.createElement('i'));
   return tooth;
 });
-let players=1,round=1,safe=0,trap,locked=false,record=0,starter=0;
+const characters=['skeleton','dracula','pumpkin','ghost','plague_doctor','voodoo','puppeteer','zombie'];
+const portrait=seat=>'/portraits/'+seat.characterId+'.webp';
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+let model,api,connection,state,network=false,busy=false,match='',lastMove=0,offset=0;
+let players=1,round=1,seats=[],alive=[],turn=0,used=[],trap,record=0;
 try{record=Number(localStorage.getItem('fa-croc-best'))||0}catch{}
-const current=()=>1+(starter+safe)%players;
-function update(){
-  $('turn').textContent=players===1?(safe?'Следующий зуб':'Выбери зуб'):'Ход · Игрок '+current();
-  $('record').textContent=players===1?'РЕКОРД '+record:'ИГРОКОВ '+players;
-  $('left').textContent='Безопасно · '+safe+'/'+(teeth.length-1);
-  [...$('meter').children].forEach((el,i)=>el.classList.toggle('done',i<safe));
+function lock(value){
+  $('teeth').inert=value;
+  $('reset').disabled=$('options').disabled=$('host').disabled=value&&!network;
 }
-function start(){
-  trap=Math.floor(Math.random()*teeth.length);
-  locked=false;
-  $("teeth").inert=false;
-  safe=0;
-  $('game').classList.remove('bite');
+function board(pressed,n){
+  $('round').textContent=n;
+  $('left').textContent='Безопасно · '+pressed.length+'/7';
+  [...$('meter').children].forEach((el,i)=>el.classList.toggle('done',i<pressed.length));
+  teeth.forEach((tooth,i)=>tooth.disabled=pressed.includes(i));
+}
+function showSeat(seat,label){
+  const icon=new Image(),name=document.createElement('span');
+  icon.src=portrait(seat);icon.alt='';
+  name.textContent=label;
+  $('turn').replaceChildren(icon,name);
+  model?.prepare(seat.characterId);
+}
+function idle(){
+  $('game').classList.remove('reach','bite');
   $('burst').textContent='';
-  $('round').textContent=round;
-  $('options').textContent='Игроки · '+players+' ▾';
-  $('guide').textContent=players===1?'Выбирай нижние зубы. Один из них захлопнет пасть.':'По очереди выбирайте нижние зубы. Укус — проигрыш.';
-  for(const tooth of teeth)tooth.disabled=false;
-  for(const id of ['reset','options'])$(id).disabled=false;
-  update();
+  $('fallen').hidden=true;
 }
-function press(i){
-  if(locked||teeth[i].disabled)return;
+function localTurn(){
+  idle();board(used,round);
+  $('record').textContent=players===1?'РЕКОРД '+record:'В ИГРЕ '+alive.length;
+  $('guide').textContent=players===1?'Выбери семь безопасных нижних зубов. Один из восьми захлопнет пасть.':'Выбирайте нижние зубы по очереди. Укус — выбывание. Победит последний выживший.';
+  showSeat(alive[turn],players===1?'Выбери зуб':alive[turn].name);
+  busy=false;lock(false);
+}
+function newRound(){
+  used=[];trap=Math.floor(Math.random()*8);
+  localTurn();
+}
+function local(n){
+  players=n;round=1;turn=0;
+  seats=Array.from({length:n},(_,i)=>({id:i,name:'Игрок '+(i+1),characterId:characters[i]}));
+  alive=seats.slice();
+  $('options').textContent='Игроки · '+n+' ▾';
+  newRound();
+}
+async function animate(actor,i,bite,before,n,automatic=false){
+  busy=true;lock(true);idle();board(before,n);
+  showSeat(actor,actor.name);
+  $('game').classList.add('reach');
+  $('guide').textContent=(automatic?'Время вышло. Автоход · ':'')+actor.name+' нажимает зуб № '+(i+1);
+  $('hand').style.left=teeth[i].style.left;$('hand').style.top=teeth[i].style.top;
+  model?.reach(i,actor.characterId);
+  await wait(495);
   teeth[i].disabled=true;
-  const bitten=i===trap;
-  if(!bitten){
-    safe++;
-    if(players===1&&safe>record){
-      record=safe;
+  if(!bite){
+    board([...before,i],n);
+    await wait(625);
+    return;
+  }
+  await wait(130);
+  $('game').classList.add('bite');
+  $('burst').textContent='УКУС';
+  await wait(575);
+  const fallen=$('fallen'),img=fallen.querySelector('img');
+  img.src=portrait(actor);
+  img.hidden=$('game').classList.contains('real')&&!!model?.loaded(actor.characterId);
+  fallen.querySelector('span').textContent=actor.name+' · ВЫБЫВАЕТ';
+  fallen.hidden=false;
+  await wait(1450);
+  fallen.hidden=true;
+}
+function result(title,detail,lost){
+  $('result').classList.toggle('lost',lost);
+  $('outcome').textContent='РАУНД '+$('round').textContent;
+  $('title').textContent=title;
+  $('detail').textContent=detail;
+  $('turn').textContent='Матч завершён';
+  if(!$('result').open)$('result').showModal();
+}
+async function press(i){
+  if(busy||teeth[i].disabled||$('teeth').inert)return;
+  if(network){
+    const game=state.croc;
+    if(!game||state.selfId!==game.turn)return;
+    lock(true);
+    connection.send('CROC_PRESS',{sessionId:state.webGameId,seq:String(game.seq),tooth:String(i)});
+    return;
+  }
+  const actor=alive[turn],bite=i===trap;
+  await animate(actor,i,bite,used,round);
+  if(!bite){
+    used.push(i);
+    if(players===1&&used.length>record){
+      record=used.length;
       try{localStorage.setItem('fa-croc-best',String(record))}catch{}
     }
-    update();
-    if(safe<teeth.length-1||players>1)return;
+    if(players===1&&used.length===7)return result('Идеальная серия','Все семь безопасных зубов найдены. Ловушка — № '+(trap+1)+'.',false);
+    turn=(turn+1)%alive.length;
+    localTurn();return;
   }
-  locked=true;
-  $('reset').disabled=$('options').disabled=true;
-  $('teeth').inert=true;
-  $('game').classList.toggle('bite',bitten);
-  $('burst').textContent=bitten?'УКУС':'ЧИСТО';
-  $('turn').textContent='Раунд завершён';
-  $('result').classList.toggle('lost',bitten);
-  $('outcome').textContent='РАУНД '+round;
-  $('title').textContent=!bitten?'Идеальная серия':players===1?'Укус':'Попался игрок '+current()+'!';
-  $('detail').textContent='Безопасных нажатий — '+safe+'. Опасный зуб — № '+(trap+1)+' слева.';
-  setTimeout(()=>$('result').showModal(),850);
+  if(players===1)return result('Укус','Безопасных нажатий — '+used.length+'. Опасный зуб — № '+(trap+1)+' слева.',true);
+  alive.splice(turn,1);turn%=alive.length;
+  if(alive.length===1)return result('Победитель · '+alive[0].name,actor.name+' выбывает. Зуб № '+(i+1)+' закрыл пасть.',true);
+  round++;newRound();
 }
 $('result').oncancel=e=>e.preventDefault();
 $('again').onclick=()=>{
   $('result').close();
-  starter=(starter+1)%players;
-  round++;
-  start();
+  if(network){connection.send('CLOSE_WEB_GAME',{});return}
+  local(players);
 };
 $('change').onclick=$('options').onclick=()=>$('settings').showModal();
 for(let n=1;n<=6;n++){
   const button=document.createElement('button');
-  button.textContent=n;
-  button.value=n;
-  $('choices').append(button);
+  button.textContent=n;button.value=n;$('choices').append(button);
 }
 $('settings').onclose=()=>{
   const count=Number($('settings').returnValue);
   $('settings').returnValue='';
-  if(count>=1&&count<=6){
-    $('result').close();
-    players=count;
-    round=1;
-    starter=0;
-    start();
-  }
+  if(count>=1&&count<=6){$('result').close();local(count)}
 };
-$('reset').onclick=start;
+$('reset').onclick=()=>local(players);
 $('game').onpointermove=e=>{
+  if($('game').classList.contains('real'))return;
   const box=$('game').getBoundingClientRect();
   $('game').style.setProperty('--x',((e.clientX-box.left)/box.width-.5)*24+'px');
   $('game').style.setProperty('--y',((e.clientY-box.top)/box.height-.5)*15+'px');
 };
-start();
-import('./model.js?v=trap2').then(({mount})=>mount($('game'),teeth)).catch(e=>console.warn('2D fallback',e));
+
+// Network clients only request a tooth. The server owns the trap, turn and elimination order.
+const params=new URLSearchParams(location.search);
+const screenPage=params.has('screen');
+const hostPage=params.has('host')||screenPage;
+const hostKey='croc-host';
+function back(){
+  connection?.dispose();
+  if(hostPage)sessionStorage.removeItem(hostKey);
+  location.replace(hostPage?'./':'/');
+}
+function lobby(s){
+  $('result').close();idle();match='';lastMove=0;
+  if(!hostPage)return back();
+  $('code').textContent=s.code;
+  $('play').textContent='Начать матч';
+  const online=s.players.filter(p=>p.connectionStatus==='ONLINE');
+  $('roster').replaceChildren(...online.map(p=>{
+    const item=document.createElement('span');item.textContent=p.name;return item;
+  }));
+  $('play').disabled=online.length<2;
+  if(!$('lobby').open)$('lobby').showModal();
+}
+function clock(){
+  const g=state?.croc;
+  if(!g||busy||g.alive.length<2||!connection?.ready)return;
+  const now=Date.now()+offset;
+  $('record').textContent='ХОД '+Math.max(0,Math.ceil((g.deadline-now)/1000))+' с';
+  lock(g.turn!==state.selfId||now<g.ready||now>=g.deadline);
+}
+async function sync(){
+  if(busy||!state)return;
+  const g=state.croc;
+  if(!g)return lobby(state);
+  $('lobby').close();
+  const seat=id=>g.seats.find(p=>p.id===id);
+  if(match!==state.webGameId){
+    match=state.webGameId;lastMove=0;
+    $('reset').hidden=!hostPage;$('reset').textContent='В лобби';
+    $('again').hidden=!hostPage;$('again').textContent='В лобби';
+    $('change').hidden=true;
+  }
+  if(g.seq>lastMove){
+    lastMove=g.seq;
+    const m=g.move;
+    if(state.serverTime-m.at<(m.bite?2650:1100)){
+      await animate(seat(m.actor),m.tooth,m.bite,m.before,m.round,m.automatic);
+      busy=false;return sync();
+    }
+  }
+  if(g.alive.length===1){
+    lock(true);board(g.move.before,g.round);
+    return result('Победитель · '+seat(g.turn).name,seat(g.move.actor).name+' выбывает. '+(hostPage?'Победа приносит '+g.points[g.turn]+' очков.':g.points[state.selfId]?'Ваш результат +'+g.points[state.selfId]:'Матч завершён.'),true);
+  }
+  idle();board(g.used,g.round);
+  showSeat(seat(g.turn),state.selfId===g.turn?'Ваш ход':seat(g.turn).name);
+  $('guide').textContent='В игре '+g.alive.length+' из '+g.seats.length+' · '+(state.host?'Ход с телефона':!g.alive.includes(state.selfId)?'Вы наблюдаете':state.selfId===g.turn?'Выберите нижний зуб':'Дождитесь своего хода');
+  clock();
+}
+function connect(cred){
+  network=true;lock(true);
+  $('options').hidden=$('host').hidden=$('reset').hidden=true;
+  $('reset').onclick=()=>connection.send('CLOSE_WEB_GAME',{});
+  $('play').onclick=()=>connection.send('OPEN_WEB_GAME',{game:'crocodile',sessionId:state.lobbyId});
+  $('cancel').onclick=async()=>{
+    try{await api.formPost('/rooms/'+cred.code+'/leave',{token:cred.token})}finally{back()}
+  };
+  $('lobby').oncancel=e=>e.preventDefault();
+  connection=new api.RoomConnection(cred);
+  connection.onstate=s=>{state=s;offset=s.serverTime-Date.now();sync()};
+  connection.onerror=code=>{
+    if(['ROOM_NOT_FOUND','SESSION_ENDED','INVALID_TOKEN','HOST_CLOSED_ROOM'].includes(code))return back();
+    $('guide').textContent=code;
+    connection.send('SYNC',{});
+  };
+  connection.onstatus=status=>{
+    if(!connection.ready){lock(true);$('turn').textContent=status;$('play').disabled=true}
+  };
+  connection.connect();setInterval(clock,200);
+}
+$('host').onclick=async()=>{
+  $('host').disabled=true;
+  try{
+    const s=await api.formPost('/rooms',{name:'Крокодил',maxPlayers:'8'});
+    sessionStorage.setItem(hostKey,JSON.stringify({code:s.code,token:s.hostSession||s.token}));
+    location.assign('?host=1');
+  }catch{
+    $('guide').textContent='Для комнаты откройте игру через сервер FINAL ANSWER.';
+    $('host').disabled=false;
+  }
+};
+lock(true);
+try{
+  api=await import('./model.js?v=match1');
+  model=api.mount($('game'),teeth);
+}catch(e){console.warn('2D fallback',e)}
+// The desktop app owns the host socket. Use its private screen endpoint instead.
+function monitor(){
+  const code=params.get('room');
+  const key='croc-screen-'+code;
+  const token=new URLSearchParams(location.hash.slice(1)).get('token')||sessionStorage.getItem(key);
+  history.replaceState(null,'',location.pathname+location.search);
+  if(!token)return back();
+  sessionStorage.setItem(key,token);
+  network=true;lock(true);
+  $('options').hidden=$('host').hidden=$('reset').hidden=true;
+  $('cancel').textContent='Закрыть экран';
+  $('cancel').onclick=()=>{sessionStorage.removeItem(key);window.close();location.replace('./')};
+  $('lobby').oncancel=e=>e.preventDefault();
+  let pending='',stopped=false;
+  function request(action){pending=action;$('play').disabled=true}
+  connection={ready:true,send:()=>request('close')};
+  $('play').onclick=()=>request('start');
+  $('reset').onclick=()=>request('close');
+  async function poll(){
+    const action=pending;
+    pending='';
+    try{
+      const response=await fetch('/rooms/'+encodeURIComponent(code)+'/crocodile',{
+        method:'POST',headers:{'X-Host-Token':token},
+        body:new URLSearchParams({action,session:action==='start'?state?.lobbyId||'':state?.webGameId||''})
+      });
+      if(response.status===403||response.status===404){
+        stopped=true;$('lobby').close();$('turn').textContent='Комната закрыта';return;
+      }
+      if(!response.ok)throw new Error('Нет связи с комнатой');
+      const s=await response.json();
+      state=s;offset=s.serverTime-Date.now();
+      if(!s.croc||s.webGameId!==match||s.croc.seq!==lastMove)sync();
+    }catch(e){$('turn').textContent='Переподключение…'}
+    if(!stopped)setTimeout(poll,560);
+  }
+  poll();setInterval(clock,200);
+}
+if(screenPage)monitor();
+else if(hostPage||params.has('net')){
+  const cred=JSON.parse(sessionStorage.getItem(hostPage?hostKey:'finalanswer-session')||'null');
+  if(cred&&api)connect(cred);else back();
+}else local(1);

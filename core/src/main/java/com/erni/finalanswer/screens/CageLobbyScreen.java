@@ -149,6 +149,14 @@ public final class CageLobbyScreen extends ScreenAdapter {
         // CURSED RACE: 3D obstacle race on every phone; the host's big screen follows the leader in the browser
         // one entry like every other mode: the server picks the map (4 worlds) and the survival format at random
         modes.add(new Mode(Localization.tr("ПРОКЛЯТЫЙ ЗАБЕГ", "CURSED RUN"),Localization.tr("2–8 игроков · случайная карта и формат выживания · призраки ищут Искру жизни", "2–8 players · random map and survival format · ghosts hunt the Life Spark"),null,()->{var rt=game.getRealtime();if(rt!=null&&rt.connected())rt.send("OPEN_WEB_GAME",java.util.Map.of("game","race"));var room=game.getActiveRoom();String base=game.getHosting().apiUrl().replaceAll("/+$","");if(room!=null)game.getWebView().open(base+"/race/?host=1&lang="+game.getTexts().getLanguage()+"&room="+room.code()+"#token="+room.token());}));
+        modes.add(new Mode(Localization.tr("КРОКОДИЛ","CROCODILE"),
+            Localization.tr("2–8 игроков · нажимайте зубы по очереди до последнего выжившего",
+                "2–8 players · take turns pressing teeth until one player survives"),null,()->{
+                var room=game.getActiveRoom();
+                if(room==null||!room.host())return;
+                String base=game.getHosting().apiUrl().replaceAll("/+$","");
+                game.getWebView().open(base+"/crocodile/?screen=1&room="+room.code()+"#token="+room.token());
+            }));
         modes.add(new Mode(Localization.tr("ДРОППЕР · БЕЗДНА","DROPPER · THE ABYSS"),
             Localization.tr("1–8 игроков · пролетите через 12 ворот за 90 секунд","1–8 players · dive through 12 gates in 90 seconds"),null,()->{
                 var rt=game.getRealtime();

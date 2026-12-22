@@ -177,7 +177,16 @@ public final class RoomService {
             if(r.equals("OK")){System.out.println("[race] spark revive "+member.name);raceRelay(room,true);}
             peer.send(Protocol.event("RACE_SPARK_RESULT",message.requestId(),Map.of("result",r)));return;
         }
-        if(message.type().equals("CLOSE_WEB_GAME")){requireHost(member);if(!room.webGameId.isEmpty()){room.webGame="";room.webGameId="";room.race.clear();room.raceSession=null;room.lobbyId=UUID.randomUUID().toString();broadcast(room,"WEB_GAME_CLOSED");}reply(peer,room,member,message);return;}
+        if(message.type().equals("CROC_PRESS")){
+            if(room.croc==null||!room.webGameId.equals(Protocol.string(data,"sessionId")))
+                throw new Failure(409,"STALE_CROC_MATCH");
+            int seq=integer(Protocol.string(data,"seq"),0,64,"INVALID_CROC_MOVE");
+            int tooth=integer(Protocol.string(data,"tooth"),0,7,"INVALID_CROC_MOVE");
+            room.croc.press(member.id,seq,tooth,now());
+            crocodileMoved(room);reply(peer,room,member,message);return;
+        }
+        if(message.type().equals("CLOSE_WEB_GAME")){requireHost(member);if(room.croc!=null)closeCroc(room);else if(!room.webGameId.isEmpty()){room.webGame="";room.webGameId="";room.race.clear();room.raceSession=null;room.lobbyId=UUID.randomUUID().toString();broadcast(room,"WEB_GAME_CLOSED");}reply(peer,room,member,message);return;}
+        if(room.croc!=null)throw new Failure(409,"CROC_IN_PROGRESS");
         if(message.type().equals("SOULS_REVIVE")){
             if(member.host||member.left)throw new Failure(403,"NOT_A_PLAYER");
             if(member.alive||member.revivalPending)throw new Failure(409,"NOT_A_GHOST");
@@ -191,6 +200,10 @@ public final class RoomService {
         if(message.type().equals("PRESSURE_START")||message.type().equals("PRESSURE_ACTION")){pressureCommand(room,member,peer,message);return;}
         if(message.type().equals("OPEN_WEB_GAME")){
             requireHost(member);String id=Protocol.string(data,"game");
+            if(id.equals("crocodile")){
+                openCroc(room,Protocol.string(data,"sessionId"));
+                reply(peer,room,member,message);return;
+            }
             if(!Set.of("broken-elevator","race").contains(id))throw new Failure(400,"INVALID_WEB_GAME");
             if(id.equals("race")){
                 int map=data.has("map")?data.get("map").getAsInt():1+random.nextInt(4);if(map<1||map>5)throw new Failure(400,"INVALID_RACE_MAP");
@@ -1093,6 +1106,45 @@ public final class RoomService {
         v.put("phase",sh.phase().name());v.put("round",sh.round());v.put("rounds",sh.kinds.size());v.put("kind",sh.kind());v.put("kinds",sh.kinds);v.put("phaseStart",sh.phaseStart());v.put("phaseEnd",sh.phaseEnd()==Long.MAX_VALUE?-1:sh.phaseEnd());
         v.put("roundLimit",sh.roundLimit());v.put("startM",com.erni.finalanswer.gameplay.elevator.CageShift.START_M);v.put("difficulty",sh.difficulty.name()); return v; }
     /** read-only feed for the host's HELL CAGE screen (HTTP poll with the host token; never touches the host's socket) */
+    private void crocodileMoved(Room room){
+        var points=room.croc.results();
+        if(!points.isEmpty())award(room,points);
+        broadcast(room,"ROOM_UPDATED");
+    }
+    private void closeCroc(Room room){
+        var points=room.croc.results();
+        room.croc=null;room.webGame="";room.webGameId="";room.lobbyId=UUID.randomUUID().toString();
+        broadcast(room,"WEB_GAME_CLOSED");
+        if(!points.isEmpty())publishSummary(room,points,"CROCODILE");
+    }
+    private void openCroc(Room room,String lobby){
+        if(!room.webGame.isEmpty()||room.game!=null||room.impostor!=null||room.cursed!=null||
+           room.lastCommand!=null||room.cards!=null||room.forgotten!=null||room.finalSecond!=null||
+           room.rareMinds!=null||room.thinkOrDie!=null||room.breach!=null||!room.lobbyId.equals(lobby))
+            throw new Failure(409,"STALE_CROC_MATCH");
+        var seats=room.members.values().stream().filter(m->m.peer!=null&&!m.left)
+            .map(m->new CrocodileMatch.Seat(m.id,m.name,m.characterId)).toList();
+        room.croc=new CrocodileMatch(seats,random,now());
+        room.webGame="crocodile";room.webGameId=UUID.randomUUID().toString();
+        broadcast(room,"WEB_GAME_OPENED");
+    }
+    /** The native host retains its WebSocket. The embedded screen never replaces it. */
+    public synchronized String crocodileScreen(String code,String token,String action,String session){
+        Room room=find(code);
+        if(!same(room.host.token,token))throw new Failure(403,"NOT_HOST");
+        if("start".equals(action))openCroc(room,session);
+        else if("close".equals(action)){
+            if(room.croc==null||!room.webGameId.equals(session))throw new Failure(409,"STALE_CROC_MATCH");
+            closeCroc(room);
+        }else if(!action.isEmpty())throw new Failure(400,"INVALID_CROC_MOVE");
+        Map<String,Object> screen=new LinkedHashMap<>();
+        screen.put("code",room.code);screen.put("host",true);screen.put("serverTime",now());
+        screen.put("lobbyId",room.lobbyId);screen.put("webGameId",room.webGameId);
+        if(room.croc!=null)screen.put("croc",room.croc.view());
+        else screen.put("players",room.members.values().stream().filter(m->m.peer!=null&&!m.left)
+            .map(m->Map.of("name",m.name,"connectionStatus","ONLINE")).toList());
+        return json(screen);
+    }
     /** Host big screen (browser) watches the race over HTTP polling, so it never steals the desktop host's socket. */
     public synchronized String raceView(String code,String token,boolean close){
         Room room=find(code); if(!same(room.host.token,token))throw new Failure(403,"NOT_HOST");
@@ -1195,6 +1247,7 @@ public final class RoomService {
     }
     private static final long RACE_AUTO_END_MS=18_000;
     private void tickRoom(Room room) {
+        if(room.croc!=null&&room.croc.tick(now()))crocodileMoved(room);
         if(room.breach!=null&&tickBreach(room))broadcast(room,"SYSTEM_BREACH_STATE");
         // nobody is ever stuck on a finished SYSTEM BREACH: if the host never ends it, the room returns to the lobby
         if(room.breach!=null&&room.breach.phase()==SystemBreachPhase.FINISHED){if(room.breachFinishedAt==0)room.breachFinishedAt=now();else if(now()-room.breachFinishedAt>=BREACH_AUTO_END_MS)endBreach(room);}
@@ -1317,6 +1370,7 @@ public final class RoomService {
         value.put("canStart",game==null && room.impostor==null && room.cursed==null && room.lastCommand==null&&room.cards==null&&room.forgotten==null&&room.finalSecond==null&&room.rareMinds==null&&room.thinkOrDie==null&&room.breach==null && room.host.peer!=null && !room.members.isEmpty() && room.members.values().stream().allMatch(m->m.peer!=null&&!m.left));
         value.put("impostorSettings",room.impostorSettings);value.put("impostorWordCategories",List.of("DEFAULT"));
         if(room.modeSummary!=null)value.put("modeSummary",room.modeSummary);value.put("lobbyId",room.lobbyId); value.put("language",room.language); value.put("elevatorDifficulty",room.difficulty.name());
+        if(room.croc!=null)value.put("croc",room.croc.view());
         if(!room.webGameId.isEmpty()){value.put("webGame",room.webGame);value.put("webGameId",room.webGameId);
             if(room.webGame.equals("race")){value.put("race",Map.of("map",room.raceMap,"seed",room.raceSeed,"startAt",room.raceStart,"id",room.webGameId));if(room.raceSession!=null)value.put("run",room.raceSession.snapshot(now()));}}
         if(self!=null&&!self.host){var pz=room.pressure.get(self.id);if(pz!=null)value.put("elevatorPressure",pressureView(pz));var fz=room.formula.get(self.id);if(fz!=null)value.put("elevatorFormula",formulaView(fz));var bz=room.bomb.get(self.id);if(bz!=null)value.put("elevatorBomb",bombView(bz));value.put("elevatorRepairs",self.elevatorRepairs);if(room.shift!=null){room.shift.add(self.id);var cv=cageShiftView(room);cv.put("me",cageCell(room.shift.cages.get(self.id)));value.put("cage",cv);}value.put("elevatorPenalties",self.elevatorPenalties);}
@@ -1468,6 +1522,7 @@ public final class RoomService {
         final int maxPlayers,questionCount; final byte[] salt,passwordHash;
         final Set<String> scoredModes=new HashSet<>(); final Map<String,Integer> quizEarned=new HashMap<>(); Map<String,Object> modeSummary;
         int raceMap=1; long raceSeed,raceStart,raceRelayAt,raceEndedAt; RaceSession raceSession; boolean raceScored; final Map<String,double[]> race=new LinkedHashMap<>();
+        CrocodileMatch croc;
         String webGame="",webGameId="",language="en"; long webGameAt; com.erni.finalanswer.gameplay.elevator.CageShift shift; final com.erni.finalanswer.gameplay.elevator.CageShift.BombBag bombBag=new com.erni.finalanswer.gameplay.elevator.CageShift.BombBag(); com.erni.finalanswer.gameplay.elevator.Difficulty difficulty=com.erni.finalanswer.gameplay.elevator.Difficulty.NORMAL;
         final Map<String,com.erni.finalanswer.gameplay.elevator.PressurePuzzle> pressure=new LinkedHashMap<>();
         final Map<String,com.erni.finalanswer.gameplay.elevator.FormulaPuzzle> formula=new LinkedHashMap<>();

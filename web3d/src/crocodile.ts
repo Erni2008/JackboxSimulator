@@ -1,3 +1,4 @@
+import {makeArm} from './croc-arm';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {ParametricGeometry} from 'three/addons/geometries/ParametricGeometry.js';
@@ -278,6 +279,7 @@ export function mount(stage:HTMLElement,buttons:HTMLButtonElement[]){
       for(const g of parts)g.dispose();
     }
   }
+  const arm=makeArm(scene,fine);
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   let frame=0,last=0,aim=0,yaw=0,bite=0,blinkAt=-1000;
   let previousSafe=0,recoilAt=-1000;
@@ -315,16 +317,17 @@ export function mount(stage:HTMLElement,buttons:HTMLButtonElement[]){
     const blinkAmount=phase<1?sin(PI*phase):0;
     for(const lid of lids)lid.morphTargetInfluences![0]=blinkAmount;
     if(phase<1)moving=true;
-    upper.rotation.x=-.089+bite*.539+recoil*.112;
+    upper.rotation.x=-.089+bite*.477+recoil*.112;
     throat.scale.y=1.2-.99*bite;
     throat.position.y=-.41-.19*bite;
-    lower.rotation.x=.71-bite*.23;
+    lower.rotation.x=.71-bite*.18;
     scene.rotation.y=yaw;
     for(const eye of eyes)eye.rotation.y=aim*3;
     targets.forEach((obj,i)=>{
       obj.scale.y=approach(obj.scale.y,buttons[i].disabled ? .06 : 1-.93*bite,7);
     });
 
+    if(arm.animate(now,targets,closed,reduced))moving=true;
     renderer.render(scene,camera);
     targets.forEach((obj,i)=>{
       const p=obj.parent!.localToWorld(obj.position.clone().add(new V(0,.39,0))).project(camera);
@@ -359,4 +362,6 @@ export function mount(stage:HTMLElement,buttons:HTMLButtonElement[]){
   }
   resize();new ResizeObserver(resize).observe(stage);
   stage.prepend(canvas);stage.classList.add('real');
+  return {loaded:arm.loaded,prepare:arm.prepare,reach(i:number,name:string){arm.reach(i,name);refresh()}};
 }
+export {RoomConnection,formPost} from './runtime/network';

@@ -51,7 +51,7 @@ public final class RoomServer implements AutoCloseable {
                 if(config.publicUrl().startsWith("https://"))ctx.header("Strict-Transport-Security","max-age=31536000; includeSubDomains");
                 ctx.header("Content-Security-Policy","default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self' ws: wss:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
                 // THE BROKEN ELEVATOR: GLTFLoader hands embedded textures over as blob: URLs; the film-grain overlay is a data: SVG
-                if(ctx.path().startsWith("/broken-elevator-manual")||ctx.path().startsWith("/hell-cage-host")||ctx.path().startsWith("/race"))ctx.header("Content-Security-Policy","default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; connect-src 'self' blob: ws: wss:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+                if(ctx.path().startsWith("/broken-elevator-manual")||ctx.path().startsWith("/hell-cage-host")||ctx.path().startsWith("/race")||ctx.path().startsWith("/crocodile/"))ctx.header("Content-Security-Policy","default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; connect-src 'self' blob: ws: wss:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
                 if(Boolean.getBoolean("lastcommand.dev")&&ctx.path().startsWith("/last-command-3d"))ctx.header("Content-Security-Policy","default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self' blob: ws: wss:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
                 if(!config.allowsOrigin(ctx.header("Origin"),ctx.header("Host"))) throw new RoomService.Failure(403,"ORIGIN_NOT_ALLOWED");
                 if(ctx.path().startsWith("/rooms")) {
@@ -66,6 +66,9 @@ public final class RoomServer implements AutoCloseable {
             });
             c.routes.get("/qa/rooms",ctx->ctx.contentType("application/json").result(rooms.qaRooms()));
             c.routes.get("/rooms/{code}",ctx->ctx.result(rooms.view(ctx.pathParam("code"))));
+            c.routes.post("/rooms/{code}/crocodile",ctx->ctx.result(rooms.crocodileScreen(
+                ctx.pathParam("code"),ctx.header("X-Host-Token"),ctx.formParamAsClass("action",String.class).getOrDefault(""),
+                ctx.formParamAsClass("session",String.class).getOrDefault(""))));
             c.routes.get("/rooms/{code}/race",ctx->ctx.result(rooms.raceView(ctx.pathParam("code"),ctx.header("X-Host-Token"),"1".equals(ctx.queryParam("close")))));
             // RARE MINDS private host monitor: token in a header (never in the URL), polled a few times a second
             c.routes.get("/rooms/{code}/rare-minds/monitor",ctx->ctx.result(rooms.rareMindsMonitor(ctx.pathParam("code"),ctx.header("X-Host-Token"))));

@@ -4,15 +4,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#100a09">
 <title>Крокодил · Final Answer</title>
-<link rel="stylesheet" href="style.css?v=trap2">
+<link rel="icon" href="../portraits/skeleton.webp">
+<link rel="stylesheet" href="style.css?v=match1">
 <body>
 
 <main>
-<header><a href="../" aria-label="На главную">‹ &nbsp; FINAL ANSWER</a><button id="options" aria-label="Настройки игры">Игроки · 1 ▾</button></header>
+<header><a href="../" aria-label="На главную">‹ &nbsp; FINAL ANSWER</a><button id="host">Комната</button><button id="options" aria-label="Настройки игры">Игроки · 1 ▾</button></header>
 <section>
 <h1>Крокодил</h1>
 <p id="guide">Выбирай нижние зубы. Один из них захлопнет пасть.</p>
-<div class="stats"><span>РАУНД <b id="round">1</b></span><span id="turn" aria-live="polite">Выбери зуб</span><span id="record"></span></div>
+<div class="stats"><span>РАУНД <b id="round">1</b></span><span id="turn" aria-live="polite">Загрузка…</span><span id="record"></span></div>
 </section>
 <div class="stage"><div id="game">
 <svg viewBox="0 0 600 610" aria-hidden="true">
@@ -52,11 +53,20 @@
 <g fill="#19723c"><circle cx="129" cy="202" r="9"/><circle cx="153" cy="218" r="6"/><circle cx="157" cy="190" r="5"/><circle cx="471" cy="202" r="9"/><circle cx="447" cy="218" r="6"/><circle cx="443" cy="190" r="5"/></g>
 </g>
 </svg>
-<div id="teeth"></div><strong id="burst"></strong>
+<div id="teeth" inert></div><div id="hand" aria-hidden="true">☝</div>
+<div id="fallen" hidden><img alt=""><span></span></div><strong id="burst"></strong>
 </div></div>
 <footer><span id="left"></span><div id="meter"></div><button id="reset">↻ Заново</button></footer>
 </main>
 <dialog id="settings"><form method="dialog"><h2>Сколько игроков?</h2><p>На одном устройстве. Передавайте ход после каждого безопасного зуба.</p><div id="choices"></div><button value="close">Отмена</button></form></dialog>
 <dialog id="result"><div class="file"><small id="outcome"></small><h2 id="title"></h2><p id="detail"></p><button class="primary" id="again">Следующий раунд</button><button id="change">Сменить игроков</button></div></dialog>
-<script type="module" src="game.js?v=trap2"></script>
+<dialog id="lobby"><div class="file">
+<small>КРОКОДИЛ · 2–8 ИГРОКОВ</small>
+<h2 id="code">Комната</h2>
+<p id="join">Откройте главную страницу FINAL ANSWER на телефонах и введите код.</p>
+<div id="roster"></div>
+<button class="primary" id="play" disabled>Начать матч</button>
+<button id="cancel">Закрыть комнату</button>
+</div></dialog>
+<script type="module" src="game.js?v=match1"></script>
 </body></html>

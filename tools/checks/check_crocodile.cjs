@@ -4,9 +4,10 @@ const assert=require('node:assert/strict');
  const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,args:['--mute-audio','--enable-gpu','--use-angle=metal']});
  try{
   const p=await browser.newPage({hasTouch:true});
-  p.setDefaultTimeout(3000);
+  p.setDefaultTimeout(6000);
   const errors=[];
   p.on('pageerror',e=>errors.push(e.message));
+  p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,200))});
   await p.addInitScript(()=>{Math.random=()=>.999});
   await p.goto((process.env.BASE||'http://127.0.0.1:18458')+'/crocodile/');
   await p.waitForSelector("#game.real canvas",{timeout:10000});
@@ -22,7 +23,16 @@ const assert=require('node:assert/strict');
     return width>=30&&height>=30&&document.elementFromPoint(x+width/2,y+height/2)===el;
    })));
   }
-  for(let i=0;i<7;i++)await teeth.nth(i).tap();
+  const unlocked=()=>p.waitForSelector('#teeth:not([inert])');
+  for(let i=0;i<7;i++){
+    await unlocked();
+    await teeth.nth(i).tap();
+    await p.waitForSelector('#game.reach');
+    if(process.env.SHOTS){
+      await p.waitForTimeout(425);
+      await p.screenshot({path:process.env.SHOTS+'/press'+i+'.png'});
+    }
+  }
   await p.waitForSelector('#result[open]');
   assert.match(await p.innerText('#title'),/Идеальная/);
   await p.tap('#again');
@@ -38,15 +48,25 @@ const assert=require('node:assert/strict');
   await checkPaper('settings');
   await p.tap('#choices button:nth-child(3)');
   await teeth.first().tap();
+  await unlocked();
   assert.match(await p.innerText('#turn'),/2/);
   await teeth.last().tap();
-  if(process.env.SHOTS){await p.waitForTimeout(330);await p.screenshot({path:process.env.SHOTS+"/bite.png"})}
+  await p.waitForSelector('#game.bite');
+  if(process.env.SHOTS){await p.waitForTimeout(230);await p.screenshot({path:process.env.SHOTS+"/bite.png"})}
+  await p.waitForSelector('#fallen:not([hidden])');
+  if(process.env.SHOTS){await p.waitForTimeout(760);await p.screenshot({path:process.env.SHOTS+"/fall.png"})}
+  await unlocked();
+  assert.match(await p.innerText('#turn'),/3/);
+  assert.equal(await p.innerText('#round'),'2');
+  await teeth.last().tap();
   await p.waitForSelector('#result[open]');
-  assert.match(await p.innerText('#title'),/игрок 2/);
+  assert.match(await p.innerText('#title'),/Игрок 1/);
   await checkPaper('result');
   await p.tap('#again');
   assert.equal(await p.locator('#teeth button:enabled').count(),8);
-  assert.match(await p.innerText('#turn'),/2/);
+  await p.tap('#options');
+  await p.tap('#choices button:first-child');
+  await p.waitForFunction(()=>document.querySelector('#record').textContent.includes('РЕКОРД'));
   await p.evaluate(()=>{Math.random=()=>0});
   await p.tap('#reset');
   await teeth.first().tap();
