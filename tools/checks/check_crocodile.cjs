@@ -27,6 +27,15 @@ const assert=require('node:assert/strict');
   assert.match(await p.innerText('#title'),/Идеальная/);
   await p.tap('#again');
   await p.tap('#options');
+  async function checkPaper(id){
+    for(const [width,height] of [[320,568],[667,320],[390,844]]){
+      await p.setViewportSize({width,height});
+      await p.waitForTimeout(300);
+      if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/'+id+width+'.png'});
+      assert(await p.locator('#'+id).evaluate(el=>el.scrollHeight<=el.clientHeight+1),id+' overflow '+width);
+    }
+  }
+  await checkPaper('settings');
   await p.tap('#choices button:nth-child(3)');
   await teeth.first().tap();
   assert.match(await p.innerText('#turn'),/2/);
@@ -34,6 +43,7 @@ const assert=require('node:assert/strict');
   if(process.env.SHOTS){await p.waitForTimeout(330);await p.screenshot({path:process.env.SHOTS+"/bite.png"})}
   await p.waitForSelector('#result[open]');
   assert.match(await p.innerText('#title'),/игрок 2/);
+  await checkPaper('result');
   await p.tap('#again');
   assert.equal(await p.locator('#teeth button:enabled').count(),8);
   assert.match(await p.innerText('#turn'),/2/);

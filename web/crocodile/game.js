@@ -14,7 +14,7 @@ let players=1,round=1,safe=0,trap,locked=false,record=0,starter=0;
 try{record=Number(localStorage.getItem('fa-croc-best'))||0}catch{}
 const current=()=>1+(starter+safe)%players;
 function update(){
-  $('turn').textContent=players===1?(safe?'Ещё один?':'Выбери зуб'):'Ход · Игрок '+current();
+  $('turn').textContent=players===1?(safe?'Следующий зуб':'Выбери зуб'):'Ход · Игрок '+current();
   $('record').textContent=players===1?'РЕКОРД '+record:'ИГРОКОВ '+players;
   $('left').textContent='Безопасно · '+safe+'/'+(teeth.length-1);
   [...$('meter').children].forEach((el,i)=>el.classList.toggle('done',i<safe));
@@ -28,7 +28,7 @@ function start(){
   $('burst').textContent='';
   $('round').textContent=round;
   $('options').textContent='Игроки · '+players+' ▾';
-  $('guide').textContent=players===1?'Нажимай на нижние зубы. Один из них захлопнет пасть!':'Нажимайте на нижние зубы по очереди. Кого укусят, тот проиграл!';
+  $('guide').textContent=players===1?'Выбирай нижние зубы. Один из них захлопнет пасть.':'По очереди выбирайте нижние зубы. Укус — проигрыш.';
   for(const tooth of teeth)tooth.disabled=false;
   for(const id of ['reset','options'])$(id).disabled=false;
   update();
@@ -50,11 +50,12 @@ function press(i){
   $('reset').disabled=$('options').disabled=true;
   $('teeth').inert=true;
   $('game').classList.toggle('bite',bitten);
-  $('burst').textContent=bitten?'КУСЬ!':'ПОБЕДА!';
+  $('burst').textContent=bitten?'УКУС':'ЧИСТО';
   $('turn').textContent='Раунд завершён';
+  $('result').classList.toggle('lost',bitten);
   $('outcome').textContent='РАУНД '+round;
-  $('title').textContent=!bitten?'Идеальная серия!':players===1?'Крокодил укусил!':'Попался игрок '+current()+'!';
-  $('detail').textContent='Безопасных нажатий — '+safe+'. Опасный зуб — № '+(trap+1)+' (слева направо).';
+  $('title').textContent=!bitten?'Идеальная серия':players===1?'Укус':'Попался игрок '+current()+'!';
+  $('detail').textContent='Безопасных нажатий — '+safe+'. Опасный зуб — № '+(trap+1)+' слева.';
   setTimeout(()=>$('result').showModal(),850);
 }
 $('result').oncancel=e=>e.preventDefault();
@@ -88,17 +89,5 @@ $('game').onpointermove=e=>{
   $('game').style.setProperty('--x',((e.clientX-box.left)/box.width-.5)*24+'px');
   $('game').style.setProperty('--y',((e.clientY-box.top)/box.height-.5)*15+'px');
 };
-for(let i=0;i<60;i++){
-  const leaf=i<20;
-  const el=document.createElement(leaf?'i':'b');
-  if(leaf){
-    el.style[i%2?'left':'right']='-15vmax';
-    el.style.top=(i*5-5)+'%';
-    el.style.transform='scaleX('+(i%2?1:-1)+') rotate('+(i*37%100-50)+'deg)';
-  }else{
-    el.style.cssText='left:'+Math.random()*100+'%;top:'+Math.random()*100+'%;animation-delay:-'+Math.random()*4+'s';
-  }
-  $('jungle').append(el);
-}
 start();
-import('./model.js').then(({mount})=>mount($('game'),teeth)).catch(e=>console.warn('2D fallback',e));
+import('./model.js?v=case1').then(({mount})=>mount($('game'),teeth)).catch(e=>console.warn('2D fallback',e));

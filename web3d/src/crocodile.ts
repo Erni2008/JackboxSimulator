@@ -36,13 +36,13 @@ export function mount(stage:HTMLElement,buttons:HTMLButtonElement[]){
   camera.zoom=1.035;camera.updateProjectionMatrix();
   const upper=new T.Group(),lower=new T.Group();
   scene.add(upper,lower);
-  scene.add(new T.HemisphereLight(0xdcf8ff,0xffceac,.94));
+  scene.add(new T.HemisphereLight(0xf6d8bc,0xa5776a,.78));
   function light(color:number,power:number,x:number,y:number,z:number){
     const l=new T.DirectionalLight(color,power);l.position.set(x,y,z);scene.add(l);return l;
   }
-  const key=light(0xffebc1,2.85,-5,6,6);
-  light(0x70efff,3.4,4,4,-3);
-  light(0xffcb98,1.04,4,-1,5);
+  const key=light(0xffdfae,3.15,-2,7,5);
+  light(0xff4332,3.6,-5,1,-2);
+  light(0xffdbc2,.92,4,1,5);
   renderer.shadowMap.enabled=true;
   renderer.shadowMap.type=T.PCFShadowMap;
   key.castShadow=true;
@@ -55,7 +55,7 @@ export function mount(stage:HTMLElement,buttons:HTMLButtonElement[]){
     return new T.MeshStandardMaterial({color,roughness,side:T.DoubleSide,
       ...(bump?{map:bump>.03?texture:fine,bumpMap:bump>.03?texture:fine,bumpScale:bump}:{})});
   }
-  const hide=material(0x607a41,.51,.088),ridge=material(0x839848,.46,.085);
+  const hide=material(0x636e4d,.51,.088),ridge=material(0x8c8852,.46,.085);
   const lip=material(0x908649,.46,.045),gum=material(0xc05d54,.32,.022);
   const flesh=material(0x8c3541,.32,.018),dark=material(0x180b10),bone=material(0xffedc4,.29);
   function mesh(parent:T.Object3D,g:T.BufferGeometry,m:T.Material){
