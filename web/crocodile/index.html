@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#041b1b">
+<title>Крокодил · Final Answer</title>
+<link rel="stylesheet" href="style.css">
+<body>
+<div id="jungle" aria-hidden="true"></div>
+<main>
+<header><a href="../" aria-label="На главную">‹ &nbsp; FINAL ANSWER</a><button id="options" aria-label="Настройки игры">Игроки · 1 ▾</button></header>
+<section>
+<h1>КРОКОДИЛ</h1>
+<p id="guide">Нажимай на зубы. Один из них захлопнет пасть!</p>
+<div class="stats"><span>РАУНД <b id="round">1</b></span><span id="turn" aria-live="polite">Выбери зуб</span><span id="record"></span></div>
+</section>
+<div class="stage"><div id="game">
+<svg viewBox="0 0 600 610" aria-hidden="true">
+<defs>
+<linearGradient id="skin" x2="0" y2="1"><stop stop-color="#d8fb65"/><stop offset=".18" stop-color="#92d940"/><stop offset=".62" stop-color="#3ea73c"/><stop offset=".9" stop-color="#138351"/><stop offset="1" stop-color="#075440"/></linearGradient>
+<linearGradient id="chin" x2="0" y2="1"><stop stop-color="#7ecc35"/><stop offset=".74" stop-color="#b3dd47"/><stop offset=".76" stop-color="#f8de69"/><stop offset="1" stop-color="#c7803e"/></linearGradient>
+<linearGradient id="gum" x2="0" y2="1"><stop stop-color="#982444"/><stop offset=".6" stop-color="#fe7161"/><stop offset="1" stop-color="#cd3950"/></linearGradient>
+<radialGradient id="mouth"><stop stop-color="#170e24"/><stop offset=".78" stop-color="#490f2a"/><stop offset="1" stop-color="#8d2036"/></radialGradient>
+<radialGradient id="eye" cx=".4" cy=".35" r=".7"><stop stop-color="#fff"/><stop offset=".72" stop-color="#fff4cc"/><stop offset="1" stop-color="#c69a55"/></radialGradient>
+<linearGradient id="ivory"><stop stop-color="#d8a565"/><stop offset=".24" stop-color="#fff6ca"/><stop offset=".5" stop-color="white"/><stop offset="1" stop-color="#fbd686"/></linearGradient>
+<g id="side">
+<path d="M92 205 Q84 127 119 111 Q120 32 195 31 Q267 31 297 148 L300 214Z" fill="url(#skin)" stroke="#06392f" stroke-width="9"/>
+<ellipse cx="204" cy="120" rx="70" ry="71" fill="#146340"/>
+<ellipse cx="205" cy="118" rx="61" ry="62" fill="url(#eye)"/>
+<g class="iris"><circle cx="224" cy="134" r="36" fill="#ffb628" stroke="#57291d" stroke-width="5"/><ellipse cx="224" cy="134" rx="19" ry="32" fill="#102226"/><circle cx="214" cy="116" r="10" fill="white"/><circle cx="235" cy="145" r="4" fill="white"/></g>
+<path d="M136 79 Q187 30 277 105" fill="none" stroke="#287432" stroke-width="18" stroke-linecap="round"/>
+<path d="M136 71 Q187 22 277 97" fill="none" stroke="#bcea4a" stroke-width="15" stroke-linecap="round"/>
+</g>
+<g id="nose"><ellipse rx="39" ry="25" fill="#86ce38"/><ellipse ry="17" rx="27" fill="#b9e949"/><ellipse cy="-5" rx="26" ry="16" fill="#194b27"/><ellipse cy="-9" rx="22" ry="11" fill="#082d26"/></g>
+<path id="fang" d="M-25 0Q-12 57 0 59Q14 55 25 0Z" fill="url(#ivory)" stroke="#522329" stroke-width="4"/>
+</defs>
+<ellipse cx="300" cy="565" rx="248" ry="34" fill="#00100c" opacity=".56"/>
+<g id="lower">
+<path d="M64 205 Q-87 594 300 599 Q687 594 536 205Z" fill="url(#chin)" stroke="#032f2b" stroke-width="10"/>
+<path d="M83 183 Q-69 550 300 556 Q669 550 517 183Z" fill="url(#gum)" stroke="#882637" stroke-width="12"/>
+<path d="M95 208 Q28 475 300 479 Q572 475 505 208Z" fill="url(#mouth)"/>
+<path d="M140 421 C127 340 234 324 300 356 C366 324 473 340 460 421 Q300 514 140 421" fill="url(#gum)"/>
+<path d="M180 385 Q212 358 247 365" fill="none" stroke="#ffa398" stroke-linecap="round" stroke-width="11"/>
+</g>
+<g id="upper">
+<path d="M91 203Q300 -48 509 203Z" fill="url(#skin)"/>
+<use href="#side"/><use href="#side" transform="translate(600) scale(-1 1)"/>
+<g transform="translate(0 231)"><use href="#fang" x="118"/><use href="#fang" x="482"/><use href="#fang" x="191" y="12"/><use href="#fang" x="409" y="12"/><use href="#fang" x="264" y="17"/><use href="#fang" x="336" y="17"/></g>
+<path d="M54 215 C27 137 151 121 218 150 Q300 177 382 150 C449 121 573 137 546 215 Q521 274 300 264 Q79 274 54 215Z" fill="url(#skin)" stroke="#093e2c" stroke-width="9"/>
+<path d="M78 207 Q65 165 147 158 M522 207 Q535 165 453 158" fill="none" stroke="#ecff99" stroke-width="10" stroke-linecap="round"/>
+<use href="#nose" transform="translate(223 204) rotate(15)"/><use href="#nose" transform="translate(377 204) rotate(-15)"/>
+<g fill="#19723c"><circle cx="129" cy="202" r="9"/><circle cx="153" cy="218" r="6"/><circle cx="157" cy="190" r="5"/><circle cx="471" cy="202" r="9"/><circle cx="447" cy="218" r="6"/><circle cx="443" cy="190" r="5"/></g>
+</g>
+</svg>
+<div id="teeth"></div><strong id="burst"></strong>
+</div></div>
+<footer><span id="left"></span><div id="meter"></div><button id="reset">↻ Заново</button></footer>
+</main>
+<dialog id="settings"><form method="dialog"><h2>Сколько игроков?</h2><p>На одном устройстве. Передавайте ход после каждого безопасного зуба.</p><div id="choices"></div><button value="close">Отмена</button></form></dialog>
+<dialog id="result"><small id="outcome"></small><h2 id="title"></h2><p id="detail"></p><button class="primary" id="again">Следующий раунд</button><button id="change">Сменить игроков</button></dialog>
+<script type="module" src="game.js"></script>
+</body></html>

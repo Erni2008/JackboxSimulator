@@ -165,3 +165,4 @@ html body.pj-on #pj.compact #join-button{height:46px!important;min-height:46px!i
   .pj.compact .pj-kicker{letter-spacing:.16em}
 }
 body:is([data-reduced-motion=true],[data-effects=false]) #pj *{animation:none!important;transition:none!important}
+#pj .pj-croc{position:relative;z-index:2;flex:none;color:#f5cf9f;font:600 14px/1.3 system-ui;text-decoration:underline;text-underline-offset:4px;padding:12px 6px;text-shadow:0 2px 4px #000}

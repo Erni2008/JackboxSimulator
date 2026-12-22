@@ -33,7 +33,8 @@
       <div class="pj-pass" id="pj-pass" hidden></div>
       <div class="pj-err"></div>
     </div>
-    <div class="pj-go"></div>`;
+    <div class="pj-go"></div>
+    <a class="pj-croc" href="/crocodile/">${T('Крокодил · играть без комнаты','Crocodile · play locally (RU)')}</a>`;
   screen.prepend(root);
   root.querySelector('.pj-code').append(code);root.querySelector('.pj-name').prepend(nick);root.querySelector('.pj-pass').append(pass);
   root.querySelector('.pj-err').append(err);root.querySelector('.pj-go').append(btn);btn.setAttribute('form','join-form');
