@@ -4,8 +4,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#100a09">
 <title>Крокодил · Final Answer</title>
+<link rel="modulepreload" href="model.js?v=stage2">
 <link rel="icon" href="../portraits/skeleton.webp">
-<link rel="stylesheet" href="style.css?v=match1">
+<link rel="stylesheet" href="style.css?v=stage2">
 <body>
 
 <main>
@@ -15,7 +16,7 @@
 <p id="guide">Выбирай нижние зубы. Один из них захлопнет пасть.</p>
 <div class="stats"><span>РАУНД <b id="round">1</b></span><span id="turn" aria-live="polite">Загрузка…</span><span id="record"></span></div>
 </section>
-<div class="stage"><div id="game">
+<div class="stage"><div id="game" aria-busy="true">
 <svg viewBox="0 0 600 610" aria-hidden="true">
 <defs>
 <linearGradient id="skin" x2="0" y2="1"><stop stop-color="#d8fb65"/><stop offset=".18" stop-color="#92d940"/><stop offset=".62" stop-color="#3ea73c"/><stop offset=".9" stop-color="#138351"/><stop offset="1" stop-color="#075440"/></linearGradient>
@@ -56,7 +57,7 @@
 <div id="teeth" inert></div><div id="hand" aria-hidden="true">☝</div>
 <div id="fallen" hidden><img alt=""><span></span></div><strong id="burst"></strong>
 </div></div>
-<footer><span id="left"></span><div id="meter"></div><button id="reset">↻ Заново</button></footer>
+<footer><ol id="order" aria-label="Очередь хода" hidden></ol><span id="left"></span><div id="meter"></div><button id="reset">↻ Заново</button></footer>
 </main>
 <dialog id="settings"><form method="dialog"><h2>Сколько игроков?</h2><p>На одном устройстве. Передавайте ход после каждого безопасного зуба.</p><div id="choices"></div><button value="close">Отмена</button></form></dialog>
 <dialog id="result"><div class="file"><small id="outcome"></small><h2 id="title"></h2><p id="detail"></p><button class="primary" id="again">Следующий раунд</button><button id="change">Сменить игроков</button></div></dialog>
@@ -68,5 +69,5 @@
 <button class="primary" id="play" disabled>Начать матч</button>
 <button id="cancel">Закрыть комнату</button>
 </div></dialog>
-<script type="module" src="game.js?v=match1"></script>
+<script type="module" src="game.js?v=stage2"></script>
 </body></html>

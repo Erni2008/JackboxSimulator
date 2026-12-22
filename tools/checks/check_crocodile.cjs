@@ -47,6 +47,16 @@ const assert=require('node:assert/strict');
   }
   await checkPaper('settings');
   await p.tap('#choices button:nth-child(3)');
+  await p.waitForSelector('#order li.now');
+  for(const [width,height] of [[568,320],[320,568],[720,900],[1280,800],[390,844]]){
+    await p.setViewportSize({width,height});
+    await p.waitForTimeout(140);
+    assert(await p.evaluate(()=>{
+      const r=document.querySelector('#order').getBoundingClientRect();
+      return r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight&&r.top>=0&&
+        document.body.scrollHeight<=innerHeight&&document.body.scrollWidth<=innerWidth;
+    }),'Turn order does not fit '+width);
+  }
   await teeth.first().tap();
   await unlocked();
   assert.match(await p.innerText('#turn'),/2/);
@@ -57,6 +67,8 @@ const assert=require('node:assert/strict');
   if(process.env.SHOTS){await p.waitForTimeout(760);await p.screenshot({path:process.env.SHOTS+"/fall.png"})}
   await unlocked();
   assert.match(await p.innerText('#turn'),/3/);
+  assert.equal(await p.locator('#order .out').count(),1);
+  assert.match(await p.innerText('#order .now'),/3/);
   assert.equal(await p.innerText('#round'),'2');
   await teeth.last().tap();
   await p.waitForSelector('#result[open]');

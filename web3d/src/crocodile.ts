@@ -252,7 +252,7 @@ export function mount(stage:HTMLElement,buttons:HTMLButtonElement[]){
     }
     g.setAttribute('color',new T.Float32BufferAttribute(enamel,3));
 
-    const obj=mesh(parent,g,bone);obj.position.copy(p);return obj;
+    const obj=mesh(parent,g,bone);obj.userData.height=size;obj.position.copy(p);return obj;
   }
   for(let i=-8;i<=8;i++){
     const p=rim(i*.17);p.x*=.93;p.z*=.96;
@@ -279,7 +279,7 @@ export function mount(stage:HTMLElement,buttons:HTMLButtonElement[]){
       for(const g of parts)g.dispose();
     }
   }
-  const arm=makeArm(scene,fine);
+  const arm=makeArm(scene,fine,camera,renderer);
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   let frame=0,last=0,aim=0,yaw=0,bite=0,blinkAt=-1000;
   let previousSafe=0,recoilAt=-1000;
@@ -312,7 +312,7 @@ export function mount(stage:HTMLElement,buttons:HTMLButtonElement[]){
     const recoil=age>=0&&age<1&&!closed?sin(age*PI*2)*(1-age)**2:0;
     if(age<1&&!closed)moving=true;
     bite=approach(bite,closed?1:0,closed?7:3);
-    yaw=approach(yaw,aim,.65);
+    yaw=approach(yaw,stage.classList.contains("reach")?0:aim,.65);
     const phase=Math.min(1,Math.max(0,(now-blinkAt)/210));
     const blinkAmount=phase<1?sin(PI*phase):0;
     for(const lid of lids)lid.morphTargetInfluences![0]=blinkAmount;
@@ -329,7 +329,7 @@ export function mount(stage:HTMLElement,buttons:HTMLButtonElement[]){
 
     if(arm.animate(now,targets,closed,reduced))moving=true;
     renderer.render(scene,camera);
-    targets.forEach((obj,i)=>{
+    if(!stage.classList.contains("reach"))targets.forEach((obj,i)=>{
       const p=obj.parent!.localToWorld(obj.position.clone().add(new V(0,.39,0))).project(camera);
       buttons[i].style.left=(p.x+1)*50+'%';
       buttons[i].style.top=(1-p.y)*50+'%';
@@ -362,6 +362,6 @@ export function mount(stage:HTMLElement,buttons:HTMLButtonElement[]){
   }
   resize();new ResizeObserver(resize).observe(stage);
   stage.prepend(canvas);stage.classList.add('real');
-  return {loaded:arm.loaded,prepare:arm.prepare,reach(i:number,name:string){arm.reach(i,name);refresh()}};
+  return {showingActor:arm.showingActor,loaded:arm.loaded,prepare:arm.prepare,reach(i:number,name:string){arm.reach(i,name);refresh()}};
 }
 export {RoomConnection,formPost} from './runtime/network';

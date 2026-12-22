@@ -14,6 +14,7 @@ const characters=['skeleton','dracula','pumpkin','ghost','plague_doctor','voodoo
 const portrait=seat=>'/portraits/'+seat.characterId+'.webp';
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 let model,api,connection,state,network=false,busy=false,match='',lastMove=0,offset=0;
+let pending=-1;
 let players=1,round=1,seats=[],alive=[],turn=0,used=[],trap,record=0;
 try{record=Number(localStorage.getItem('fa-croc-best'))||0}catch{}
 function lock(value){
@@ -26,7 +27,28 @@ function board(pressed,n){
   [...$('meter').children].forEach((el,i)=>el.classList.toggle('done',i<pressed.length));
   teeth.forEach((tooth,i)=>tooth.disabled=pressed.includes(i));
 }
+function showOrder(active){
+  const list=network?state.croc.seats:seats;
+  const order=$('order');
+  order.hidden=list.length<2;
+  if(order.hidden)return;
+  const survivors=network?state.croc.alive:alive.map(p=>p.id);
+  if(order.childElementCount!==list.length||list.some((p,i)=>order.children[i].dataset.seat!==String(p.id))){
+    order.replaceChildren(...list.map(p=>{
+      const slot=document.createElement('li'),icon=new Image(),name=document.createElement('span');
+      slot.dataset.seat=p.id;icon.src=portrait(p);icon.alt='';name.textContent=p.name;
+      slot.append(icon,name);return slot;
+    }));
+  }
+  list.forEach((p,i)=>{
+    const slot=order.children[i],out=p.id!==active&&!survivors.includes(p.id);
+    slot.classList.toggle('out',out);
+    slot.classList.toggle('now',p.id===active);
+    slot.setAttribute('aria-label',p.name+(out?' выбыл':p.id===active?' ходит':''));
+  });
+}
 function showSeat(seat,label){
+  showOrder(seat.id);
   const icon=new Image(),name=document.createElement('span');
   icon.src=portrait(seat);icon.alt='';
   name.textContent=label;
@@ -41,7 +63,7 @@ function idle(){
 function localTurn(){
   idle();board(used,round);
   $('record').textContent=players===1?'РЕКОРД '+record:'В ИГРЕ '+alive.length;
-  $('guide').textContent=players===1?'Выбери семь безопасных нижних зубов. Один из восьми захлопнет пасть.':'Выбирайте нижние зубы по очереди. Укус — выбывание. Победит последний выживший.';
+  $('guide').textContent=players===1?'Выбери семь безопасных нижних зубов. Один из восьми захлопнет пасть.':'Нажимайте нижние зубы по очереди. Укус — выбывание.';
   showSeat(alive[turn],players===1?'Выбери зуб':alive[turn].name);
   busy=false;lock(false);
 }
@@ -62,6 +84,7 @@ async function animate(actor,i,bite,before,n,automatic=false){
   $('game').classList.add('reach');
   $('guide').textContent=(automatic?'Время вышло. Автоход · ':'')+actor.name+' нажимает зуб № '+(i+1);
   $('hand').style.left=teeth[i].style.left;$('hand').style.top=teeth[i].style.top;
+  if(!model?.loaded(actor.characterId))await Promise.race([model?.prepare(actor.characterId),wait(450)]);
   model?.reach(i,actor.characterId);
   await wait(495);
   teeth[i].disabled=true;
@@ -73,12 +96,15 @@ async function animate(actor,i,bite,before,n,automatic=false){
   await wait(130);
   $('game').classList.add('bite');
   $('burst').textContent='УКУС';
+  $('guide').textContent='Зуб № '+(i+1)+' оказался ловушкой';
   await wait(575);
   const fallen=$('fallen'),img=fallen.querySelector('img');
   img.src=portrait(actor);
-  img.hidden=$('game').classList.contains('real')&&!!model?.loaded(actor.characterId);
+  img.hidden=$('game').classList.contains('real')&&!!model?.showingActor();
   fallen.querySelector('span').textContent=actor.name+' · ВЫБЫВАЕТ';
   fallen.hidden=false;
+  const slot=[...$('order').children].find(item=>item.dataset.seat===String(actor.id));
+  if(slot){slot.classList.remove('now');slot.classList.add('out');slot.setAttribute('aria-label',actor.name+' выбыл')}
   await wait(1450);
   fallen.hidden=true;
 }
@@ -96,7 +122,8 @@ async function press(i){
     const game=state.croc;
     if(!game||state.selfId!==game.turn)return;
     lock(true);
-    connection.send('CROC_PRESS',{sessionId:state.webGameId,seq:String(game.seq),tooth:String(i)});
+    pending=game.seq;
+    if(!connection.send('CROC_PRESS',{sessionId:state.webGameId,seq:String(game.seq),tooth:String(i)}))pending=-1;
     return;
   }
   const actor=alive[turn],bite=i===trap;
@@ -167,7 +194,7 @@ function clock(){
   if(!g||busy||g.alive.length<2||!connection?.ready)return;
   const now=Date.now()+offset;
   $('record').textContent='ХОД '+Math.max(0,Math.ceil((g.deadline-now)/1000))+' с';
-  lock(g.turn!==state.selfId||now<g.ready||now>=g.deadline);
+  lock(pending===g.seq||g.turn!==state.selfId||now<g.ready||now>=g.deadline);
 }
 async function sync(){
   if(busy||!state)return;
@@ -176,7 +203,7 @@ async function sync(){
   $('lobby').close();
   const seat=id=>g.seats.find(p=>p.id===id);
   if(match!==state.webGameId){
-    match=state.webGameId;lastMove=0;
+    match=state.webGameId;lastMove=0;pending=-1;
     $('reset').hidden=!hostPage;$('reset').textContent='В лобби';
     $('again').hidden=!hostPage;$('again').textContent='В лобби';
     $('change').hidden=true;
@@ -210,12 +237,13 @@ function connect(cred){
   connection=new api.RoomConnection(cred);
   connection.onstate=s=>{state=s;offset=s.serverTime-Date.now();sync()};
   connection.onerror=code=>{
+    pending=-1;
     if(['ROOM_NOT_FOUND','SESSION_ENDED','INVALID_TOKEN','HOST_CLOSED_ROOM'].includes(code))return back();
     $('guide').textContent=code;
     connection.send('SYNC',{});
   };
   connection.onstatus=status=>{
-    if(!connection.ready){lock(true);$('turn').textContent=status;$('play').disabled=true}
+    if(!connection.ready){pending=-1;lock(true);$('turn').textContent=status;$('play').disabled=true}
   };
   connection.connect();setInterval(clock,200);
 }
@@ -232,9 +260,10 @@ $('host').onclick=async()=>{
 };
 lock(true);
 try{
-  api=await import('./model.js?v=match1');
+  api=await import('./model.js?v=stage2');
   model=api.mount($('game'),teeth);
 }catch(e){console.warn('2D fallback',e)}
+$('game').removeAttribute('aria-busy');
 // The desktop app owns the host socket. Use its private screen endpoint instead.
 function monitor(){
   const code=params.get('room');

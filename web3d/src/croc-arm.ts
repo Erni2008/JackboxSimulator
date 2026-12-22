@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {dressRunner} from './games/race/runner-art';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -8,7 +9,7 @@ const ease=(t:number,a:number,b:number)=>T.MathUtils.smoothstep(t,a,b);
 const v=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
 
 // Fingertip is the origin. Local +Z points back out of the mouth toward the wrist.
-export function makeArm(scene:T.Scene,detail:T.Texture){
+export function makeArm(scene:T.Scene,detail:T.Texture,camera:T.OrthographicCamera,renderer:T.WebGLRenderer){
   const arm=new T.Group();
   scene.add(arm);arm.visible=false;
   const leather=new T.MeshStandardMaterial({color:0x68462f,roughness:.48,bumpMap:detail,bumpScale:.012});
@@ -40,15 +41,7 @@ export function makeArm(scene:T.Scene,detail:T.Texture){
   }
   link(v(-.05,-1.02,1.26),v(-.355,-.75,.97),.17);
   link(v(-.355,-.75,.97),v(-.29,-.46,.75),.136);
-  // Bend the forearm toward the camera beyond the cuff so it clears the stand.
-  const cloth=new T.CylinderGeometry(.375,.63,3.8,28,32).translate(.22,-3.02,1.44);
-  const pos=cloth.attributes.position;
-  for(let i=0;i<pos.count;i++){
-    const t=Math.max(0,-pos.getY(i)-1.51);
-    pos.setZ(i,pos.getZ(i)+1.85*(1-Math.exp(-1.5*t*t)));
-  }
-  cloth.computeVertexNormals();
-  add(sleeve,cloth);
+  add(sleeve,new T.CylinderGeometry(.375,.425,.55,28).translate(.22,-1.37,1.44));
   for(const [y,r] of [[-1.22,.39],[-1.35,.405],[-1.6,.424]]){
     add(trim,new T.TorusGeometry(r,.029,7,32).rotateX(Math.PI/2).translate(.22,y,1.44));
   }
@@ -57,75 +50,165 @@ export function makeArm(scene:T.Scene,detail:T.Texture){
     const m=new T.Mesh(mergeGeometries(parts)!,mat);
     m.receiveShadow=true;arm.add(m);
   }
-  const loader=new GLTFLoader(),actors=new Map<string,T.Group>();
-  let actor:T.Group|undefined;
-  const rest=new Map<T.Object3D,T.Quaternion>();
+  // The sleeve follows the near shoulder. Two tapered segments meet at the elbow.
+  const upper=new T.Mesh(new T.CylinderGeometry(.255,.31,1,18),sleeve);
+  const lower=new T.Mesh(new T.CylinderGeometry(.29,.26,1,18),sleeve);
+  const elbow=new T.Mesh(new T.SphereGeometry(.265,16,12),sleeve);
+  // Keep the shadows in world space when the camera tracks a player.
+  const penumbra=new T.CircleGeometry(1,48);
+  const rgba=new Float32Array(penumbra.attributes.position.count*4);
+  rgba[3]=.94;
+  penumbra.setAttribute('color',new T.BufferAttribute(rgba,4));
+  const shadowMat=new T.MeshBasicMaterial({transparent:true,vertexColors:true,depthWrite:false});
+  const shadow=new T.Mesh(penumbra,shadowMat),baseShadow=shadow.clone();
+  baseShadow.position.set(0,-3.69,-1);
+  baseShadow.scale.set(3.43,.58,1);
+  shadow.scale.set(1.05,.26,1);
+  scene.add(upper,lower,elbow,shadow,baseShadow);
+  const axis=v(0,1,0);
+  function segment(obj:T.Mesh,a:T.Vector3,b:T.Vector3){
+    const dir=b.clone().sub(a);
+    obj.scale.y=dir.length()+.085;
+    obj.quaternion.setFromUnitVectors(axis,dir.normalize());
+    obj.position.lerpVectors(a,b,.5);
+  }
+  type Rig={name:string,root:T.Group,rest:Map<T.Bone,T.Quaternion>,bones:Map<string,T.Bone>};
+  const loader=new GLTFLoader(),actors=new Map<string,Rig>();
+  let actor:Rig|undefined;
+  const loading=new Map<string,Promise<void>>();
   function prepare(name:string){
-    if(!Object.hasOwn(palette,name)||actors.has(name))return;
-    const root=new T.Group();
-    actors.set(name,root);root.visible=false;scene.add(root);
-    loader.load('/race/chars/a/'+name+'.glb',g=>{
+    if(!Object.hasOwn(palette,name))return;
+    if(loading.has(name))return loading.get(name);
+    const task=loader.loadAsync('/race/chars/a/'+name+'.glb').then(g=>{
+      const root=new T.Group();
+      dressRunner(g.scene,name,false,g.animations);
       const bounds=new T.Box3().setFromObject(g.scene);
-      const scale=2.7/bounds.getSize(new T.Vector3()).y;
+      const scale=4.8/bounds.getSize(new T.Vector3()).y;
       g.scene.scale.setScalar(scale);
       g.scene.position.copy(bounds.getCenter(new T.Vector3())).multiplyScalar(-scale);
       root.add(g.scene);
+      const rest=new Map<T.Bone,T.Quaternion>(),bones=new Map<string,T.Bone>();
       g.scene.traverse(part=>{
-        if(part instanceof T.Bone)rest.set(part,part.quaternion.clone());
+        if(part instanceof T.Bone){
+          rest.set(part,part.quaternion.clone());
+          bones.set(part.name,part);
+        }
       });
-    },undefined,()=>actors.delete(name));
+      root.visible=false;scene.add(root);
+      // Compile and upload while the player is choosing, before starting the action clock.
+      root.traverse(child=>{
+        if(child instanceof T.Mesh){
+          child.castShadow=false;
+          if(child.material.map)renderer.initTexture(child.material.map);
+        }
+      });
+      actors.set(name,{name,root,rest,bones});
+      renderer.compileAsync(root,camera,scene).catch(()=>{});
+    }).catch(()=>{loading.delete(name)});
+    loading.set(name,task);
+    return task;
   }
+  // Soft folds catch the lamp around the elbow and crease at the wrist.
+  for(const segment of [upper,lower]){
+    const g=new T.CylinderGeometry(.28,.29,1,24,24);
+    const p=g.attributes.position;
+    for(let i=0;i<p.count;i++){
+      const y=p.getY(i),a=Math.atan2(p.getZ(i),p.getX(i));
+      const w=1+.018*Math.sin(27*y+2.6*Math.cos(a))+.023*Math.cos(14*y-2*a);
+      p.setXYZ(i,p.getX(i)*w,y,p.getZ(i)*w);
+    }
+    g.computeVertexNormals();
+    segment.geometry.dispose();segment.geometry=g;
+  }
+  // Highlight the exact contact point while the finger approaches.
+  const cue=new T.PointLight(0xffbf57,0,1.12,1.7);
+  scene.add(cue);
   let begin=-10000,index=0;
   function reach(i:number,name:string){
     index=i;begin=performance.now();
-    sleeve.color.setHex(palette[name]??0x57352b);
+    sleeve.color.setHex(palette[name]??0x57352b).multiplyScalar(.56);
     leather.color.setHex(name==='skeleton'?0xc1ac82:name==='ghost'?0x99978c:0x754c32);
-    if(actor)actor.visible=false;
-    prepare(name);actor=actors.get(name);
+    if(actor)actor.root.visible=false;
+    actor=actors.get(name);
   }
   function animate(now:number,targets:T.Mesh[],bitten:boolean,reduced:boolean){
-    const t=Math.max(0,now-begin),side=index<4?1:-1;
-    const end=bitten?2590:1080;
-    arm.visible=t>=0&&t<(bitten?1730:1050);
-    if(actor)actor.visible=bitten&&t>1190&&t<end;
-    if(t>end||t<0)return false;
-    const enter=ease(t,0,430),press=ease(t,430,635);
-    const clamp=bitten?ease(t,625,780):0;
-    const pull=bitten?ease(t,1350,1730):ease(t,730,1050);
-    const tip=targets[index].position.clone();
-    tip.y+=.99-.78*press;
-    tip.applyAxisAngle(v(1,0,0),.71);
-    tip.lerp(v(tip.x*.72,-1.92,3.63),clamp);
-    const swing=reduced?0:1-enter+pull;
-    arm.position.copy(tip);
-    arm.position.x-=side*(swing*1.45+(bitten&&!reduced ? .07*Math.sin(t*.042)*clamp : 0));
-    arm.position.y-=swing*4.1;
-    arm.position.z+=swing*2.7;
-    arm.rotation.z=-side*(((index===0||index===7)?-.25:.32)+.4*swing+.4*clamp);
-    arm.rotation.x=-.125-.21*clamp;
-    arm.scale.set(side,1,1);
-    if(actor?.visible){
-      const inFrame=ease(t,1190,1510),fall=ease(t,1640,2250);
-      if(!reduced){
-        const recoil=Math.sin(Math.PI*ease(t,1230,1830));
-        for(const [bone,base] of rest){
-          if(!actor.getObjectById(bone.id))continue;
-          bone.quaternion.copy(base);
-          const dir=bone.name.endsWith('L')?1:-1;
-          if(bone.name==='head')bone.rotateX(.64*fall-.5*recoil);
-          if(bone.name==='spine')bone.rotateX(.38*fall-.18*recoil);
-          if(/^arm[LR]$/.test(bone.name)){
-            bone.rotateZ(dir*(.96*recoil+.31*fall));
-            bone.rotateX(-.6*recoil);
-          }
-          if(/^leg[LR]$/.test(bone.name))bone.rotateX(dir*.38*fall);
-        }
-      }
-      actor.position.set(0,-.55-(reduced?0:fall*1.48),8);
-      actor.scale.setScalar(reduced?1:inFrame*(1-ease(t,2230,2590)));
-      actor.rotation.set(reduced?0:fall*.48,side*.26,reduced?0:side*(fall*1.55-.08));
+    const t=Math.max(0,now-begin),side=index<4?-1:1;
+    const end=bitten?2630:1100;
+    const active=t<end;
+    const exit=ease(t,end-(bitten?355:320),end);
+    const wide=actor&&!reduced?ease(t,0,300)*(1-exit):0;
+    const zoom=.995-.345*wide;
+    if(camera.zoom!==zoom||camera.position.x!==side*wide*1.58){
+      camera.zoom=zoom;camera.position.x=side*wide*1.58;camera.position.y=-.91*wide;
+      camera.updateProjectionMatrix();
     }
+    arm.visible=active;
+    upper.visible=lower.visible=elbow.visible=active;
+    shadow.visible=active&&!!actor&&!reduced;
+    if(actor)actor.root.visible=shadow.visible;
+    cue.intensity=0;
+    if(!active)return false;
+    const enter=ease(t,35,442),press=ease(t,480,640);
+    const clamp=bitten?ease(t,625,780):0;
+    const pull=bitten?ease(t,1300,1630):ease(t,720,1040);
+    const fall=bitten?ease(t,1420,2060):0;
+    const impact=bitten?Math.sin(Math.PI*ease(t,1990,2250)):0;
+    const shudder=bitten&&!reduced?.052*Math.sin(t*.048)*clamp*(1-pull):0;
+    const lean=enter*(1-pull);
+    const tip=targets[index].position.clone();
+    tip.y+=.095+targets[index].scale.y*targets[index].userData.height+.10*(1-press);
+    tip.applyAxisAngle(v(1,0,0),.71);
+    cue.position.copy(tip);cue.position.z+=.43;
+    cue.intensity=.38*(1-press);
+    tip.lerp(v(tip.x*.58,-1.99,3.59),clamp);
+    const shoulder=v(side*3.86,-1.35,5.25);
+    if(actor&&shadow.visible){
+      const {root,rest,bones}=actor;
+      const recoil=bitten?Math.sin(Math.PI*ease(t,1080,1800)):0;
+      const stagger=bitten?ease(t,1160,1610):0;
+      const floor=-3.96;
+      const angle=fall*1.49-.12*impact;
+      // Step nearer to the centre teeth instead of stretching the forearm across the jaw.
+      const distance=1-Math.min(1,Math.abs(targets[index].position.x)/2);
+      const step=ease(enter,0,.92)*(1-pull);
+      const x=side*(4.36+2.7*(1-wide)-(.21+.74*distance)*step+.24*stagger-1.08*fall+shudder);
+      root.position.set(x,floor+.87+1.53*Math.cos(angle)+.26*recoil+.09*impact+.095*Math.sin(step*Math.PI),4.52+distance*step);
+      root.rotation.order='ZXY';
+      root.rotation.set(.04+fall*.18,-side*(1.16-.76*stagger),
+        side*(.23*lean-.24*recoil-angle));
+      for(const [bone,base] of rest){
+        bone.quaternion.copy(base);
+        const dir=bone.name.endsWith('L')?1:-1;
+        if(bone.name==='head')bone.rotateX(.28*lean+.46*fall-.56*recoil);
+        if(bone.name==='spine')bone.rotateX(.15*lean+.22*fall-.16*recoil);
+        if(/^arm[LR]$/.test(bone.name)&&actor.name!=='ghost'){
+          bone.scale.setScalar(dir===side?.04:1);
+          bone.rotateZ(dir*(.79*recoil+.19*fall));
+          bone.rotateX(-.6*recoil);
+        }
+        if(/^leg[LR]$/.test(bone.name)&&actor.name!=='ghost')bone.rotateX(dir*(.25*lean+.47*fall+.39*Math.sin(step*Math.PI)));
+      }
+      root.updateMatrixWorld(true);
+      const socket=bones.get(side===1?'armL':'armR');
+      if(socket)shoulder.setFromMatrixPosition(socket.matrixWorld);
+      shadow.position.set(x,floor,4.45);shadow.scale.x=1.34+fall*1.38;
+      root.scale.setScalar(1-.13*fall);
+    }
+    const restTip=shoulder.clone().add(v(-side*(1.58-.08*fall),-.5+.54*fall,.5));
+    tip.lerp(restTip,reduced?0:1-lean);
+    tip.y+=.36*Math.sin(enter*Math.PI)*(1-pull)+shudder;
+    arm.position.copy(tip);
+    arm.rotation.z=side*(1.24-.38*lean+.27*clamp+.68*fall);
+    arm.rotation.x=-.19-.19*clamp;
+    const size=.58+.16*lean;
+    arm.scale.set(-side*size,size,size);
+    arm.updateMatrix();
+    const wrist=v(.22,-1.54,1.44).applyMatrix4(arm.matrix);
+    elbow.position.lerpVectors(shoulder,wrist,.49);
+    elbow.position.y-=.16+.48*(1-fall)*(1-ease(shoulder.distanceTo(wrist),1.25,3.3));
+    elbow.position.z=Math.max(5.36,elbow.position.z+.31);
+    segment(upper,shoulder,elbow.position);segment(lower,elbow.position,wrist);
     return true;
   }
-  return {prepare,reach,animate,loaded:(name:string)=>!!actors.get(name)?.children.length};
+  return {prepare,reach,animate,showingActor:()=>!!actor?.root.visible,loaded:(name:string)=>actors.has(name)};
 }
