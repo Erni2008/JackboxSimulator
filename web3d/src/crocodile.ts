@@ -43,12 +43,16 @@ export function mount(stage:HTMLElement,buttons:HTMLButtonElement[]){
     const l=new T.DirectionalLight(color,power);l.position.set(x,y,z);scene.add(l);return l;
   }
   const key=light(0xffe6bf,3.65,-4,7,4);
-  light(0xff4332,3.6,-5,1,-2);
-  light(0xffdbc2,.83,4,1,5);
-  light(0xffcc88,3.1,3,5,-4);
+  light(0xff5634,2.1,-5,1,-2);
+  light(0xb6daff,1.05,4,1,5);
+  light(0xffcc88,2.55,3,5,-4);
   renderer.shadowMap.enabled=true;
   renderer.shadowMap.type=T.PCFShadowMap;
   key.castShadow=true;
+  // Centre the shadow frustum on the near station during close-ups.
+  scene.add(key.target);
+  key.target.position.set(1,-.5,6.3);
+  key.position.add(key.target.position);
   key.shadow.mapSize.set(1024,1024);
   Object.assign(key.shadow.camera,{left:-5,right:5,bottom:-6,top:5,near:.1,far:23});
   key.shadow.normalBias=.023;
@@ -58,9 +62,9 @@ export function mount(stage:HTMLElement,buttons:HTMLButtonElement[]){
     return new T.MeshStandardMaterial({color,roughness,side:T.DoubleSide,
       ...(bump?{map:bump>.03?texture:fine,bumpMap:bump>.03?texture:fine,bumpScale:bump}:{})});
   }
-  const hide=material(0x515c47,.39,.14),ridge=material(0x73764e,.39,.12);
+  const hide=material(0x42624c,.34,.23),ridge=material(0x687d4d,.35,.19);
   const lip=material(0x82744d,.54,.07),gum=material(0x893232,.34,.022);
-  const flesh=material(0x66252c,.35,.018),dark=material(0x180b10),bone=material(0xffedc4,.29);
+  const flesh=material(0x66252c,.35,.018),dark=material(0x180b10),bone=material(0xfff2d5,.24);
   function mesh(parent:T.Object3D,g:T.BufferGeometry,m:T.Material){
     const obj=new T.Mesh(g,m);obj.receiveShadow=true;obj.castShadow=true;parent.add(obj);return obj;
   }
@@ -265,6 +269,7 @@ export function mount(stage:HTMLElement,buttons:HTMLButtonElement[]){
     oval(lower,flesh,p.x,.09,p.z,.33,.15,.33);
     return fang(lower,p,.86+.07*sin(8*a),1);
   });
+  const enamel=targets.map(obj=>obj.material=bone.clone());
   // Batch only rigid pieces. Teeth, eyes and palate keep independent transforms.
   for(const jaw of [upper,lower,stand,...stand.children.filter((child):child is T.Group=>child instanceof T.Group)]){
     const groups=new Map<T.Material,T.BufferGeometry[]>();
@@ -289,7 +294,7 @@ export function mount(stage:HTMLElement,buttons:HTMLButtonElement[]){
   key.shadow.camera.updateProjectionMatrix();
   const arm=makeArm(scene,fine,camera,renderer,table,carriage,refresh);
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let frame=0,last=0,aim=0,yaw=0,bite=0,blinkAt=-1000;
+  let frame=0,last=0,aim=0,bite=0,snapAt=-1000,blinkAt=-1000;
   let previousSafe=0,recoilAt=-1000;
   function blink(){
     if(!document.hidden&&!stage.classList.contains('bite')){
@@ -310,7 +315,7 @@ export function mount(stage:HTMLElement,buttons:HTMLButtonElement[]){
       return value+Math.sign(target-value)*Math.min(abs(value-target),speed*dt);
     }
     const closed=stage.classList.contains('bite');
-    const safe=buttons.reduce((n,button)=>n+Number(button.disabled),0)-Number(closed);
+    const safe=stage.classList.contains('danger')?previousSafe:buttons.reduce((n,button)=>n+Number(button.disabled),0);
     if(previousSafe!==safe){
       if(safe>previousSafe&&!reduced)recoilAt=now;
       previousSafe=safe;
@@ -319,8 +324,13 @@ export function mount(stage:HTMLElement,buttons:HTMLButtonElement[]){
     const age=(now-recoilAt)/310;
     const recoil=age>=0&&age<1&&!closed?sin(age*PI*2)*(1-age)**2:0;
     if(age<1&&!closed)moving=true;
-    bite=approach(bite,closed?1:0,closed?7:3);
-    yaw=approach(yaw,stage.classList.contains("reach")?0:aim,.65);
+    if(!closed)snapAt=-1000;
+    else if(snapAt<0)snapAt=now;
+    const snap=(now-snapAt)/125;
+    if(closed&&!reduced){
+      bite=snap<1?snap*snap:1-.095*abs(sin((snap-1)*4))*Math.exp(-2*(snap-1));
+      if(snap<3)moving=true;
+    }else bite=approach(bite,closed?1:0,4);
     const phase=Math.min(1,Math.max(0,(now-blinkAt)/210));
     const blinkAmount=phase<1?sin(PI*phase):0;
     for(const lid of lids)lid.morphTargetInfluences![0]=blinkAmount;
@@ -329,9 +339,10 @@ export function mount(stage:HTMLElement,buttons:HTMLButtonElement[]){
     throat.scale.y=1.2-.99*bite;
     throat.position.y=-.41-.19*bite;
     lower.rotation.x=.71-bite*.18;
-    carriage.rotation.y=yaw;
+
     for(const eye of eyes)eye.rotation.y=aim*3;
     targets.forEach((obj,i)=>{
+      enamel[i].emissive.setHex(buttons[i].classList.contains("aim")?0xa35a13:0);
       obj.scale.y=approach(obj.scale.y,buttons[i].disabled ? .06 : 1-.93*bite,7);
     });
 

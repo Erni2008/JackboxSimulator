@@ -13,12 +13,31 @@ const teeth=positions.map(([x,y],i)=>{
       return Math.hypot(event.clientX-r.left-r.width/2,event.clientY-r.top-r.height/2);
     };
     let best=i;
-    teeth.forEach((candidate,j)=>{if(distance(candidate)<distance(teeth[best]))best=j});
+    teeth.forEach((candidate,j)=>{if(!candidate.disabled&&distance(candidate)<distance(teeth[best]))best=j});
     press(best);
   };
   $('teeth').append(tooth);
   if(i) $('meter').append(document.createElement('i'));
   return tooth;
+});
+const keys=teeth.map((tooth,i)=>{
+  const key=document.createElement('button');
+  key.textContent=tooth.dataset.number=String(i+1);
+  key.setAttribute('aria-label','Нажать зуб '+(i+1));
+  key.onclick=()=>press(i);
+  for(const control of [key,tooth]){
+    const highlight=()=>tooth.classList.toggle('aim',!tooth.disabled&&!$('teeth').inert);
+    const clear=()=>tooth.classList.remove('aim');
+    control.onpointerenter=control.onfocus=highlight;
+    control.onpointerleave=control.onpointercancel=control.onblur=clear;
+  }
+  $('keys').append(key);
+  return key;
+});
+document.addEventListener('keydown',event=>{
+  if(event.repeat||event.ctrlKey||event.metaKey||event.altKey||document.querySelector('dialog[open]')||
+    event.target.closest('input,textarea,[contenteditable]')||!/^[1-8]$/.test(event.key))return;
+  press(Number(event.key)-1);
 });
 const characters=['skeleton','dracula','pumpkin','ghost','plague_doctor','voodoo','puppeteer','zombie'];
 const portrait=seat=>'/portraits/'+seat.characterId+'.webp';
@@ -28,14 +47,15 @@ let pending=-1;
 let players=1,round=1,seats=[],alive=[],turn=0,used=[],trap,record=0;
 try{record=Number(localStorage.getItem('fa-croc-best'))||0}catch{}
 function lock(value){
-  $('teeth').inert=value;
+  if(value&&!$('teeth').inert)teeth.forEach(t=>t.classList.remove('aim'));
+  $('keys').inert=$('teeth').inert=value;
   $('reset').disabled=$('options').disabled=$('host').disabled=value&&!network;
 }
 function board(pressed,n){
   $('round').textContent=n;
   $('left').textContent='Безопасно · '+pressed.length+'/7';
   [...$('meter').children].forEach((el,i)=>el.classList.toggle('done',i<pressed.length));
-  teeth.forEach((tooth,i)=>tooth.disabled=pressed.includes(i));
+  teeth.forEach((tooth,i)=>keys[i].disabled=tooth.disabled=pressed.includes(i));
 }
 function showOrder(active){
   const list=network?state.croc.seats:seats;
@@ -66,8 +86,9 @@ function showSeat(seat,label){
   model?.prepare(seat.characterId);
 }
 function idle(){
-  $('game').classList.remove('reach','bite');
+  $('game').classList.remove('reach','bite','danger');
   $('burst').textContent='';
+  keys.forEach(key=>key.classList.remove('chosen'));
   $('fallen').hidden=true;
 }
 let trip=0;
@@ -76,7 +97,7 @@ function approach(list,living,seat,reset=false,instant=false){
   const duration=model?.arrange(list.map(p=>p.characterId),living.map(p=>p.characterId),seat.characterId,reset,instant)||0;
   $('game').classList.toggle('moving',duration>0);
   if(!duration)return;
-  $('teeth').inert=true;
+  $('keys').inert=$('teeth').inert=true;
   const guide=$('guide').textContent;
   $('guide').textContent='Крокодил едет к игроку · '+seat.name;
   setTimeout(()=>{
@@ -110,12 +131,14 @@ async function animate(actor,i,bite,before,n,automatic=false){
   busy=true;lock(true);idle();board(before,n);
   showSeat(actor,actor.name);
   $('game').classList.add('reach');
+  keys[i].classList.add('chosen');
   $('guide').textContent=(automatic?'Время вышло. Автоход · ':'')+actor.name+' нажимает зуб № '+(i+1);
   $('hand').style.left=teeth[i].style.left;$('hand').style.top=teeth[i].style.top;
   if(!model?.loaded(actor.characterId))await Promise.race([model?.prepare(actor.characterId),wait(450)]);
   model?.reach(i,actor.characterId);
   await wait(495);
-  teeth[i].disabled=true;
+  if(bite)$('game').classList.add('danger');
+  keys[i].disabled=teeth[i].disabled=true;
   if(!bite){
     board([...before,i],n);
     await wait(625);
@@ -292,7 +315,7 @@ $('host').onclick=async()=>{
 };
 lock(true);
 try{
-  api=await import('./model.js?v=table1');
+  api=await import('./model.js?v=table2');
   model=api.mount($('game'),teeth);
 }catch(e){console.warn('2D fallback',e)}
 $('game').removeAttribute('aria-busy');

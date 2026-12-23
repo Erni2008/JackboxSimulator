@@ -81,7 +81,7 @@ export function makeTable(scene:T.Scene,camera:T.OrthographicCamera,carriage:T.G
     from=initial?target:angle;
     angle=from+Math.atan2(Math.sin(target-from),Math.cos(target-from));
     key=id;start=performance.now();
-    duration=instant?0:initial?2100:2200;
+    duration=instant?0:initial?1350:1650;
     place(station,angle,radius-pivot);
     halo.position.set(3.2,floor+2.6,radius-pivot+5.9).applyAxisAngle(axis,angle);
     pads.forEach((pad,i)=>{
@@ -107,23 +107,28 @@ export function makeTable(scene:T.Scene,camera:T.OrthographicCamera,carriage:T.G
     const wide=(initial?1:ease(p,0,.24))*(1-ease(p,.69,1));
     const progress=ease(p,initial?.08:.2,.79);
     const heading=from+(angle-from)*progress;
-    const distance=initial?radius*progress:radius-4.9*Math.sin(progress*Math.PI);
-    place(mobile,heading,distance);
+    // Quadratic track with its control point inside the ring of seats.
+    const u=1-progress;
+    const startRadius=initial?0:radius*u*u;
+    const endRadius=radius*progress*(initial?1:progress);
+    mobile.position.set(Math.sin(from)*startRadius+Math.sin(angle)*endRadius,0,
+      Math.cos(from)*startRadius+Math.cos(angle)*endRadius);
+    mobile.rotation.y=heading;
     for(const [name,root] of figures){
       const participating=survivors.includes(name);
       const focus=name===focusName;
       if(root.parent===world)root.visible=participating&&(focus||wide>.42);
     }
-    mobile.rotation.y+=Math.sin(progress*Math.PI)*(initial?-.9:1.18)+.12+swivel;
+    mobile.rotation.y+=Math.sin(progress*Math.PI)*(initial?-.24:.3*Math.sign(angle-from))+.065+swivel;
     mobile.position.x+=Math.cos(angle)*swivel*.95;
     mobile.position.z-=Math.sin(angle)*swivel*.95;
     // Keep a stable overview while the trap changes seats; follow only on arrival.
     world.rotation.y=-(from+(angle-from)*ease(p,.48,1));
     halo.intensity=2+7*wide;
     const local=1-wide;
-    camera.zoom=(.712-.052*action)*local+.244*wide;
-    const pitch=.16+wide*.81;
-    const target=new T.Vector3((1.22+.33*action)*local,-.59-.82*wide,radius*local);
+    camera.zoom=(.753-.093*action)*local+.244*wide;
+    const pitch=.195+wide*.81;
+    const target=new T.Vector3((1.13+.42*action)*local,-.59-.82*wide,radius*local);
     camera.position.copy(target).add(new T.Vector3(0,Math.sin(pitch)*23,Math.cos(pitch)*23));
     camera.rotation.x=-pitch;
     camera.updateProjectionMatrix();

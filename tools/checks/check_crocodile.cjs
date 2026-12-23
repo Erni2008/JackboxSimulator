@@ -27,7 +27,10 @@ const assert=require('node:assert/strict');
   const unlocked=()=>p.waitForSelector('#teeth:not([inert])');
   for(let i=0;i<7;i++){
     await unlocked();
-    await teeth.nth(i).tap();
+    if(i===1)await p.keyboard.press('2');
+    else if(i===2)await p.tap('#keys button:nth-child(3)');
+    else await teeth.nth(i).tap();
+    assert(await p.locator('#keys').evaluate(el=>el.inert));
     await p.waitForSelector('#game.reach');
     if(process.env.SHOTS){
       await p.waitForTimeout(425);
@@ -67,6 +70,7 @@ const assert=require('node:assert/strict');
   assert.match(await p.innerText('#turn'),/2/);
   await teeth.last().tap();
   await p.waitForSelector('#game.bite');
+  assert.equal(await p.innerText('#left'),'Безопасно · 1/7');
   if(process.env.SHOTS){await p.waitForTimeout(230);await p.screenshot({path:process.env.SHOTS+"/bite.png"})}
   await p.waitForSelector('#fallen:not([hidden])');
   if(process.env.SHOTS){await p.waitForTimeout(760);await p.screenshot({path:process.env.SHOTS+"/fall.png"})}

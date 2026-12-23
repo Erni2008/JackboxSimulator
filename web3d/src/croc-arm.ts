@@ -157,13 +157,14 @@ export function makeArm(scene:T.Scene,detail:T.Texture,camera:T.OrthographicCame
     const exit=ease(t,end-(bitten?355:320),end);
     const wide=actor&&!reduced?ease(t,0,300)*(1-exit):0;
     const far=1-ease(targets[index].position.x,-2.2,1.3);
-    const travelling=table.update(now,wide,wide*far*.52);
+    const travelling=table.update(now,wide,wide*(.08+far*.84));
     arm.visible=active;
     upper.visible=lower.visible=elbow.visible=active;
     shadow.visible=active&&!!actor&&!reduced;
     if(actor)actor.root.visible=true;
     cue.intensity=0;
     if(!active)return travelling;
+    const blend=reduced?1:ease(t,0,120)*(bitten?1:1-ease(t,935,1090));
     const enter=ease(t,35,442),press=ease(t,480,640);
     const clamp=bitten?ease(t,625,780):0;
     const pull=bitten?ease(t,1300,1630):ease(t,720,1040);
@@ -174,7 +175,7 @@ export function makeArm(scene:T.Scene,detail:T.Texture,camera:T.OrthographicCame
     const tip=targets[index].position.clone();
     tip.y+=.095+targets[index].scale.y*targets[index].userData.height+.10*(1-press);
     tip.applyAxisAngle(v(1,0,0),.71);
-    tip.lerp(v(tip.x*.58,-1.99,3.59),clamp);
+    tip.lerp(v(tip.x*.38,-1.86,3.23),clamp);
     table.station.worldToLocal(carriage.localToWorld(tip));
     cue.position.copy(tip);cue.position.z+=.43;
     cue.intensity=.38*(1-press);
@@ -188,8 +189,8 @@ export function makeArm(scene:T.Scene,detail:T.Texture,camera:T.OrthographicCame
       // Step nearer to the centre teeth instead of stretching the forearm across the jaw.
       const distance=far;
       const step=ease(enter,0,.92)*(1-pull);
-      const x=3.92-(.08+.54*distance)*step+.24*stagger-.85*fall+shudder;
-      root.position.set(x,floor+.87+1.53*Math.cos(angle)+.26*recoil+.09*impact+.095*Math.sin(step*Math.PI),5.1+.44*distance*step);
+      const x=3.92-(.16+.75*distance)*step+.24*stagger-.85*fall+shudder;
+      root.position.set(x,floor+.87+1.53*Math.cos(angle)+.26*recoil+.09*impact+.095*Math.sin(step*Math.PI)-.17*lean,5.1+.44*distance*step);
       root.rotation.order='ZXY';
       root.rotation.set(.04+fall*.18,-1.83+.41*lean+1.23*stagger,
         side*(.23*lean-.24*recoil-angle));
@@ -199,7 +200,7 @@ export function makeArm(scene:T.Scene,detail:T.Texture,camera:T.OrthographicCame
         if(bone.name==='head')bone.rotateX(.28*lean+.46*fall-.56*recoil);
         if(bone.name==='spine')bone.rotateX(.15*lean+.22*fall-.16*recoil);
         if(/^arm[LR]$/.test(bone.name)&&actor.name!=='ghost'){
-          bone.scale.setScalar(dir===side?.04:1);
+          bone.scale.setScalar(dir===side?1-.96*blend:1);
           bone.rotateZ(dir*(.79*recoil+.19*fall));
           bone.rotateX(-.6*recoil);
         }
@@ -211,19 +212,27 @@ export function makeArm(scene:T.Scene,detail:T.Texture,camera:T.OrthographicCame
       shadow.position.set(x,floor+.024,5.1);shadow.scale.x=1.34+fall*1.38;
       root.scale.setScalar(1-.18*fall);
     }
-    const restTip=shoulder.clone().add(v(-side*(1.58-.08*fall),-.5+.54*fall,.5));
+    const restTip=shoulder.clone().add(v(-side*(.91+.6*fall),-1.42+1.46*fall,.5));
     tip.lerp(restTip,reduced?0:1-lean);
     tip.y+=.36*Math.sin(enter*Math.PI)*(1-pull)+shudder;
     arm.position.copy(tip);
     arm.rotation.z=side*(1.24-.38*lean+.27*clamp+.68*fall);
     arm.rotation.x=-.19-.19*clamp;
-    const size=.58+.16*lean;
+    const size=(.58+.16*lean)*blend;
     arm.scale.set(-side*size,size,size);
     arm.updateMatrix();
     const wrist=v(.22,-1.54,1.44).applyMatrix4(arm.matrix);
     elbow.position.lerpVectors(shoulder,wrist,.49);
-    elbow.position.y-=.16+.48*(1-fall)*(1-ease(shoulder.distanceTo(wrist),1.25,3.3));
-    elbow.position.z=Math.max(5.36,elbow.position.z+.31);
+    // Bend in a plane perpendicular to the shoulder–wrist line.
+    const axis=wrist.clone().sub(shoulder);
+    const bend=Math.sqrt(Math.max(.24,1.42**2-axis.lengthSq()*.25));
+    axis.normalize();
+    const pole=v(.1,-1+.55*fall,.64+.42*lean);
+    pole.addScaledVector(axis,-pole.dot(axis)).normalize();
+    elbow.position.addScaledVector(pole,bend);
+    elbow.position.z=Math.max(5.12,elbow.position.z);
+    for(const part of [upper,lower])part.scale.x=part.scale.z=blend;
+    elbow.scale.setScalar(blend);
     segment(upper,shoulder,elbow.position);segment(lower,elbow.position,wrist);
     return true;
   }

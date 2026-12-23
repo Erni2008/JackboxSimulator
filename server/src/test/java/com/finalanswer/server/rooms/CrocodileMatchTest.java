@@ -16,7 +16,7 @@ class CrocodileMatchTest {
         assertThrows(RoomService.Failure.class,()->game.press("b",0,3,3000));
         assertThrows(RoomService.Failure.class,()->game.press("a",0,0,500));
         game.press("a",0,0,3000);
-        assertThrows(RoomService.Failure.class,()->game.press("b",1,7,6400));
+        assertThrows(RoomService.Failure.class,()->game.press("b",1,7,6049));
         assertThrows(RoomService.Failure.class,()->game.press("b",1,0,7000));
         assertThrows(RoomService.Failure.class,()->game.press("b",0,7,7000));
         game.press("b",1,7,7000);
@@ -30,10 +30,10 @@ class CrocodileMatchTest {
     }
     @Test void autoTurnAndLastTooth(){
         for(int i=0;i<7;i++)game.press(seats.get(i%3).id(),i,i,4000L*(i+1));
-        assertFalse(game.tick(56599));
-        assertTrue(game.tick(56600));
+        assertFalse(game.tick(56049));
+        assertTrue(game.tick(56050));
         assertEquals("c",game.view().get("turn"));
         assertEquals(2,game.view().get("round"));
-        assertFalse(game.tick(56600));
+        assertFalse(game.tick(56050));
     }
 }

@@ -176,3 +176,21 @@ footer{position:relative}
 @keyframes waiting{to{rotate:1turn}}
 #game.moving #teeth{visibility:hidden}
 .real canvas{mask-image:linear-gradient(to right,transparent,#000 4% 96%,transparent)}
+
+footer{flex-wrap:wrap}
+#keys{flex:0 0 100%;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:clamp(3px,1vw,8px)}
+#keys button{padding:0;height:clamp(38px,6dvh,52px);font:bold 20px Georgia,serif;color:#ffdf9d;border:1px solid #aa783f;border-radius:8px;background:linear-gradient(#53301c,#221213);box-shadow:inset 0 2px #ffd78b33,inset 0 -3px #100707,0 3px 6px #0007;transition:transform .12s,filter .15s}
+#keys button:disabled{opacity:.55;color:#b29c88;text-decoration:line-through;background:#160f0c;border-color:#644937}
+#keys[inert] button{filter:saturate(.4) brightness(.77)}
+#keys button.chosen,#keys button:enabled:is(:hover,:focus-visible,:active){filter:brightness(1.5);transform:translateY(-2px);opacity:1}
+#game.real #teeth button:disabled{pointer-events:none}
+#game.real #teeth:not([inert]) button:enabled:before{content:attr(data-number);display:grid;place-items:center;inset:50% auto auto 50%;translate:-50% -50%;width:clamp(15px,4.7cqw,22px);aspect-ratio:1;border-radius:50%;background:#29140de8;box-shadow:0 0 0 1px #ffdc91aa,0 2px 3px #190604;color:#fff4d5;font:bold clamp(11px,3cqw,15px) Georgia,serif;pointer-events:none}
+#game.real #teeth button.aim{background:radial-gradient(#ffe97eaa,transparent 71%)}
+@media(max-height:650px){
+ footer{gap:4px;padding-top:4px}
+ #keys button{height:34px;font-size:16px}
+ #reset{padding:5px}
+}
+@media(orientation:landscape) and (max-height:620px) and (min-height:370px){
+ #keys{grid-template-columns:repeat(4,1fr)}
+}
