@@ -1,3 +1,4 @@
+import {makeTable} from './croc-table';
 import {makeArm} from './croc-arm';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -32,7 +33,7 @@ function scales(){
 export function mount(stage:HTMLElement,buttons:HTMLButtonElement[]){
   const renderer=new T.WebGLRenderer({alpha:true,antialias:true});
   const canvas=renderer.domElement;
-  const scene=new T.Scene(),camera=new T.OrthographicCamera(-3.3,3.3,2.62,-4.09,.1,40);
+  const scene=new T.Scene(),camera=new T.OrthographicCamera(-3.3,3.3,2.62,-4.09,.1,60);
   camera.position.z=15;
   camera.zoom=.995;camera.updateProjectionMatrix();
   const upper=new T.Group(),lower=new T.Group();
@@ -74,7 +75,7 @@ export function mount(stage:HTMLElement,buttons:HTMLButtonElement[]){
   const stand=new T.Group();
   scene.add(stand);
   stand.position.set(0,-3.21,2.4);
-  stand.rotation.x=.175;
+  stand.rotation.x=0;
   // Soft occlusion under the chin fades out toward the rim.
   const contact=new T.CircleGeometry(1,72);
   const tones=new Float32Array(contact.attributes.position.count*4);
@@ -94,6 +95,7 @@ export function mount(stage:HTMLElement,buttons:HTMLButtonElement[]){
     part.position.y=y;
     return part;
   }
+  disc(stand,wood,2.77,.57,-.465);
   disc(stand,wood,2.89,.34,-.03);
   disc(stand,brass,2.93,.045,.116);
   disc(stand,brass,2.92,.045,-.18);
@@ -279,7 +281,13 @@ export function mount(stage:HTMLElement,buttons:HTMLButtonElement[]){
       for(const g of parts)g.dispose();
     }
   }
-  const arm=makeArm(scene,fine,camera,renderer);
+  const carriage=new T.Group();
+  for(const node of [...scene.children])if(!(node instanceof T.Light))carriage.add(node);
+  const table=makeTable(scene,camera,carriage);
+  key.position.set(-6,13,11);
+  Object.assign(key.shadow.camera,{left:-14,right:14,bottom:-14,top:14,far:40});
+  key.shadow.camera.updateProjectionMatrix();
+  const arm=makeArm(scene,fine,camera,renderer,table,carriage,refresh);
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   let frame=0,last=0,aim=0,yaw=0,bite=0,blinkAt=-1000;
   let previousSafe=0,recoilAt=-1000;
@@ -321,7 +329,7 @@ export function mount(stage:HTMLElement,buttons:HTMLButtonElement[]){
     throat.scale.y=1.2-.99*bite;
     throat.position.y=-.41-.19*bite;
     lower.rotation.x=.71-bite*.18;
-    scene.rotation.y=yaw;
+    carriage.rotation.y=yaw;
     for(const eye of eyes)eye.rotation.y=aim*3;
     targets.forEach((obj,i)=>{
       obj.scale.y=approach(obj.scale.y,buttons[i].disabled ? .06 : 1-.93*bite,7);
@@ -362,6 +370,12 @@ export function mount(stage:HTMLElement,buttons:HTMLButtonElement[]){
   }
   resize();new ResizeObserver(resize).observe(stage);
   stage.prepend(canvas);stage.classList.add('real');
-  return {showingActor:arm.showingActor,loaded:arm.loaded,prepare:arm.prepare,reach(i:number,name:string){arm.reach(i,name);refresh()}};
+  function arrange(all:string[],living:string[],active:string,reset=false,instant=false){
+    const duration=table.layout(all,living,active,reset,instant||reduced);
+    arm.arrange(all,active);
+    refresh();
+    return duration;
+  }
+  return {arrange,showingActor:arm.showingActor,loaded:arm.loaded,prepare:arm.prepare,reach(i:number,name:string){arm.reach(i,name);refresh()}};
 }
 export {RoomConnection,formPost} from './runtime/network';

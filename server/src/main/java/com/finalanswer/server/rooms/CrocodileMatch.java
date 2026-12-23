@@ -21,7 +21,7 @@ final class CrocodileMatch {
         this.random=random;
         for(var seat:seats) alive.add(seat.id());
         trap=random.nextInt(8);
-        ready=now+1200;
+        ready=now+3000;
         deadline=ready+25000;
     }
     private String current(){return alive.get(index);}
@@ -53,7 +53,8 @@ final class CrocodileMatch {
         }
         index%=alive.size();
         sequence++;
-        ready=now+(bite?3100:1250);
+        // Reserve time for the reach or fall and the carriage journey before starting the clock.
+        ready=now+(bite?5150:3600);
         deadline=ready+25000;
     }
     Map<String,Integer> results(){return alive.size()==1?Map.copyOf(points):Map.of();}

@@ -1,3 +1,4 @@
+import type {makeTable} from './croc-table';
 import * as T from 'three';
 import {dressRunner} from './games/race/runner-art';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -9,9 +10,9 @@ const ease=(t:number,a:number,b:number)=>T.MathUtils.smoothstep(t,a,b);
 const v=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
 
 // Fingertip is the origin. Local +Z points back out of the mouth toward the wrist.
-export function makeArm(scene:T.Scene,detail:T.Texture,camera:T.OrthographicCamera,renderer:T.WebGLRenderer){
+export function makeArm(scene:T.Scene,detail:T.Texture,camera:T.OrthographicCamera,renderer:T.WebGLRenderer,table:ReturnType<typeof makeTable>,carriage:T.Group,refresh:()=>void){
   const arm=new T.Group();
-  scene.add(arm);arm.visible=false;
+  table.station.add(arm);arm.visible=false;
   const leather=new T.MeshStandardMaterial({color:0x68462f,roughness:.48,bumpMap:detail,bumpScale:.012});
   const sleeve=leather.clone(),trim=new T.MeshStandardMaterial({color:0xdfa953,metalness:.48,roughness:.35});
   const pieces=new Map<T.Material,T.BufferGeometry[]>();
@@ -64,7 +65,11 @@ export function makeArm(scene:T.Scene,detail:T.Texture,camera:T.OrthographicCame
   baseShadow.position.set(0,-3.69,-1);
   baseShadow.scale.set(3.43,.58,1);
   shadow.scale.set(1.05,.26,1);
-  scene.add(upper,lower,elbow,shadow,baseShadow);
+  table.station.add(upper,lower,elbow,shadow);
+  baseShadow.scale.set(3.75,3.8,1);
+  baseShadow.rotation.x=-Math.PI/2;baseShadow.position.set(0,-3.94,2.4);
+  carriage.add(baseShadow);
+  shadow.rotation.x=-Math.PI/2;shadow.scale.y=1.3;
   const axis=v(0,1,0);
   function segment(obj:T.Mesh,a:T.Vector3,b:T.Vector3){
     const dir=b.clone().sub(a);
@@ -94,7 +99,7 @@ export function makeArm(scene:T.Scene,detail:T.Texture,camera:T.OrthographicCame
           bones.set(part.name,part);
         }
       });
-      root.visible=false;scene.add(root);
+      root.visible=false;table.world.add(root);
       // Compile and upload while the player is choosing, before starting the action clock.
       root.traverse(child=>{
         if(child instanceof T.Mesh){
@@ -103,7 +108,9 @@ export function makeArm(scene:T.Scene,detail:T.Texture,camera:T.OrthographicCame
         }
       });
       actors.set(name,{name,root,rest,bones});
+      table.locate(name,root);
       renderer.compileAsync(root,camera,scene).catch(()=>{});
+      refresh();
     }).catch(()=>{loading.delete(name)});
     loading.set(name,task);
     return task;
@@ -122,59 +129,69 @@ export function makeArm(scene:T.Scene,detail:T.Texture,camera:T.OrthographicCame
   }
   // Highlight the exact contact point while the finger approaches.
   const cue=new T.PointLight(0xffbf57,0,1.12,1.7);
-  scene.add(cue);
+  table.station.add(cue);
   let begin=-10000,index=0;
+  function arrange(names:string[],active:string){
+    actor=undefined;begin=-10000;
+    for(const rig of actors.values()){
+      for(const [bone,base] of rig.rest){
+        bone.quaternion.copy(base);
+        if(/^arm[LR]$/.test(bone.name))bone.scale.setScalar(1);
+      }
+      table.world.add(rig.root);table.locate(rig.name,rig.root);
+    }
+    for(const name of new Set([active,...names]))prepare(name);
+  }
   function reach(i:number,name:string){
     index=i;begin=performance.now();
     sleeve.color.setHex(palette[name]??0x57352b).multiplyScalar(.56);
     leather.color.setHex(name==='skeleton'?0xc1ac82:name==='ghost'?0x99978c:0x754c32);
-    if(actor)actor.root.visible=false;
+
     actor=actors.get(name);
+    if(actor)table.station.add(actor.root);
   }
   function animate(now:number,targets:T.Mesh[],bitten:boolean,reduced:boolean){
-    const t=Math.max(0,now-begin),side=index<4?-1:1;
+    const t=Math.max(0,now-begin),side=1;
     const end=bitten?2630:1100;
     const active=t<end;
     const exit=ease(t,end-(bitten?355:320),end);
     const wide=actor&&!reduced?ease(t,0,300)*(1-exit):0;
-    const zoom=.995-.345*wide;
-    if(camera.zoom!==zoom||camera.position.x!==side*wide*1.58){
-      camera.zoom=zoom;camera.position.x=side*wide*1.58;camera.position.y=-.91*wide;
-      camera.updateProjectionMatrix();
-    }
+    const far=1-ease(targets[index].position.x,-2.2,1.3);
+    const travelling=table.update(now,wide,wide*far*.52);
     arm.visible=active;
     upper.visible=lower.visible=elbow.visible=active;
     shadow.visible=active&&!!actor&&!reduced;
-    if(actor)actor.root.visible=shadow.visible;
+    if(actor)actor.root.visible=true;
     cue.intensity=0;
-    if(!active)return false;
+    if(!active)return travelling;
     const enter=ease(t,35,442),press=ease(t,480,640);
     const clamp=bitten?ease(t,625,780):0;
     const pull=bitten?ease(t,1300,1630):ease(t,720,1040);
-    const fall=bitten?ease(t,1420,2060):0;
-    const impact=bitten?Math.sin(Math.PI*ease(t,1990,2250)):0;
+    const fall=bitten&&!reduced?ease(t,1420,2060):0;
+    const impact=bitten&&!reduced?Math.sin(Math.PI*ease(t,1990,2250)):0;
     const shudder=bitten&&!reduced?.052*Math.sin(t*.048)*clamp*(1-pull):0;
-    const lean=enter*(1-pull);
+    const lean=reduced?1:enter*(1-pull);
     const tip=targets[index].position.clone();
     tip.y+=.095+targets[index].scale.y*targets[index].userData.height+.10*(1-press);
     tip.applyAxisAngle(v(1,0,0),.71);
+    tip.lerp(v(tip.x*.58,-1.99,3.59),clamp);
+    table.station.worldToLocal(carriage.localToWorld(tip));
     cue.position.copy(tip);cue.position.z+=.43;
     cue.intensity=.38*(1-press);
-    tip.lerp(v(tip.x*.58,-1.99,3.59),clamp);
     const shoulder=v(side*3.86,-1.35,5.25);
-    if(actor&&shadow.visible){
+    if(actor){
       const {root,rest,bones}=actor;
-      const recoil=bitten?Math.sin(Math.PI*ease(t,1080,1800)):0;
+      const recoil=bitten&&!reduced?Math.sin(Math.PI*ease(t,1080,1800)):0;
       const stagger=bitten?ease(t,1160,1610):0;
       const floor=-3.96;
       const angle=fall*1.49-.12*impact;
       // Step nearer to the centre teeth instead of stretching the forearm across the jaw.
-      const distance=1-Math.min(1,Math.abs(targets[index].position.x)/2);
+      const distance=far;
       const step=ease(enter,0,.92)*(1-pull);
-      const x=side*(4.36+2.7*(1-wide)-(.21+.74*distance)*step+.24*stagger-1.08*fall+shudder);
-      root.position.set(x,floor+.87+1.53*Math.cos(angle)+.26*recoil+.09*impact+.095*Math.sin(step*Math.PI),4.52+distance*step);
+      const x=3.92-(.08+.54*distance)*step+.24*stagger-.85*fall+shudder;
+      root.position.set(x,floor+.87+1.53*Math.cos(angle)+.26*recoil+.09*impact+.095*Math.sin(step*Math.PI),5.1+.44*distance*step);
       root.rotation.order='ZXY';
-      root.rotation.set(.04+fall*.18,-side*(1.16-.76*stagger),
+      root.rotation.set(.04+fall*.18,-1.83+.41*lean+1.23*stagger,
         side*(.23*lean-.24*recoil-angle));
       for(const [bone,base] of rest){
         bone.quaternion.copy(base);
@@ -190,9 +207,9 @@ export function makeArm(scene:T.Scene,detail:T.Texture,camera:T.OrthographicCame
       }
       root.updateMatrixWorld(true);
       const socket=bones.get(side===1?'armL':'armR');
-      if(socket)shoulder.setFromMatrixPosition(socket.matrixWorld);
-      shadow.position.set(x,floor,4.45);shadow.scale.x=1.34+fall*1.38;
-      root.scale.setScalar(1-.13*fall);
+      if(socket)table.station.worldToLocal(shoulder.setFromMatrixPosition(socket.matrixWorld));
+      shadow.position.set(x,floor+.024,5.1);shadow.scale.x=1.34+fall*1.38;
+      root.scale.setScalar(1-.18*fall);
     }
     const restTip=shoulder.clone().add(v(-side*(1.58-.08*fall),-.5+.54*fall,.5));
     tip.lerp(restTip,reduced?0:1-lean);
@@ -210,5 +227,5 @@ export function makeArm(scene:T.Scene,detail:T.Texture,camera:T.OrthographicCame
     segment(upper,shoulder,elbow.position);segment(lower,elbow.position,wrist);
     return true;
   }
-  return {prepare,reach,animate,showingActor:()=>!!actor?.root.visible,loaded:(name:string)=>actors.has(name)};
+  return {arrange,prepare,reach,animate,showingActor:()=>!!actor?.root.visible,loaded:(name:string)=>actors.has(name)};
 }

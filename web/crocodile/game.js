@@ -5,7 +5,17 @@ const teeth=positions.map(([x,y],i)=>{
   tooth.setAttribute('aria-label','Зуб '+(i+1));
   tooth.style.left=x/6+'%';
   tooth.style.top=y/6.1+'%';
-  tooth.onclick=()=>press(i);
+  tooth.onclick=event=>{
+    if(!event.detail||!$('game').classList.contains('real'))return press(i);
+    // A touch in overlapping hit areas belongs to the nearest visible tooth.
+    const distance=button=>{
+      const r=button.getBoundingClientRect();
+      return Math.hypot(event.clientX-r.left-r.width/2,event.clientY-r.top-r.height/2);
+    };
+    let best=i;
+    teeth.forEach((candidate,j)=>{if(distance(candidate)<distance(teeth[best]))best=j});
+    press(best);
+  };
   $('teeth').append(tooth);
   if(i) $('meter').append(document.createElement('i'));
   return tooth;
@@ -60,25 +70,43 @@ function idle(){
   $('burst').textContent='';
   $('fallen').hidden=true;
 }
-function localTurn(){
+let trip=0;
+function approach(list,living,seat,reset=false,instant=false){
+  const revision=++trip;
+  const duration=model?.arrange(list.map(p=>p.characterId),living.map(p=>p.characterId),seat.characterId,reset,instant)||0;
+  $('game').classList.toggle('moving',duration>0);
+  if(!duration)return;
+  $('teeth').inert=true;
+  const guide=$('guide').textContent;
+  $('guide').textContent='Крокодил едет к игроку · '+seat.name;
+  setTimeout(()=>{
+    if(revision!==trip)return;
+    $('game').classList.remove('moving');
+    $('guide').textContent=guide;
+    if(network)clock();else if(!busy)lock(false);
+  },duration+34);
+}
+function localTurn(reset=false){
   idle();board(used,round);
   $('record').textContent=players===1?'РЕКОРД '+record:'В ИГРЕ '+alive.length;
   $('guide').textContent=players===1?'Выбери семь безопасных нижних зубов. Один из восьми захлопнет пасть.':'Нажимайте нижние зубы по очереди. Укус — выбывание.';
   showSeat(alive[turn],players===1?'Выбери зуб':alive[turn].name);
   busy=false;lock(false);
+  approach(seats,alive,alive[turn],reset);
 }
-function newRound(){
+function newRound(reset=false){
   used=[];trap=Math.floor(Math.random()*8);
-  localTurn();
+  localTurn(reset);
 }
 function local(n){
   players=n;round=1;turn=0;
   seats=Array.from({length:n},(_,i)=>({id:i,name:'Игрок '+(i+1),characterId:characters[i]}));
   alive=seats.slice();
   $('options').textContent='Игроки · '+n+' ▾';
-  newRound();
+  newRound(true);
 }
 async function animate(actor,i,bite,before,n,automatic=false){
+  trip++;$('game').classList.remove('moving');
   busy=true;lock(true);idle();board(before,n);
   showSeat(actor,actor.name);
   $('game').classList.add('reach');
@@ -117,7 +145,7 @@ function result(title,detail,lost){
   if(!$('result').open)$('result').showModal();
 }
 async function press(i){
-  if(busy||teeth[i].disabled||$('teeth').inert)return;
+  if(busy||$('game').classList.contains('moving')||teeth[i].disabled||$('teeth').inert)return;
   if(network){
     const game=state.croc;
     if(!game||state.selfId!==game.turn)return;
@@ -193,8 +221,8 @@ function clock(){
   const g=state?.croc;
   if(!g||busy||g.alive.length<2||!connection?.ready)return;
   const now=Date.now()+offset;
-  $('record').textContent='ХОД '+Math.max(0,Math.ceil((g.deadline-now)/1000))+' с';
-  lock(pending===g.seq||g.turn!==state.selfId||now<g.ready||now>=g.deadline);
+  $('record').textContent=now<g.ready?'ПЕРЕХОД':'ХОД '+Math.max(0,Math.ceil((g.deadline-now)/1000))+' с';
+  lock($('game').classList.contains('moving')||pending===g.seq||g.turn!==state.selfId||now<g.ready||now>=g.deadline);
 }
 async function sync(){
   if(busy||!state)return;
@@ -202,7 +230,8 @@ async function sync(){
   if(!g)return lobby(state);
   $('lobby').close();
   const seat=id=>g.seats.find(p=>p.id===id);
-  if(match!==state.webGameId){
+  const fresh=match!==state.webGameId;
+  if(fresh){
     match=state.webGameId;lastMove=0;pending=-1;
     $('reset').hidden=!hostPage;$('reset').textContent='В лобби';
     $('again').hidden=!hostPage;$('again').textContent='В лобби';
@@ -212,6 +241,7 @@ async function sync(){
     lastMove=g.seq;
     const m=g.move;
     if(state.serverTime-m.at<(m.bite?2650:1100)){
+      if(fresh)model?.arrange(g.seats.map(p=>p.characterId),[...g.alive,m.actor].map(id=>seat(id).characterId),seat(m.actor).characterId,true,true);
       await animate(seat(m.actor),m.tooth,m.bite,m.before,m.round,m.automatic);
       busy=false;return sync();
     }
@@ -220,13 +250,15 @@ async function sync(){
     lock(true);board(g.move.before,g.round);
     return result('Победитель · '+seat(g.turn).name,seat(g.move.actor).name+' выбывает. '+(hostPage?'Победа приносит '+g.points[g.turn]+' очков.':g.points[state.selfId]?'Ваш результат +'+g.points[state.selfId]:'Матч завершён.'),true);
   }
+  if($('game').classList.contains('moving')&&!fresh)return;
   idle();board(g.used,g.round);
   showSeat(seat(g.turn),state.selfId===g.turn?'Ваш ход':seat(g.turn).name);
   $('guide').textContent='В игре '+g.alive.length+' из '+g.seats.length+' · '+(state.host?'Ход с телефона':!g.alive.includes(state.selfId)?'Вы наблюдаете':state.selfId===g.turn?'Выберите нижний зуб':'Дождитесь своего хода');
+  approach(g.seats,g.alive.map(seat),seat(g.turn),fresh,Date.now()+offset>g.ready-1000);
   clock();
 }
 function connect(cred){
-  network=true;lock(true);
+  trip++;network=true;lock(true);
   $('options').hidden=$('host').hidden=$('reset').hidden=true;
   $('reset').onclick=()=>connection.send('CLOSE_WEB_GAME',{});
   $('play').onclick=()=>connection.send('OPEN_WEB_GAME',{game:'crocodile',sessionId:state.lobbyId});
@@ -260,7 +292,7 @@ $('host').onclick=async()=>{
 };
 lock(true);
 try{
-  api=await import('./model.js?v=stage2');
+  api=await import('./model.js?v=table1');
   model=api.mount($('game'),teeth);
 }catch(e){console.warn('2D fallback',e)}
 $('game').removeAttribute('aria-busy');
@@ -272,7 +304,7 @@ function monitor(){
   history.replaceState(null,'',location.pathname+location.search);
   if(!token)return back();
   sessionStorage.setItem(key,token);
-  network=true;lock(true);
+  trip++;network=true;lock(true);
   $('options').hidden=$('host').hidden=$('reset').hidden=true;
   $('cancel').textContent='Закрыть экран';
   $('cancel').onclick=()=>{sessionStorage.removeItem(key);window.close();location.replace('./')};

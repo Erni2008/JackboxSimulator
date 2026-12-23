@@ -11,6 +11,7 @@ const assert=require('node:assert/strict');
   await p.addInitScript(()=>{Math.random=()=>.999});
   await p.goto((process.env.BASE||'http://127.0.0.1:18458')+'/crocodile/');
   await p.waitForSelector("#game.real canvas",{timeout:10000});
+  await p.waitForSelector('#teeth:not([inert])');
   const teeth=p.locator('#teeth button');
   for(const [width,height] of [[1280,800],[844,390],[320,568],[390,844]]){
    await p.setViewportSize({width,height});
@@ -57,7 +58,11 @@ const assert=require('node:assert/strict');
         document.body.scrollHeight<=innerHeight&&document.body.scrollWidth<=innerWidth;
     }),'Turn order does not fit '+width);
   }
+  await unlocked();
   await teeth.first().tap();
+  await p.waitForSelector('#game.moving');
+  assert(await p.locator('#teeth').evaluate(el=>el.inert));
+  if(process.env.SHOTS){await p.waitForTimeout(1000);await p.screenshot({path:process.env.SHOTS+'/travel.png'})}
   await unlocked();
   assert.match(await p.innerText('#turn'),/2/);
   await teeth.last().tap();
@@ -81,6 +86,7 @@ const assert=require('node:assert/strict');
   await p.waitForFunction(()=>document.querySelector('#record').textContent.includes('РЕКОРД'));
   await p.evaluate(()=>{Math.random=()=>0});
   await p.tap('#reset');
+  await unlocked();
   await teeth.first().tap();
   await p.waitForSelector('#result[open]');
   assert.match(await p.innerText('#detail'),/№ 1 /);
